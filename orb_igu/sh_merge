@@ -1,0 +1,28 @@
+##Batch script generated for cp_convert obs
+#!/bin/csh 
+
+set year=$argv[1]
+set doy=$argv[2]
+set hour=$argv[3]
+set sess=$argv[4]
+set src=$argv[5]
+set dst=$argv[6]
+
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_01 -hourly $src -daily $dst >&! c_merge_obs_01 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_02 -hourly $src -daily $dst >&! c_merge_obs_02 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_03 -hourly $src -daily $dst >&! c_merge_obs_03 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_04 -hourly $src -daily $dst >&! c_merge_obs_04 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_05 -hourly $src -daily $dst >&! c_merge_obs_05 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_06 -hourly $src -daily $dst >&! c_merge_obs_06 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_07 -hourly $src -daily $dst >&! c_merge_obs_07 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_08 -hourly $src -daily $dst >&! c_merge_obs_08 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_09 -hourly $src -daily $dst >&! c_merge_obs_09 &
+perl ./merge_hourly_to_daily.pl -year $year -doy $doy -hour $hour -sess $sess -list ./site_list_10 -hourly $src -daily $dst >&! c_merge_obs_10 &
+
+sleep 15
+#set ia = 11
+#while ($ia > 1)
+#  set ia = ` ps -ef | grep merge_hourly_to_daily.pl | wc -l `
+#  sleep 30
+#end
+wait

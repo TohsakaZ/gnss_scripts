@@ -1,0 +1,40 @@
+<config>
+ <gen>
+   <beg>2019-07-19 00:00:00</beg>
+   <end>2019-07-19 23:55:30</end>
+   <sys>GPS</sys>
+   <rec>CAS1 DARW DAV1 GMSD HOB2 
+ </rec> 
+ <!-->IISC KARR KAT1 KITG MIZU 
+MRO1 NNOR PERT PTVL SGOC 
+ULAB
+IISC_ambupd_2019200 KARR_ambupd_2019200 KAT1_ambupd_2019200 KITG_ambupd_2019200 MIZU_ambupd_2019200 
+MRO1_ambupd_2019200 NNOR_ambupd_2019200 PERT_ambupd_2019200 PTVL_ambupd_2019200 SGOC_ambupd_2019200 
+ULAB_ambupd_2019200
+<-->
+   <int> 30 </int>
+   <sat_rm> G04 </sat_rm>  
+ </gen>
+
+ <inputs>
+  
+   <ambupd>CAS1_ambupd_2019200 DARW_ambupd_2019200 DAV1_ambupd_2019200 GMSD_ambupd_2019200 HOB2_ambupd_2019200 
+ </ambupd>
+   <rinexn>brdm2000.19p</rinexn>
+   <upd>upd_wl_2019200_G</upd>
+ </inputs>
+ 
+ 
+<process obs_combination="IONO_FREE" />
+
+ <outputs append="false" verb="2">
+   <log>LOGRT_upd_NL_G.xml.log</log>
+   <upd>upd_nl_2019200_G</upd>
+ </outputs>
+
+
+<ambiguity>
+   <upd> NL </upd> 
+ </ambiguity>
+
+</config>

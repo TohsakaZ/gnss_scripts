@@ -1,0 +1,31 @@
+#!/bin/csh
+#
+if( $#argv == 0 ) then
+#
+  echo "  ====================================================================="
+  echo "   "
+  echo "  The script is used for GIM batch processing. The ????????.??BIAS files will be used by IonsphereEstBIAS. "
+  echo "  Preprocess RINEX Files according to sitelist file BIASFilelist. RINEX, RINEX.log, BRDC & IonEst.cfg needed. teqc will be called "
+  echo "   "
+  echo "  Usage for getting IPP files: sh_gim_preprocessBIAS YEAR DOY NUM"
+  echo "  Example: sh_gim_preprocessBIAS 2015 270 10"
+  echo "   "
+  echo "  ========================================================================"
+  exit
+#
+endif
+#
+set year=$argv[1]
+set doy=$argv[2]
+set num=$argv[3]        
+set ii = 0          
+while ( $ii < $num )
+echo $doy
+
+cd /home/yuanyongqiang/projects/orb_igr/scripts/data
+
+perl /home/yuanyongqiang/projects/orb_igr/scripts/data/down_sitenav_d_ign.pl -year $year -doy $doy -count 1  -save /data_new/yuanyongqiang/GNSS/gal+qzss/obs/daily/nav/
+
+ @ ii++  
+ @ doy++ 
+end

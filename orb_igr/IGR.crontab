@@ -1,0 +1,2 @@
+ 45 15 * * * perl -I /home/yuanyongqiang/projects/orb_igr/scripts/ /home/yuanyongqiang/projects/orb_igr/scripts/pod_rapid_data.pl > /home/yuanyongqiang/projects/orb_igr/scripts/pod_rapid_data.log
+

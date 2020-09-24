@@ -1,0 +1,85 @@
+<config>
+ <gen>
+   <beg> 2019-04-16 01:00:00 </beg>
+   <end> 2019-04-16 23:00:00 </end>
+   <sys> GPS </sys>
+   <rec> ABMF </rec>
+   <int> 30 </int>
+   <sat_rm> G04 C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 C29 C30 C32 C33 C34 C35 C36 C37 </sat_rm>  
+   <est> LSQ </est> 
+ </gen>
+
+ <inputs>
+   <rinexo> abmf1060.19o </rinexo>
+   <rinexn> brdm1060.19p </rinexn>
+   <rinexc> cod20492.clk </rinexc>
+   <sp3> cod20491.sp3 cod20492.sp3 cod20493.sp3 </sp3>
+   <atx> igs_absolute_14.atx </atx>
+   <sinex> igs19P2049.snx </sinex>
+   <blq> oceanload </blq>
+   <DE> jpleph_de405_great </DE>
+   <poleut1> poleut_great </poleut1>
+   <leapsecond> leap_seconds </leapsecond>
+   <biabern> P1C11904.DCB  P1P21904.DCB  P2C21904.DCB  CAS0MGXRAP_20191060000_01D_01D_DCB.BSX  </biabern>
+   <upd> upd_ewl_2019106_G upd_wl_2019106_G upd_nl_2019106_G</upd>
+   <ifcb> ifcb_2019106 </ifcb>
+ </inputs>
+
+ <outputs append="false" verb="1">
+   <log> LOGRT_ppplsq.xml.log </log>
+   <ppp> $(rec)_2019106_G_3fix.ppp </ppp>
+   <enu> $(rec)_2019106_G_3fix.enu </enu>
+   <flt> $(rec)_2019106_G_3fix.flt </flt>
+ </outputs>
+
+<process 
+frequency="3" 
+crd_constr="EST" 
+grad_mf="TILTING" 
+gradient="false" 
+isleo="false" 
+lsq_mode="EPO" 
+minimum_elev="7" 
+obs_combination="IONO_FREE" 
+obs_weight="PARTELE" 
+phase="true" 
+slip_model="turboedit" 
+tropo="true" 
+tropo_mf="gmf" 
+tropo_model="saastamoinen" 
+turboedit_soft="./turboedit" 
+ztd_model="PWC:120" />
+
+<GPS sigma_C="0.6" sigma_L="0.01" />
+<GLO sigma_C="0.6" sigma_L="0.01" />
+<GAL sigma_C="0.6" sigma_L="0.01" />
+<BDS sigma_C="0.6" sigma_L="0.01" />
+
+ <receiver>
+<rec X="2919785.78664255" Y="-5383744.97173822" Z="1774604.85194604" id="ABMF" />
+</receiver>
+<parameters>
+<STA ID="ABMF" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+</parameters>
+<editres>
+    <short_elisp> 600 </short_elisp>
+    <jump_elisp> 60 </jump_elisp>
+    <bad_elisp> 60 </bad_elisp>
+ </editres>
+
+
+<ambiguity>
+   <upd> </upd>               
+   <fix_mode> SEARCH </fix_mode>       
+   <ratio> 2.0 </ratio>            
+   <part_fix> YES </part_fix>      
+   <apply_irc> NO </apply_irc>     
+   <add_leo> NO </add_leo>
+   <all_baselines> NO </all_baselines>
+   <min_common_time> 30 </min_common_time>                 
+   <baseline_length_limit> 3500 </baseline_length_limit>   
+   <widelane_interval> 30 </widelane_interval>               
+   <widelane_decision alpha="1000" maxdev="0.25" maxsig="0.10" />   
+   <narrowlane_decision alpha="1000" maxdev="0.30" maxsig="0.10" />   
+ </ambiguity>
+</config>

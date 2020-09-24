@@ -1,0 +1,33 @@
+<config>
+ <gen>
+   <beg> 2019-07-25 00:00:00 </beg>
+   <end> 2019-07-25 23:55:00 </end>
+   <sys> GPS </sys>
+   <rec> NNOR </rec> 
+   <int> 30 </int>
+   <sat_rm> G04 </sat_rm>  
+ </gen>
+
+ <inputs>
+   <rinexo> nnor2060.19o </rinexo>
+   <rinexn> brdm2060.19p </rinexn>
+   <ambflag> log_tb/nnor2060.19o.log  </ambflag>
+ <ambflag13> log_tb/nnor2060.19o.log13  </ambflag13>
+   <biabern> P1C11907.DCB  P1P21907.DCB  P2C21907.DCB </biabern>
+ </inputs>
+
+<process obs_combination="IONO_FREE" />
+
+ <outputs append="false" verb="2">
+   <log> LOGRT.log </log>
+   <upd> ifcb_2019206_G </upd>
+   
+ </outputs>
+
+
+<ambiguity>
+   <upd> IFCB </upd>  <!-- EWL EWL_epoch WL NL IFCB -->
+ </ambiguity>
+
+</config>
+

@@ -1,0 +1,91 @@
+<config>
+ <gen>
+   <beg>2019-07-19 00:00:00</beg>
+   <end>2019-07-19 23:55:30</end>
+   <sys>GPS</sys>
+   <rec>
+ </rec> 
+ <!-->IISC KARR KAT1 KITG MIZU 
+MRO1 NNOR PERT PTVL SGOC 
+ULAB
+./obs/iisc2000.19o  ./obs/karr2000.19o  ./obs/kat12000.19o  ./obs/kitg2000.19o  ./obs/mizu2000.19o 
+ ./obs/mro12000.19o  ./obs/nnor2000.19o  ./obs/pert2000.19o  ./obs/ptvl2000.19o  ./obs/sgoc2000.19o 
+ ./obs/ulab2000.19o <-->
+   <int> 30 </int>
+   <sat_rm> G04 </sat_rm>  
+   <model> LSQ </model>
+ </gen>
+
+ <inputs>
+   <rinexo> 
+ </rinexo>
+   <rinexc>cod20625.clk</rinexc>
+   <rinexn>brdm2000.19p</rinexn>
+   <sp3>cod20625.sp3 cod20624.sp3 cod20626.sp3</sp3>
+   <atx>  igs_absolute_14.atx   </atx>
+   <sinex>igs19P2058.snx</sinex>
+   <blq>  oceanload </blq>
+   <DE> jpleph_de405_great </DE>
+   <poleut1> poleut_great </poleut1>
+   <leapsecond> leap_seconds  </leapsecond>
+   <biabern>P1C11907.DCB P2C21907.DCB P1P21907.DCB</biabern>
+ </inputs>
+
+
+<GPS sigma_C="0.6" sigma_L="0.01" />
+<GLO sigma_C="0.6" sigma_L="0.01" />
+<GAL sigma_C="0.6" sigma_L="0.01" />
+<BDS sigma_C="0.6" sigma_L="0.01" />
+
+ <receiver>
+<rec ID="CAS1" X="-901776.134842699" Y="2409383.2320423" Z="-5816748.53693469" />
+<rec ID="DARW" X="-4091359.59625094" Y="4684606.43014579" Z="-1408579.15556046" />
+<rec ID="DAV1" X="486854.586719203" Y="2285099.17672502" Z="-5914955.71775098" />
+<rec ID="GMSD" X="-3607665.49922797" Y="4147867.90210957" Z="3223716.95428989" />
+<rec ID="HOB2" X="-3950072.22874429" Y="2522415.35949236" Z="-4311637.42548238" />
+<rec ID="IISC" X="1337935.83082934" Y="6070317.12601984" Z="1427877.28274394" />
+<rec ID="KARR" X="-2713833.24642164" Y="5303935.1053427" Z="-2269513.78023342" />
+<rec ID="KAT1" X="-4147413.80439689" Y="4581462.59089368" Z="-1573359.11071493" />
+<rec ID="KITG" X="1944879.65105113" Y="4556783.80178906" Z="4004205.95069624" />
+<rec ID="MIZU" X="-3857170.91300887" Y="3108692.9033083" Z="4004040.21689456" />
+<rec ID="MRO1" X="-2556630.01757506" Y="5097138.2761035" Z="-2848384.8091385" />
+<rec ID="NNOR" X="-2414152.35350664" Y="4907778.62716123" Z="-3270644.22674004" />
+<rec ID="PERT" X="-2368688.01324133" Y="4881316.68705633" Z="-3341794.99956698" />
+<rec ID="PTVL" X="-5950573.22884938" Y="1230677.64481144" Z="-1932016.92928734" />
+<rec ID="SGOC" X="1113279.70372829" Y="6233644.3163009" Z="760277.205250158" />
+<rec ID="ULAB" X="-1257408.97427573" Y="4099404.32258814" Z="4707992.56714966" />
+</receiver>
+ 
+ 
+<parameters>
+<STA ID="CAS1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="DARW" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="DAV1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="GMSD" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="HOB2" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="IISC" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="KARR" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="KAT1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="KITG" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="MIZU" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="MRO1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="NNOR" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="PERT" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="PTVL" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="SGOC" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="ULAB" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+</parameters>
+
+<outputs append="false" verb="1">
+   <log>LOGRT_ambupd_G.xml.log</log>
+</outputs>
+
+<process crd_consbr="EST" grad_mf="TILTING" gradient="false" isleo="false" lsq_mode="LSQ" minimum_elev="7" obs_combination="IONO_FREE" obs_weight="PARTELE" phase="true" slip_model="turboedit" sysbias_model="AUTO+CON" tropo="true" tropo_mf="gmf" tropo_model="saastamoinen" turboedit_soft="/home/zhenghongjie/iGMAS/software/pod/bin/turboedit" ztd_model="PWC:120" />
+
+
+
+<ambiguity>         
+   <fix_mode>  NO  </fix_mode>
+ </ambiguity>
+
+</config>

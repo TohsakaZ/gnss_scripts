@@ -1,0 +1,173 @@
+#-*- coding:utf-8 -*-
+
+import os
+import time
+import paramiko
+import ftplib
+import threading
+import logging
+import concurrent.futures
+import traceback
+from functools import wraps
+from concurrent.futures import ThreadPoolExecutor, wait, ALL_COMPLETED
+
+from tqdm import tqdm
+from utils.file_operation import uncompressfile,movefile
+
+
+logger = logging.getLogger("main.transport")
+
+def upload(filelist,host,username,password,dst_dir):
+    transport = paramiko.Transport((host,22))
+    transport.connect(username=username,password=password)
+
+    sftp = paramiko.SFTPClient.from_transport(transport)
+
+    for f in filelist:
+        if not os.path.exists(f):
+            logger.error(f"Can't Find Src file:{f}")
+            continue 
+        try:
+            try:
+                sftp.put(f,dst_dir+"/"+f)
+                logger.info(f"Upload {f} Sucess!")
+            except FileNotFoundError as e:
+                try:
+                    sftp.mkdir(dst_dir)
+                except FileNotFoundError:
+                    sftp.mkdir(dst_dir[:dst_dir.rfind("/")])
+                    sftp.mkdir(dst_dir)
+                sftp.put(f,dst_dir+"/"+f)
+                logger.info(f"Upload {f} Sucess!")
+        except Exception:
+            logger.error(traceback.format_exc())
+            logger.error(f"Upload {f} Fail!!!!")
+
+
+class multi_ftpdownload:
+
+    def __init__(self,download_list,max_thread_num=20):
+        self.mutex = threading.Lock()
+        self.error_info = []
+        self.dir_mutex = threading.Lock()
+        self.download_list = download_list
+        self.max_thread_num = max_thread_num
+
+    def __add_error_info(self,error_info):
+        self.mutex.acquire()
+        self.error_info.append(error_info)
+        self.mutex.release()
+    
+    def __make_dirs(self,save_path):
+        self.dir_mutex.acquire()
+        if not os.path.exists(save_path):
+            os.makedirs(save_path)
+        self.dir_mutex.release()
+        
+
+    def __single_download(self,idx,domain,path,zip_f,save_path,src_f):
+
+        logger.debug(f"download infomation:files {zip_f} dir {path} domain {domain} save_path {save_path}")
+
+        self.__make_dirs(save_path)
+
+        logger.debug("make dirs end")
+
+        if not ftp_download(domain,path,zip_f,save_path):
+            self.__add_error_info(idx)
+            return
+
+        if zip_f.find(".Z") != -1 or zip_f.find(".gz") != -1 :
+            try:
+                uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
+                point_idx = zip_f.rfind(".")
+                if zip_f[:point_idx] != src_f :
+                    movefile(f"{save_path}/{zip_f[:point_idx]}",f"{save_path}/{src_f}")
+            except RuntimeError:
+                logger.exception()
+                self.__add_error_info(idx)
+                return 
+        return
+
+    def multi_download(self):
+        thread_num =min(len(self.download_list),self.max_thread_num) 
+        logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num}")
+        #for idx,info in enumerate(self.download_list):
+        #    self.__single_download(idx,info[0],info[1],info[2],info[3],info[4])
+        with ThreadPoolExecutor(max_workers=thread_num) as pool: 
+            all_task = [ pool.submit(self.__single_download,idx,info[0],info[1],info[2],info[3],info[4]) for idx,info in enumerate(self.download_list)]
+            futures = concurrent.futures.as_completed(all_task)
+            for future in tqdm(futures,total=len(all_task),desc=f"Multi-Ftp"):
+                pass
+        logger.info("All download is completed!")
+        
+
+def repeat_download(num =3):
+    def decorated(func):
+        @wraps(func)
+        def wrapped(*args,**kwargs):
+            try:
+                for i in range(num):
+                    if func(*args,**kwargs):
+                        return True
+                    else:
+                        if i == num:
+                            return False
+                        else:
+                            logging.warning(f"Repeat Download num:{i}")
+                            continue
+            except FileNotFoundError as e:
+                logger.error(str(e))
+                return False
+        return wrapped
+    return decorated
+
+
+               
+@repeat_download(num = 3)
+def ftp_download(domain,path,file_name,save_path):
+
+    if not os.path.exists(save_path):
+        os.makedirs(save_path)
+
+    if os.path.exists(f"{save_path}/{file_name}"):
+        #Add Compare local size and remote size
+        with ftplib.FTP(domain,timeout=30) as myftp:
+            myftp.login()
+            myftp.cwd(path)
+            remote_size = myftp.size(file_name)
+            local_size = os.path.getsize(f"{save_path}/{file_name}")
+            if local_size != remote_size:
+                logger.debug(f"{file_name}: local is different with remote.ReDownload!")
+            else:
+                logger.debug(f"download {file_name} Success[exists]!")
+                return True
+
+    time_beg = time.time()
+    logger.debug(f"begin download file {file_name}...")
+    try:
+        with ftplib.FTP(domain,timeout=30) as myftp:
+            logger.debug(myftp.login())
+            logger.debug(path)
+            logger.debug(myftp.cwd(path))
+            if file_name not in myftp.nlst():
+                raise FileNotFoundError(f"{file_name} Not exist on the server!")
+            try:
+                with open(f"{save_path}/{file_name}","wb") as myfile:
+                    #TODO:here is wrong
+                    #run(myftp.retrbinary("RETR "+file_name,myfile.write),timeout = 60)
+                    myftp.retrbinary("RETR "+file_name,myfile.write)
+                    time_end = time.time()
+                    logger.debug(f"download {file_name} Success! Spend: {time_end-time_beg:.3f}s ")
+                return True
+            except ftplib.all_errors as e:
+                print(e)
+                logger.warning(f" Download {file_name} Fail!")
+                os.remove(f"{save_path}/{file_name}")
+                return False
+    except FileNotFoundError as e :
+        raise e
+    except ftplib.all_errors:
+        logger.error(f"Can't Connect Download {file_name} Fail!")
+        return False
+

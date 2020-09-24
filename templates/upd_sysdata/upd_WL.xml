@@ -1,0 +1,41 @@
+<config>
+ <gen>
+   <beg>2019-07-19 00:00:00</beg>
+   <end>2019-07-19 23:55:30</end>
+   <sys>GPS</sys>
+   <rec>CAS1 DARW DAV1 GMSD HOB2 
+ </rec> 
+ <!-->IISC KARR KAT1 KITG MIZU 
+MRO1 NNOR PERT PTVL SGOC 
+ULAB<-->
+   <int> 30 </int>
+   <sat_rm> G04 </sat_rm>  
+ </gen>
+
+ <inputs>
+   <rinexo>./obs/cas12000.19o ./obs/darw2000.19o ./obs/dav12000.19o ./obs/gmsd2000.19o ./obs/hob22000.19o 
+./obs/iisc2000.19o ./obs/karr2000.19o ./obs/kat12000.19o ./obs/kitg2000.19o ./obs/mizu2000.19o 
+./obs/mro12000.19o ./obs/nnor2000.19o ./obs/pert2000.19o ./obs/ptvl2000.19o ./obs/sgoc2000.19o 
+./obs/ulab2000.19o </rinexo>
+   <rinexn>brdm2000.19p</rinexn>
+   <ambflag>./log_tb/cas12000.19o.log ./log_tb/darw2000.19o.log ./log_tb/dav12000.19o.log ./log_tb/gmsd2000.19o.log ./log_tb/hob22000.19o.log 
+./log_tb/iisc2000.19o.log ./log_tb/karr2000.19o.log ./log_tb/kat12000.19o.log ./log_tb/kitg2000.19o.log ./log_tb/mizu2000.19o.log 
+./log_tb/mro12000.19o.log ./log_tb/nnor2000.19o.log ./log_tb/pert2000.19o.log ./log_tb/ptvl2000.19o.log ./log_tb/sgoc2000.19o.log 
+./log_tb/ulab2000.19o.log </ambflag>
+   <biabern>P1C11907.DCB P2C21907.DCB P1P21907.DCB</biabern>
+ </inputs>
+
+<process obs_combination="IONO_FREE" />
+
+ <outputs append="false" verb="2">
+   <log>LOGRT_upd_WL_G.xml.log</log>
+   <upd>upd_wl_2019200_G</upd>
+   
+ </outputs>
+
+
+<ambiguity>
+   <upd> WL </upd>
+ </ambiguity>
+
+</config>

@@ -1,0 +1,8 @@
+#!/bin/csh
+#
+
+set year=$argv[1]
+set doy=$argv[2]
+
+cd /home/yuanyongqiang/projects/orb_igr/scripts
+perl ./pod_rapid_supp.pl -year $year -doy $doy

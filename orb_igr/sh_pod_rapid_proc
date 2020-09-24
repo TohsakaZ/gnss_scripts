@@ -1,0 +1,5 @@
+#!/bin/csh
+#
+
+cd /home/yuanyongqiang/projects/orb_igr/scripts
+sbatch -w ipnode01 ./pod_rapid_proc.pl
