@@ -1,0 +1,152 @@
+<config>
+
+ <gen>                                      <!-- general descriptions -->
+   <beg> 2019-07-21 00:00:00 </beg>         <!-- beg time -->
+   <end> 2019-07-21 23:55:00 </end>         <!-- end time -->
+   <sys> GPS BDS GAL QZS </sys>             <!-- GNSS system: GPS/GLO/BDS/GAL/QZS/LEO[simulation] -->
+   <rec>                                    <!-- processing sites -->
+        BAKO  CAS1  DARW  DAV1              
+        GMSD  HOB2  IISC  KARR 
+        KAT1  KITG  MIZU  MRO1 
+        NNOR  PERT  POL2  PTVL 
+        SGOC  ULAB
+   </rec>
+   <sat_rm>  </sat_rm>
+   <int> 30 </int>                          <!-- sampling interval -->
+ </gen>
+
+ <inputs>                                                                            <!-- input descriptions -->
+   <rinexo>                                                                          <!-- obs RINEX decoder -->
+      .\202\bako2020.19o  .\202\cas12020.19o  .\202\darw2020.19o  .\202\dav12020.19o 
+      .\202\gmsd2020.19o  .\202\hob22020.19o  .\202\iisc2020.19o  .\202\karr2020.19o 
+      .\202\kat12020.19o  .\202\kitg2020.19o  .\202\mizu2020.19o  .\202\mro12020.19o 
+      .\202\nnor2020.19o  .\202\pert2020.19o  .\202\pol22020.19o  .\202\ptvl2020.19o 
+      .\202\sgoc2020.19o  .\202\ulab2020.19o 
+   </rinexo>
+   <rinexn> brdm2020.19p </rinexn>                                                   <!-- nav RINEX decoder --> 
+   <sinex> ./model/igs19P2059.snx </sinex>                                           <!-- optional -->
+ </inputs>
+ 
+<receiver>                                                                           <!-- APPROX POSITION XYZ -->
+   <rec X="-1836969.5" Y="6065616.9" Z=" -716257.9"  id="BAKO" />
+   <rec X=" -901776.1" Y="2409383.2" Z="-5816748.5"  id="CAS1" />
+   <rec X="-4091359.6" Y="4684606.4" Z="-1408579.2"  id="DARW" />
+   <rec X="  486854.6" Y="2285099.2" Z="-5914955.7"  id="DAV1" />
+   <rec X="-3607665.5" Y="4147867.9" Z=" 3223717.0"  id="GMSD" />
+   <rec X="-3950072.2" Y="2522415.4" Z="-4311637.4"  id="HOB2" />
+   <rec X=" 1337935.8" Y="6070317.1" Z=" 1427877.3"  id="IISC" />
+   <rec X="-2713833.2" Y="5303935.1" Z="-2269513.8"  id="KARR" />
+   <rec X="-4147413.8" Y="4581462.6" Z="-1573359.1"  id="KAT1" />
+   <rec X=" 1944879.7" Y="4556783.8" Z=" 4004206.0"  id="KITG" />
+   <rec X="-3857170.9" Y="3108692.9" Z=" 4004040.2"  id="MIZU" />
+   <rec X="-2556630.0" Y="5097138.3" Z="-2848384.8"  id="MRO1" />
+   <rec X="-2414152.4" Y="4907778.6" Z="-3270644.2"  id="NNOR" />
+   <rec X="-2368688.0" Y="4881316.7" Z="-3341795.0"  id="PERT" />
+   <rec X=" 1239971.0" Y="4530790.2" Z=" 4302578.9"  id="POL2" />
+   <rec X="-5950573.2" Y="1230677.6" Z="-1932016.9"  id="PTVL" />
+   <rec X=" 1113279.7" Y="6233644.3" Z=" 760277.2"   id="SGOC" />
+   <rec X="-1257409.0" Y="4099404.3" Z="4707992.6"   id="ULAB" />   
+</receiver>
+
+<gps>                                                          <!-- GNSS constellation:GPS/BDS/GAL/GLO/QZS -->
+  <sat>                                                        <!-- list of GPS satellites -->
+    G01  G02  G03  G04  G05  G06  G07  G08  G09  G10  G11  G12  G13  G14
+    G15  G16  G17  G18  G19  G20  G21  G22  G23  G24  G25  G26  G27  G28
+    G29  G30  G31  G32
+  </sat>
+  <band> 1 2 5 </band>
+  <freq> 1 2 3 </freq>
+</gps>
+
+<gal>
+  <sat>
+    E01  E02  E03  E04  E05  E06  E07  E08  E09  E10  E11  E12  E13  E14
+    E15  E16  E17  E18  E19  E20  E21  E22  E23  E24  E25  E26  E27  E28  
+    E29  E30  E31  E32  E33  E34  E35  E36
+  </sat>
+  <band> 1 5 7 </band>
+  <freq> 1 2 3 </freq>
+</gal>
+
+<bds>
+  <sat>
+    C01  C02  C03  C04  C05  C06  C07  C08  C09  C10  C11  C12  C13  C14
+    C15  C16  C17  C18  C19  C20  C21  C22  C23  C24  C25  C26  C27  C28
+    C29  C30  C31  C32  C33  C34  C35  C36  C37
+  </sat>
+  <band> 2 7 6 </band>
+  <freq> 1 2 3 </freq>
+</bds>
+
+<glo>
+  <sat>
+    R01  R02  R03  R04  R05  R06  R07  R08  R09  R10  R11  R12  R13  R14
+    R15  R16  R17  R18  R19  R20  R21  R22  R23  R24 
+  </sat>
+  <band> 1 2 </band>
+  <freq> 1 2 </freq>
+</glo>
+
+<qzs>
+  <sat>
+    J01  J02  J03  J04  J05  J06  J07
+  </sat>
+  <band> 1 2 5 </band>
+  <freq> 1 2 3 </freq>
+</qzs>
+
+
+<process
+  simulation="false"
+  realtime="false"
+  minimum_elev="7"
+  pos_kin="false"
+  tropo="true"
+  tropo_model="saastamoinen"
+  tropo_mf="gmf"
+  sig_init_crd="100"
+  sig_init_vel="10"
+  sig_init_ztd="10"
+  obs_combination="IONO_FREE"
+  max_res_norm="10"
+/>
+
+<filter
+  method_flt="srcf"
+  method_smt="rtssvd"
+  noise_crd="10"
+  noise_vel="0.25"
+  noise_dclk="100"
+  rndwk_ztd="6"
+  rndwk_grd="0.1"
+  smt_delay="0"
+/>
+
+<!-- 可能GNUT本身的就是PC关掉+不设立统计阈值+gap关掉 -->
+<turboedit  lite_mode="false" >      
+<!--  <simulation   valid="false"  />          -->                                               <!-- whether simulation data -->
+<!--  <ephemeris    valid="true"   />      -->                                                   <!-- whether use ephemeris,  For PC check and elev check default true -->
+<!--  <check_pc     pc_limit="250"  valid="true"  />    -->                                      <!-- whether check range residuals, default setting, unit: m -->
+<!--  <check_lwlg   lw_limit="4"  lg_limit="1"  lg_rms_limit="2" valid="true" />   -->           <!-- whether check MW+GF combination, default setting, unit: cycle -->
+<!--  <check_sf     sf_limit="1"  valid="false" />     -->                                       <!-- check single frequency, unit: m , default settings -->
+<!--  <length_gap   gap_limit="600"    />       -->                                              <!-- ambiguity is inserted if data missing longer, unit:s, default 600s -->
+<!--  <length_short short_limit="300" />     -->                                                 <!-- data piece shorter considered as short piece, unit:s, default 1800s -->
+<!--  <check_net  min_percent="60"  min_mean_nprn="4"  max_mean_namb="3"  valid="true" />  -->   <!-- For Network Processing, PPP should Close -->
+ <amb_output  valid="true"  />     <!-- 事后的静态与动态：都会储存到cycle_slip，判断是否会输出到log, 实时的话直接存储到lli-->
+<!--  <simulation  valid="false" />     --> <!-- 是否是仿真数据，用于静态 -->
+ <ephemeris   valid="true"  />     <!-- 是否是使用广播星历 -->
+ <check_pc   pc_limit="250" valid="true"  />
+ <check_mw   mw_limit="4"   valid="true"  />
+ <check_gf   gf_limit="1"   gf_rms_limit="2"   valid="true" />
+ <check_sf   sf_limit="1"   valid="false" />                                                  
+ <check_gap    gap_limit="20"    valid="true" />                                             <!-- unit: epoch, 可用于实时解，也可用于事后解 -->
+ <check_short  short_limit="10"  valid="true" />                                             <!-- unit: epoch, 用于事后解 -->
+ <check_statistics  min_percent="60"  min_mean_nprn="4"  max_mean_namb="3"  valid="true" />   <!-- 用于事后静态：网解 -->
+</turboedit>
+
+ <outputs append="false" verb="1">
+   <log> LOGRT.xml.log </log>
+   <ambflag_dir> log_tb </ambflag_dir>
+ </outputs>
+ 
+</config>

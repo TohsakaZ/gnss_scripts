@@ -1,0 +1,251 @@
+<config>
+
+ <gen>
+   <beg>2019-01-01 00:00:00</beg>
+   <end>2019-01-01 23:55:00</end>
+   <sys>GPS BDS</sys>
+<rec>
+SCTB REYK UFPR TUVA SCH2 RAEG POLV POHN PIE1 PICL MRO1 MOIU MCHL MAYG MAW1 
+KOKV KARR IQAL INEG HLFX GUAM CPVG BAKE AGGO RGDG HARB DS13 NKLG CZTG GODN 
+GAMB KOKR WARN VOIM BOGT AREG ASCG SASK STJO UNSA MAS1 MGUE OHI3 ANMG BRUX 
+ALGO WROC WGTN ULAB TWTF TSK2 TOW2 TONG TASH STK2 OWMG NRMD NNOR MQZG LPIL 
+KOUC KOS1 KITG KIT3 KIRU JFNG GMSD FTNA DAV1 CUT0 CHTI BOR1 ARUC AIRA SCUB 
+SCRZ SAMO STHL SOLO SOD3 SAVO SALU ROAG QUIN PTGG POVE PGEN PALM NIUM MDO1 
+MATG LAUT HAL1 GLPS GCGO FALK DUBO DGAR CRO1 CHUR BRST BIK0 BAIE ABMF WTZR 
+TLSG SEYG METG DJIG LHAZ KERG WIND CHPG BRAZ YELL PNGM SGOC VILL SUTM NICO 
+CAS1 DYNG KOUR DRAO WUH2 YAR2 WARK TID1 SYDN STR1 OUS2 NYA2 NMEA NAUR MOBS 
+MIZU MAJU KIR8 JOG2 IISC HOB2 HKWS HKSL GANP GAMG FAA1 DUND DLF1 DARW CUUT 
+COCO CEDU CCJ2 AUCK ALIC 
+</rec>
+<int> 30 </int>
+ </gen>
+
+<ambiguity>
+   <ratio>    2.0    </ratio>
+	 <dd_mode>  IF_CB_WN </dd_mode>        
+   <is_ppprtk> NO </is_ppprtk>        
+   <fix_mode>  SEARCH </fix_mode>     
+   <part_fix>  YES  </part_fix>       
+   <ratio>  2.0  </ratio>             
+   <add_leo>  NO   </add_leo>
+   <all_baselines>  NO  </all_baselines>
+   <min_common_time>  900  </min_common_time>                
+   <baseline_length_limit>  3500  </baseline_length_limit>   
+   <widelane_interval> 30 </widelane_interval>               
+   <widelane_decision alpha="1000" maxdev="0.15" maxsig="0.10" />   
+   <narrowlane_decision alpha="1000" maxdev="0.15" maxsig="0.10" />   
+ </ambiguity>
+ 
+ <outputs verb="2">               
+   <ambcon>
+ambcon_2019001
+</ambcon>
+ </outputs>
+ 
+ <gps>                           
+   <sat>
+		G01 G02 G03 G05 G06 G07 G08 G09 G10 G11 
+		G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 
+		G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 
+		G32 
+</sat>
+</gps>
+
+ <gal>
+ <sat>
+        E01  E02  E03  E04  E05  E07  E08  E09  E11  E12  E13
+        E14  E15  E18  E19  E20  E21  E22  E24  E25  E26  E27  
+        E30  E31  E33  E36
+</sat>
+</gal>
+<bds>                           
+   <sat>
+        
+        C06  C07  C08  C09  C10
+        C11  C12  C13  C14  C16
+        C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 C29 C30 C32 C33 
+	      C34 C35 C36 C37 
+	</sat>
+        <freq> 1 2 </freq>
+        <band> 2 6 </band>
+ </bds>
+ <glo>                           
+   <sat>   
+		R01  R02  R03  R04	R05  R06  R07  R08  R09  R10
+		R11  R12  R13  R14  R15  R16  R17  R18  R19  R20
+		R21  R22  R23  R24  
+  </sat>                                        
+ </glo>
+
+ <inputs>
+    <rinexo>
+/workfs/lijie/data/obs/2019/001/sctb0010.19o
+/workfs/lijie/data/obs/2019/001/reyk0010.19o
+/workfs/lijie/data/obs/2019/001/ufpr0010.19o
+/workfs/lijie/data/obs/2019/001/tuva0010.19o
+/workfs/lijie/data/obs/2019/001/sch20010.19o
+/workfs/lijie/data/obs/2019/001/raeg0010.19o
+/workfs/lijie/data/obs/2019/001/polv0010.19o
+/workfs/lijie/data/obs/2019/001/pohn0010.19o
+/workfs/lijie/data/obs/2019/001/pie10010.19o
+/workfs/lijie/data/obs/2019/001/picl0010.19o
+/workfs/lijie/data/obs/2019/001/mro10010.19o
+/workfs/lijie/data/obs/2019/001/moiu0010.19o
+/workfs/lijie/data/obs/2019/001/mchl0010.19o
+/workfs/lijie/data/obs/2019/001/mayg0010.19o
+/workfs/lijie/data/obs/2019/001/maw10010.19o
+/workfs/lijie/data/obs/2019/001/kokv0010.19o
+/workfs/lijie/data/obs/2019/001/karr0010.19o
+/workfs/lijie/data/obs/2019/001/iqal0010.19o
+/workfs/lijie/data/obs/2019/001/ineg0010.19o
+/workfs/lijie/data/obs/2019/001/hlfx0010.19o
+/workfs/lijie/data/obs/2019/001/guam0010.19o
+/workfs/lijie/data/obs/2019/001/cpvg0010.19o
+/workfs/lijie/data/obs/2019/001/bake0010.19o
+/workfs/lijie/data/obs/2019/001/aggo0010.19o
+/workfs/lijie/data/obs/2019/001/rgdg0010.19o
+/workfs/lijie/data/obs/2019/001/harb0010.19o
+/workfs/lijie/data/obs/2019/001/ds130010.19o
+/workfs/lijie/data/obs/2019/001/nklg0010.19o
+/workfs/lijie/data/obs/2019/001/cztg0010.19o
+/workfs/lijie/data/obs/2019/001/godn0010.19o
+/workfs/lijie/data/obs/2019/001/gamb0010.19o
+/workfs/lijie/data/obs/2019/001/kokr0010.19o
+/workfs/lijie/data/obs/2019/001/warn0010.19o
+/workfs/lijie/data/obs/2019/001/voim0010.19o
+/workfs/lijie/data/obs/2019/001/bogt0010.19o
+/workfs/lijie/data/obs/2019/001/areg0010.19o
+/workfs/lijie/data/obs/2019/001/ascg0010.19o
+/workfs/lijie/data/obs/2019/001/sask0010.19o
+/workfs/lijie/data/obs/2019/001/stjo0010.19o
+/workfs/lijie/data/obs/2019/001/unsa0010.19o
+/workfs/lijie/data/obs/2019/001/mas10010.19o
+/workfs/lijie/data/obs/2019/001/mgue0010.19o
+/workfs/lijie/data/obs/2019/001/ohi30010.19o
+/workfs/lijie/data/obs/2019/001/anmg0010.19o
+/workfs/lijie/data/obs/2019/001/brux0010.19o
+/workfs/lijie/data/obs/2019/001/algo0010.19o
+/workfs/lijie/data/obs/2019/001/wroc0010.19o
+/workfs/lijie/data/obs/2019/001/wgtn0010.19o
+/workfs/lijie/data/obs/2019/001/ulab0010.19o
+/workfs/lijie/data/obs/2019/001/twtf0010.19o
+/workfs/lijie/data/obs/2019/001/tsk20010.19o
+/workfs/lijie/data/obs/2019/001/tow20010.19o
+/workfs/lijie/data/obs/2019/001/tong0010.19o
+/workfs/lijie/data/obs/2019/001/tash0010.19o
+/workfs/lijie/data/obs/2019/001/stk20010.19o
+/workfs/lijie/data/obs/2019/001/owmg0010.19o
+/workfs/lijie/data/obs/2019/001/nrmd0010.19o
+/workfs/lijie/data/obs/2019/001/nnor0010.19o
+/workfs/lijie/data/obs/2019/001/mqzg0010.19o
+/workfs/lijie/data/obs/2019/001/lpil0010.19o
+/workfs/lijie/data/obs/2019/001/kouc0010.19o
+/workfs/lijie/data/obs/2019/001/kos10010.19o
+/workfs/lijie/data/obs/2019/001/kitg0010.19o
+/workfs/lijie/data/obs/2019/001/kit30010.19o
+/workfs/lijie/data/obs/2019/001/kiru0010.19o
+/workfs/lijie/data/obs/2019/001/jfng0010.19o
+/workfs/lijie/data/obs/2019/001/gmsd0010.19o
+/workfs/lijie/data/obs/2019/001/ftna0010.19o
+/workfs/lijie/data/obs/2019/001/dav10010.19o
+/workfs/lijie/data/obs/2019/001/cut00010.19o
+/workfs/lijie/data/obs/2019/001/chti0010.19o
+/workfs/lijie/data/obs/2019/001/bor10010.19o
+/workfs/lijie/data/obs/2019/001/aruc0010.19o
+/workfs/lijie/data/obs/2019/001/aira0010.19o
+/workfs/lijie/data/obs/2019/001/scub0010.19o
+/workfs/lijie/data/obs/2019/001/scrz0010.19o
+/workfs/lijie/data/obs/2019/001/samo0010.19o
+/workfs/lijie/data/obs/2019/001/sthl0010.19o
+/workfs/lijie/data/obs/2019/001/solo0010.19o
+/workfs/lijie/data/obs/2019/001/sod30010.19o
+/workfs/lijie/data/obs/2019/001/savo0010.19o
+/workfs/lijie/data/obs/2019/001/salu0010.19o
+/workfs/lijie/data/obs/2019/001/roag0010.19o
+/workfs/lijie/data/obs/2019/001/quin0010.19o
+/workfs/lijie/data/obs/2019/001/ptgg0010.19o
+/workfs/lijie/data/obs/2019/001/pove0010.19o
+/workfs/lijie/data/obs/2019/001/pgen0010.19o
+/workfs/lijie/data/obs/2019/001/palm0010.19o
+/workfs/lijie/data/obs/2019/001/nium0010.19o
+/workfs/lijie/data/obs/2019/001/mdo10010.19o
+/workfs/lijie/data/obs/2019/001/matg0010.19o
+/workfs/lijie/data/obs/2019/001/laut0010.19o
+/workfs/lijie/data/obs/2019/001/hal10010.19o
+/workfs/lijie/data/obs/2019/001/glps0010.19o
+/workfs/lijie/data/obs/2019/001/gcgo0010.19o
+/workfs/lijie/data/obs/2019/001/falk0010.19o
+/workfs/lijie/data/obs/2019/001/dubo0010.19o
+/workfs/lijie/data/obs/2019/001/dgar0010.19o
+/workfs/lijie/data/obs/2019/001/cro10010.19o
+/workfs/lijie/data/obs/2019/001/chur0010.19o
+/workfs/lijie/data/obs/2019/001/brst0010.19o
+/workfs/lijie/data/obs/2019/001/bik00010.19o
+/workfs/lijie/data/obs/2019/001/baie0010.19o
+/workfs/lijie/data/obs/2019/001/abmf0010.19o
+/workfs/lijie/data/obs/2019/001/wtzr0010.19o
+/workfs/lijie/data/obs/2019/001/tlsg0010.19o
+/workfs/lijie/data/obs/2019/001/seyg0010.19o
+/workfs/lijie/data/obs/2019/001/metg0010.19o
+/workfs/lijie/data/obs/2019/001/djig0010.19o
+/workfs/lijie/data/obs/2019/001/lhaz0010.19o
+/workfs/lijie/data/obs/2019/001/kerg0010.19o
+/workfs/lijie/data/obs/2019/001/wind0010.19o
+/workfs/lijie/data/obs/2019/001/chpg0010.19o
+/workfs/lijie/data/obs/2019/001/braz0010.19o
+/workfs/lijie/data/obs/2019/001/yell0010.19o
+/workfs/lijie/data/obs/2019/001/pngm0010.19o
+/workfs/lijie/data/obs/2019/001/sgoc0010.19o
+/workfs/lijie/data/obs/2019/001/vill0010.19o
+/workfs/lijie/data/obs/2019/001/sutm0010.19o
+/workfs/lijie/data/obs/2019/001/nico0010.19o
+/workfs/lijie/data/obs/2019/001/cas10010.19o
+/workfs/lijie/data/obs/2019/001/dyng0010.19o
+/workfs/lijie/data/obs/2019/001/kour0010.19o
+/workfs/lijie/data/obs/2019/001/drao0010.19o
+/workfs/lijie/data/obs/2019/001/wuh20010.19o
+/workfs/lijie/data/obs/2019/001/yar20010.19o
+/workfs/lijie/data/obs/2019/001/wark0010.19o
+/workfs/lijie/data/obs/2019/001/tid10010.19o
+/workfs/lijie/data/obs/2019/001/sydn0010.19o
+/workfs/lijie/data/obs/2019/001/str10010.19o
+/workfs/lijie/data/obs/2019/001/ous20010.19o
+/workfs/lijie/data/obs/2019/001/nya20010.19o
+/workfs/lijie/data/obs/2019/001/nmea0010.19o
+/workfs/lijie/data/obs/2019/001/naur0010.19o
+/workfs/lijie/data/obs/2019/001/mobs0010.19o
+/workfs/lijie/data/obs/2019/001/mizu0010.19o
+/workfs/lijie/data/obs/2019/001/maju0010.19o
+/workfs/lijie/data/obs/2019/001/kir80010.19o
+/workfs/lijie/data/obs/2019/001/jog20010.19o
+/workfs/lijie/data/obs/2019/001/iisc0010.19o
+/workfs/lijie/data/obs/2019/001/hob20010.19o
+/workfs/lijie/data/obs/2019/001/hkws0010.19o
+/workfs/lijie/data/obs/2019/001/hksl0010.19o
+/workfs/lijie/data/obs/2019/001/ganp0010.19o
+/workfs/lijie/data/obs/2019/001/gamg0010.19o
+/workfs/lijie/data/obs/2019/001/faa10010.19o
+/workfs/lijie/data/obs/2019/001/dund0010.19o
+/workfs/lijie/data/obs/2019/001/dlf10010.19o
+/workfs/lijie/data/obs/2019/001/darw0010.19o
+/workfs/lijie/data/obs/2019/001/cuut0010.19o
+/workfs/lijie/data/obs/2019/001/coco0010.19o
+/workfs/lijie/data/obs/2019/001/cedu0010.19o
+/workfs/lijie/data/obs/2019/001/ccj20010.19o
+/workfs/lijie/data/obs/2019/001/auck0010.19o
+/workfs/lijie/data/obs/2019/001/alic0010.19o
+</rinexo>
+	<blq>	oceanload 	</blq>
+	<biabern>
+/workfs/lijie/data/dcb/2019/P1C11901.DCB
+/workfs/lijie/data/dcb/2019/P1P21901.DCB
+/workfs/lijie/data/dcb/2019/P2C21901_RINEX.DCB
+</biabern>
+	<sinex>
+/workfs/lijie/data/snx/2019/igs19P2034.snx
+</sinex>
+	<recover>recover </recover>
+	</inputs>
+ 
+ 
+	</config>

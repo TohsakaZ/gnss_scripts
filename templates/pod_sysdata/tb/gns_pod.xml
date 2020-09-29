@@ -1,0 +1,240 @@
+<config app="gnss_pod">
+	<gen>
+		<beg>2019-01-02 00:00:00</beg>
+		<end>2019-01-02 23:55:00</end>
+		<sys> GPS GAL GLO BDS </sys>
+		<rec>
+		ALGO MOBS PNGM AGGO NKLG BOGT WIND MOIU LHAZ OHI3 PICL SALU JFNG BOR1 GAMG IISC WGTN INEG KIRU NRMD 
+		CUUT VACS FALK MAW1 BRST KERG MGUE LAUT HLFX RGDG UFPR FTNA SOD3 MATG TOW2 POVE PIE1 KITG CHPG DAV1 
+		MCHL GCGO MAJU ANMG CRO1 BAIE BRAZ STK2 CPVG TLSG DRAO NICO WHIT UNSA URUM FAA1 CAS1 MRO1 SASK CHTI 
+		AREG STR1 ARUC QUIN DGAR GODN DYNG RAEG KOUR PGEN OWMG KARR DUBO GLPS TONG CEDU URAL DARW NIUM MDO1 
+		METG AIRA HKWS SEYG VOIM COCO TWTF SCH2 ASCG JOG2 WARN KOKV SCTB AUCK DJIG BIK0 ROAG BAKE SOLO GANP 
+		HARB ALIC POHN YELL SAVO SUTM POLV NAUR VILL SGOC MAS1 PTGG HOB2 NYA2 REYK PALM IQAL HAL1 CHUR DUND 
+		SCRZ MAYG KOS1 CUT0 SAMO ABMF ULAB CCJ2 TSK2 STJO 
+</rec>
+		<int> 300 </int>
+	</gen>
+	<gps>
+		<sat>   
+		G01  G02  G03  G05  G06  G07  G08  G09  G10  G11  G12
+		G13  G14  G15  G16  G17  G18  G19  G20  G21  G22  G23  
+        G24  G25  G26  G27  G28  G29  G30  G31  G32           
+        </sat>
+		<band> 1 2 </band>
+	</gps>
+	<gal>
+ 	 <sat>
+                E01  E02  E03  E04  E05  E07  E08  E09  E11  E12  E13
+                E14  E15  E18  E19  E20  E21  E22  E24  E25  E26  E27 
+                E30  E31  E33  E36   
+	</sat>
+ 	 <band> 1  5 </band>
+	 </gal> 	
+	 <glo>                           
+	   <sat>   
+		R01  R02  R03  R04	R05  R06  R07  R08  R09  R10
+		R11  R12  R13  R14  R15  R16  R17  R18  R19  R20
+		R21  R22  R23  R24  
+	  </sat>                                        
+	 </glo>
+	<bds>                           
+   		<sat>   
+        C06  C07  C08  C09  C10  C11  C12  C13  C14  C16
+        C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 C29 C30 C32 C33 
+		C34 C35 C36 C37 C38 C39 C40 C41 C42 C43 C44 C45 C46 C60
+        C38 C39 C40 C41 C42 C43 C44 C45 C46 C59 C60
+	</sat>
+        <freq> 1 2 </freq>
+        <band> 2 6 </band>
+ 	</bds>
+	<parameters>
+		<STA ID="XXXX" sigCLK="9000" sigPOS="0.1_0.1_0.1" sigZTD="0.201" />
+		<SAT ID="XXX" sigCLK="9000" />
+	</parameters>
+	<process ambfix="false" crd_constr="FIX" grad_mf="chh" gradient="false" ion_model="SION" lsq_mode="LSQ" max_res_norm="5.0" minimum_elev="7" obs_combination="RAW_ALL" obs_weight="PARTELE" phase="true" ref_clk="G08" sig_init_crd="100" sig_init_ztd="0.1" sig_ref_clk="1" slip_model="turboedit" tropo="ture" tropo_mf="gmf" tropo_model="saastamoinen">
+		<freq_model> TRIPLE </freq_model>
+		<ifb_model>  EST    </ifb_model>
+	</process>
+	<orbdif>
+		<excsat> G04 </excsat>
+		<excsys> GAL QZS BDS GLO </excsys>
+		<trans>  STRD </trans>
+	</orbdif>
+	<editres>
+		<freq>        LC  </freq>
+		<mode>        L12 </mode>
+		<short_elisp> 600 </short_elisp>
+		<jump_elisp>  80  </jump_elisp>
+		<bad_elisp>   80  </bad_elisp>
+	</editres>
+	<force_model_nav>
+		<spacecraft ID="GNS">
+			<integrator order="11" step_in="60" step_out="300" />
+			<gravity model="EGM08_12" valid="True" />
+			<relativity model="Default" valid="True" />
+			<point_mass model="Default" valid="True" />
+			<solar_radiation model="ECOM_5" valid="True" />
+			<earth_radiation model="NONE" valid="False" />
+		</spacecraft>
+		<spacecraft ID="GAL">
+			<integrator order="11" step_in="60" step_out="300" />
+			<gravity model="EGM08_12" valid="True" />
+			<relativity model="Default" valid="True" />
+			<point_mass model="Default" valid="True" />
+			<solar_radiation model="ECOM2" valid="True" />
+			<earth_radiation model="NONE" valid="False" />
+		</spacecraft>
+	</force_model_nav>
+	<ambiguity>
+		<ratio>    2.0    </ratio>
+		<add_leo>  NO     </add_leo>
+		<fix_mode> SEARCH </fix_mode>
+		<part_fix> YES    </part_fix>
+		<is_ppprtk>NO     </is_ppprtk>
+		<all_baselines>     NO   </all_baselines>
+		<min_common_time>   900  </min_common_time>
+		<widelane_interval> 30   </widelane_interval>
+		<baseline_length_limit>  3500  </baseline_length_limit>
+		<widelane_decision alpha="1000" maxdev="0.15" maxsig="0.10" />
+		<narrowlane_decision alpha="1000" maxdev="0.15" maxsig="0.10" />
+	</ambiguity>
+	<outputs>
+		<ics>  grt2019001.ics </ics>
+		<cas>  grt2019001.cas </cas>
+		<car>  grt2019001.car </car>
+		<rcv>  grt2019001.rcv </rcv>
+		<orb>  grt2019001.orb </orb>
+		<con>  grt2019001.con </con>
+		<dif>  grt2019001.dif </dif>
+	</outputs>
+	<inputs>
+		<jpl> grt_sysfile.jpl    </jpl>
+		<sat> grt_sysfile.sat    </sat>
+		<atx> grt_sysfile.atx    </atx>
+		<rec> grt_sysfile.rec    </rec>
+		<egm> grt_sysfile.egm    </egm>
+		<lep> grt_sysfile.lep    </lep>
+		<otd> grt_sysfile.otd    </otd>
+		<blq> grt_sysfile.blq    </blq>
+		<erp> grt_sysfile.erp    </erp>
+		<rnn>
+		/home/qywang3/project/iGMAS/gnss_data/nav/2019/001/brdm0010.19p
+		/home/qywang3/project/iGMAS/gnss_data/nav/2019/002/brdm0020.19p
+		/home/qywang3/project/iGMAS/gnss_data/nav/2019/003/brdm0030.19p
+</rnn>
+		<ics> grt2019001.ics </ics>
+		<orb> grt2019001.orb </orb>
+		<con> grt2019001.con </con>
+		<cas> grt2019001.cas </cas>
+		<car> grt2019001.car </car>
+		<ion> grt2019001.ion </ion>
+		<rcv> grt2019001.rcv </rcv>
+		<snx> /home/qywang3/project/iGMAS/gnss_data/snx/2019/2034/igs19P2034.snx </snx>
+		<dcb> 
+			CAS0MGXRAP_20190010000_01D_01D_DCB        
+		</dcb>
+		<rno>
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/areq0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/kit30290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/kour0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/gold0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/nico0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/redu0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/kerg0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/glps0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/ntus0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/pie10290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/gods0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/bik00290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/rgdg0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/vacs0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/ftna0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/kokb0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/tlsg0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/coco0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/gmsd0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/dgar0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/drao0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/cas10290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/sgpo0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/abpo0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/nklg0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/mgue0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/warn0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/mizu0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/pado0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/medi0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/ous20290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/kir80290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/jog20290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/ptbb0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/suth0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/voim0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/hueg0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/sgoc0290.20o
+		/home/qywang3/project/iGMAS/gnss_data/obs/2020/029/brux0290.20o
+</rno>
+		<flg>
+			 ./log_tb/abmf0010.19o.log ./log_tb/aggo0010.19o.log ./log_tb/aira0010.19o.log ./log_tb/algo0010.19o.log ./log_tb/alic0010.19o.log
+			 ./log_tb/anmg0010.19o.log ./log_tb/areg0010.19o.log ./log_tb/aruc0010.19o.log ./log_tb/ascg0010.19o.log ./log_tb/auck0010.19o.log
+			 ./log_tb/baie0010.19o.log ./log_tb/bake0010.19o.log ./log_tb/bik00010.19o.log ./log_tb/bogt0010.19o.log ./log_tb/bor10010.19o.log
+			 ./log_tb/braz0010.19o.log ./log_tb/brst0010.19o.log ./log_tb/brun0010.19o.log ./log_tb/cas10010.19o.log ./log_tb/ccj20010.19o.log
+			 ./log_tb/cedu0010.19o.log ./log_tb/chpg0010.19o.log ./log_tb/chti0010.19o.log ./log_tb/chur0010.19o.log ./log_tb/ckis0010.19o.log
+			 ./log_tb/coco0010.19o.log ./log_tb/cpvg0010.19o.log ./log_tb/cro10010.19o.log ./log_tb/cut00010.19o.log ./log_tb/cuut0010.19o.log
+			 ./log_tb/cztg0010.19o.log ./log_tb/darw0010.19o.log ./log_tb/dav10010.19o.log ./log_tb/dgar0010.19o.log ./log_tb/djig0010.19o.log
+			 ./log_tb/drao0010.19o.log ./log_tb/dubo0010.19o.log ./log_tb/dund0010.19o.log ./log_tb/dyng0010.19o.log ./log_tb/faa10010.19o.log
+			 ./log_tb/falk0010.19o.log ./log_tb/ftna0010.19o.log ./log_tb/gamb0010.19o.log ./log_tb/gamg0010.19o.log ./log_tb/ganp0010.19o.log
+			 ./log_tb/gcgo0010.19o.log ./log_tb/glps0010.19o.log ./log_tb/godn0010.19o.log ./log_tb/guam0010.19o.log ./log_tb/hal10010.19o.log
+			 ./log_tb/harb0010.19o.log ./log_tb/hkws0010.19o.log ./log_tb/hlfx0010.19o.log ./log_tb/hob20010.19o.log ./log_tb/hofn0010.19o.log
+			 ./log_tb/iisc0010.19o.log ./log_tb/ineg0010.19o.log ./log_tb/iqal0010.19o.log ./log_tb/jfng0010.19o.log ./log_tb/jog20010.19o.log
+			 ./log_tb/karr0010.19o.log ./log_tb/kerg0010.19o.log ./log_tb/kiru0010.19o.log ./log_tb/kitg0010.19o.log ./log_tb/kokv0010.19o.log
+			 ./log_tb/kos10010.19o.log ./log_tb/kour0010.19o.log ./log_tb/kzn20010.19o.log ./log_tb/laut0010.19o.log ./log_tb/lhaz0010.19o.log
+			 ./log_tb/maju0010.19o.log ./log_tb/mal20010.19o.log ./log_tb/mas10010.19o.log ./log_tb/matg0010.19o.log ./log_tb/maw10010.19o.log
+			 ./log_tb/mayg0010.19o.log ./log_tb/mchl0010.19o.log ./log_tb/mdo10010.19o.log ./log_tb/metg0010.19o.log ./log_tb/mgue0010.19o.log
+			 ./log_tb/mobs0010.19o.log ./log_tb/moiu0010.19o.log ./log_tb/mro10010.19o.log ./log_tb/naur0010.19o.log ./log_tb/nico0010.19o.log
+			 ./log_tb/nium0010.19o.log ./log_tb/nklg0010.19o.log ./log_tb/nrmd0010.19o.log ./log_tb/nya20010.19o.log ./log_tb/ohi30010.19o.log
+			 ./log_tb/owmg0010.19o.log ./log_tb/palm0010.19o.log ./log_tb/pgen0010.19o.log ./log_tb/picl0010.19o.log ./log_tb/pie10010.19o.log
+			 ./log_tb/pngm0010.19o.log ./log_tb/pohn0010.19o.log ./log_tb/polv0010.19o.log ./log_tb/pove0010.19o.log ./log_tb/ptgg0010.19o.log
+			 ./log_tb/ptvl0010.19o.log ./log_tb/quin0010.19o.log ./log_tb/raeg0010.19o.log ./log_tb/reyk0010.19o.log ./log_tb/rgdg0010.19o.log
+			 ./log_tb/roag0010.19o.log ./log_tb/salu0010.19o.log ./log_tb/samo0010.19o.log ./log_tb/sask0010.19o.log ./log_tb/savo0010.19o.log
+			 ./log_tb/sch20010.19o.log ./log_tb/scrz0010.19o.log ./log_tb/sctb0010.19o.log ./log_tb/scub0010.19o.log ./log_tb/seyg0010.19o.log
+			 ./log_tb/sgoc0010.19o.log ./log_tb/sod30010.19o.log ./log_tb/solo0010.19o.log ./log_tb/sthl0010.19o.log ./log_tb/stjo0010.19o.log
+			 ./log_tb/stk20010.19o.log ./log_tb/str10010.19o.log ./log_tb/sutm0010.19o.log ./log_tb/tlsg0010.19o.log ./log_tb/tong0010.19o.log
+			 ./log_tb/tow20010.19o.log ./log_tb/tsk20010.19o.log ./log_tb/tuva0010.19o.log ./log_tb/twtf0010.19o.log ./log_tb/ucal0010.19o.log
+			 ./log_tb/ufpr0010.19o.log ./log_tb/ulab0010.19o.log ./log_tb/unsa0010.19o.log ./log_tb/ural0010.19o.log ./log_tb/urum0010.19o.log
+			 ./log_tb/vacs0010.19o.log ./log_tb/vill0010.19o.log ./log_tb/voim0010.19o.log ./log_tb/warn0010.19o.log ./log_tb/wgtn0010.19o.log
+			 ./log_tb/whit0010.19o.log ./log_tb/wind0010.19o.log ./log_tb/yell0010.19o.log ./log_tb/zim30010.19o.log
+			</flg>
+		<flg13>
+			 ./log_tb/abmf0010.19o.log13 ./log_tb/aggo0010.19o.log13 ./log_tb/aira0010.19o.log13 ./log_tb/algo0010.19o.log13 ./log_tb/alic0010.19o.log13
+			 ./log_tb/anmg0010.19o.log13 ./log_tb/areg0010.19o.log13 ./log_tb/aruc0010.19o.log13 ./log_tb/ascg0010.19o.log13 ./log_tb/auck0010.19o.log13
+			 ./log_tb/baie0010.19o.log13 ./log_tb/bake0010.19o.log13 ./log_tb/bik00010.19o.log13 ./log_tb/bogt0010.19o.log13 ./log_tb/bor10010.19o.log13
+			 ./log_tb/braz0010.19o.log13 ./log_tb/brst0010.19o.log13 ./log_tb/brun0010.19o.log13 ./log_tb/cas10010.19o.log13 ./log_tb/ccj20010.19o.log13
+			 ./log_tb/cedu0010.19o.log13 ./log_tb/chpg0010.19o.log13 ./log_tb/chti0010.19o.log13 ./log_tb/chur0010.19o.log13 ./log_tb/ckis0010.19o.log13
+			 ./log_tb/coco0010.19o.log13 ./log_tb/cpvg0010.19o.log13 ./log_tb/cro10010.19o.log13 ./log_tb/cut00010.19o.log13 ./log_tb/cuut0010.19o.log13
+			 ./log_tb/cztg0010.19o.log13 ./log_tb/darw0010.19o.log13 ./log_tb/dav10010.19o.log13 ./log_tb/dgar0010.19o.log13 ./log_tb/djig0010.19o.log13
+			 ./log_tb/drao0010.19o.log13 ./log_tb/dubo0010.19o.log13 ./log_tb/dund0010.19o.log13 ./log_tb/dyng0010.19o.log13 ./log_tb/faa10010.19o.log13
+			 ./log_tb/falk0010.19o.log13 ./log_tb/ftna0010.19o.log13 ./log_tb/gamb0010.19o.log13 ./log_tb/gamg0010.19o.log13 ./log_tb/ganp0010.19o.log13
+			 ./log_tb/gcgo0010.19o.log13 ./log_tb/glps0010.19o.log13 ./log_tb/godn0010.19o.log13 ./log_tb/guam0010.19o.log13 ./log_tb/hal10010.19o.log13
+			 ./log_tb/harb0010.19o.log13 ./log_tb/hkws0010.19o.log13 ./log_tb/hlfx0010.19o.log13 ./log_tb/hob20010.19o.log13 ./log_tb/hofn0010.19o.log13
+			 ./log_tb/iisc0010.19o.log13 ./log_tb/ineg0010.19o.log13 ./log_tb/iqal0010.19o.log13 ./log_tb/jfng0010.19o.log13 ./log_tb/jog20010.19o.log13
+			 ./log_tb/karr0010.19o.log13 ./log_tb/kerg0010.19o.log13 ./log_tb/kiru0010.19o.log13 ./log_tb/kitg0010.19o.log13 ./log_tb/kokv0010.19o.log13
+			 ./log_tb/kos10010.19o.log13 ./log_tb/kour0010.19o.log13 ./log_tb/kzn20010.19o.log13 ./log_tb/laut0010.19o.log13 ./log_tb/lhaz0010.19o.log13
+			 ./log_tb/maju0010.19o.log13 ./log_tb/mal20010.19o.log13 ./log_tb/mas10010.19o.log13 ./log_tb/matg0010.19o.log13 ./log_tb/maw10010.19o.log13
+			 ./log_tb/mayg0010.19o.log13 ./log_tb/mchl0010.19o.log13 ./log_tb/mdo10010.19o.log13 ./log_tb/metg0010.19o.log13 ./log_tb/mgue0010.19o.log13
+			 ./log_tb/mobs0010.19o.log13 ./log_tb/moiu0010.19o.log13 ./log_tb/mro10010.19o.log13 ./log_tb/naur0010.19o.log13 ./log_tb/nico0010.19o.log13
+			 ./log_tb/nium0010.19o.log13 ./log_tb/nklg0010.19o.log13 ./log_tb/nrmd0010.19o.log13 ./log_tb/nya20010.19o.log13 ./log_tb/ohi30010.19o.log13
+			 ./log_tb/owmg0010.19o.log13 ./log_tb/palm0010.19o.log13 ./log_tb/pgen0010.19o.log13 ./log_tb/picl0010.19o.log13 ./log_tb/pie10010.19o.log13
+			 ./log_tb/pngm0010.19o.log13 ./log_tb/pohn0010.19o.log13 ./log_tb/polv0010.19o.log13 ./log_tb/pove0010.19o.log13 ./log_tb/ptgg0010.19o.log13
+			 ./log_tb/ptvl0010.19o.log13 ./log_tb/quin0010.19o.log13 ./log_tb/raeg0010.19o.log13 ./log_tb/reyk0010.19o.log13 ./log_tb/rgdg0010.19o.log13
+			 ./log_tb/roag0010.19o.log13 ./log_tb/salu0010.19o.log13 ./log_tb/samo0010.19o.log13 ./log_tb/sask0010.19o.log13 ./log_tb/savo0010.19o.log13
+			 ./log_tb/sch20010.19o.log13 ./log_tb/scrz0010.19o.log13 ./log_tb/sctb0010.19o.log13 ./log_tb/scub0010.19o.log13 ./log_tb/seyg0010.19o.log13
+			 ./log_tb/sgoc0010.19o.log13 ./log_tb/sod30010.19o.log13 ./log_tb/solo0010.19o.log13 ./log_tb/sthl0010.19o.log13 ./log_tb/stjo0010.19o.log13
+			 ./log_tb/stk20010.19o.log13 ./log_tb/str10010.19o.log13 ./log_tb/sutm0010.19o.log13 ./log_tb/tlsg0010.19o.log13 ./log_tb/tong0010.19o.log13
+			 ./log_tb/tow20010.19o.log13 ./log_tb/tsk20010.19o.log13 ./log_tb/tuva0010.19o.log13 ./log_tb/twtf0010.19o.log13 ./log_tb/ucal0010.19o.log13
+			 ./log_tb/ufpr0010.19o.log13 ./log_tb/ulab0010.19o.log13 ./log_tb/unsa0010.19o.log13 ./log_tb/ural0010.19o.log13 ./log_tb/urum0010.19o.log13
+			 ./log_tb/vacs0010.19o.log13 ./log_tb/vill0010.19o.log13 ./log_tb/voim0010.19o.log13 ./log_tb/warn0010.19o.log13 ./log_tb/wgtn0010.19o.log13
+			 ./log_tb/whit0010.19o.log13 ./log_tb/wind0010.19o.log13 ./log_tb/yell0010.19o.log13 ./log_tb/zim30010.19o.log13
+			</flg13>
+	</inputs>
+</config>

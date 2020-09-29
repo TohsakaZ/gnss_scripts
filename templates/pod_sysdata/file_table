@@ -1,0 +1,80 @@
++Processing Files
+ rnxn       brdm-DDD-0.-YY-p
+ rnxc       brdm-DDD-0.-YY-p
+ rnxg       brdm-DDD-0.-YY-p
+ rnxm       brdm-DDD-0.-YY-p
+ rnxo       -STANAM--DDD-0.-YY-o
+ sp3        -CEN--WWWWD-_-HH-.sp3
+#orb        orb_-YYYY--DDD
+ orb        orb_-YYYY--DDD-_-OBJNAM-
+ ics        ics_-YYYY--DDD-_-OBJNAM-
+ clk        clk_-YYYY--DDD-
+#clk        igs-WWWWD-.clk_30s
+#clk        igr-WWWWD-.clk
+ ztd        ztd_-YYYY--DDD-
+ neq        neq_-YYYY--DDD-
+ par        par_-YYYY--DDD-
+ par_fix    par_-YYYY--DDD-_fix
+ yaw        yaw_-YYYY--DDD-
+ res        res_-YYYY--DDD-
+ kin        kin_-YYYY--DDD-_-OBJNAM-
+ log        log/-STANAM--DDD-0.-YY-o.log
+ sum_cln    sum_cln-YYYY--DDD-
+ rclk       rec_-YYYY--DDD-
+ ambcon     ambcon_-YYYY--DDD-
+ ambinp     ambinp_-YYYY--DDD-
+ antpcv     igs_absolute_14.atx
+ par_rm     xxxx
+ ambcor     ambcor_-YYYY--DDD-
+ omc        omc_-YYYY--DDD-
+ std        std_-YYYY--DDD-
+ gnssat     sat_parameters_new
+ poleut1_tide         poleut1_tide_table8.x
+ dcb_p1p2   P1P2-YY--MM-.DCB
+ dcb_p1c1   P1C1-YY--MM-.DCB
+ dcb_p2c2   P2C2-YY--MM-_RINEX.DCB
+ receiver   RECEIVER.txt
+ oceanload  oceanload
+ polut1    poleut1
+#msj        msj
+ upd_wl     upd_wl
+ upd_nl     upd_nl
+#
+## LEO&SLR
+#leoinf     leo_info
+ pan        leo_pannels
+ att        att_-YY--DDD-_-OBJNAM-
+#slr        slr_-SATNAM-
+ acc        acc_-OBJNAM-
+#sular_flux solar_flux
+
+-Processing Files
+
++Source Files
+/data/maor/NTSC/BDWHU/work/2012/310_gps
+ rnxn       /workfs/zhangwei/zhangwei/data/nav/-YYYY-/3day/brdm-DDD-0.-YY-p
+ rnxg       /workfs/zhangwei/zhangwei/data/nav/-YYYY-/3day/brdm-DDD-0.-YY-p
+ rnxc       /workfs/zhangwei/zhangwei/data/nav/-YYYY-/3day/brdm-DDD-0.-YY-p
+ clk        /data/zhangwei/zhangwei/data/GPS/prod/-CEN--WWWWD-.clk_30s
+ sp3        /data/zhangwei/zhangwei/data/GPS/prod/-CEN--WWWWD-.sp3
+ xxx        /
+-Source Files
+
+#
+## fixed
++System Files
+#path_src                                       ! directory where your system data files are
+                                                ! default is defined by the environment variales SYSTEM_DATA
+ oceanload                                      ! ocean tide loading coefficients
+ ocean_tide.                                    ! ocean tide for perturbution
+ jpleph_de405                                   ! JPL planetary ephermeris
+ poleut1                                        ! ERP table
+ sat_parameters_new                             ! satellite mass, attitude control, etc.
+ igs_absolute_14.atx
+ poleut1_tide_table8.x
+ RECEIVER.txt
+ leap_seconds
+ leo_pannels
+ EGM
+-System Files
+

@@ -20,7 +20,7 @@ from utils.run import run
 from utils.transport import upload
 from utils.config import gnss_config
 from utils.send_email import send_upd_report
-from utils.gnss_file import dcb_file,snx_file,clk_file,sp3_file,nav_file,obs_file
+from utils.gnss_file import dcb_triple_file,dcb_file,snx_file,clk_file,sp3_file,nav_file,obs_file
 from utils.file_operation import read_sitelist,read_snxfile,copyfile,movefile
 from utils.decorator import process_logger_decorator
 
@@ -103,7 +103,8 @@ def upd_error_decorator(func):
     @wraps(func)
     def repeat_process(upd_obj,*ks,**kws):
         AC_order = ["cod","cod_rap","gbm"]
-        AC_order.remove(upd_obj.AC)
+        if upd_obj.AC in AC_order:
+            AC_order.remove(upd_obj.AC)
         AC_order.insert(0,upd_obj.AC)
         while (AC_order):
             try:
@@ -130,6 +131,8 @@ class gnss_upd():
         if self.config.srun_option():
             self.ipnode = "ipnode01"
     
+        self.tb_xmlfile = "turboedit.xml"
+
         self.nl_outfile = f"upd_nl_{time.str_yeardoy()}_{sys}"
         self.wl_outfile = f"upd_wl_{time.str_yeardoy()}_{sys}"
 
@@ -180,11 +183,15 @@ class gnss_upd():
             "sp3_post": sp3_file(time_post, self.config, AC=self.AC),
             "clk": clk_file(self.t, self.config, AC=self.AC,Interval=self.config.clk_interval()),
         } 
+        if self.config.EWL_option():
+            self.gnss_files["dcb"]=dcb_triple_file(time_premon, self.config)
 
         gmt = time.gmtime()
         time_now = gnss_time(gmt.tm_year,gmt.tm_yday)
         if (time_now.mjd - self.t.mjd) > 40:
             self.gnss_files["dcb"] = dcb_file(self.t,self.config)
+            if self.config.EWL_option():
+                self.gnss_files["dcb"]=dcb_triple_file(self.t, self.config)
             self.gnss_files["snx"] = snx_file(self.t,self.config)
 
 
@@ -266,18 +273,17 @@ class gnss_upd():
         if not os.path.exists("./log_tb"):
             os.makedirs("./log_tb")
 
-
-    @process_logger_decorator(logger,"Write WL xml")
-    def write_wlupd_xml(self):
+    @process_logger_decorator(logger,"Write tb xml")
+    def write_tb_xml(self):
         """
         satsys: G or C or R or E
         """
         os.chdir(self.config.work_dir()) 
        
         ## change xml file
-        tree = et.parse("upd_WL.xml")
+        tree = et.parse(self.tb_xmlfile)
         root = tree.getroot()
-        
+
         gen = root.find("gen")
         beg = gen.find("beg")
         end = gen.find("end")
@@ -288,28 +294,89 @@ class gnss_upd():
         sys.text = sat_system(self.satsys) 
         rec = gen.find("rec")
         rec.text = ""
-
+        
         inputs = root.find("inputs")
         rinexn = inputs.find("rinexn")
         rinexn.text = self.gnss_files["nav"].src_files[-1]
         rinexo = inputs.find("rinexo")
-        ambflag = inputs.find("ambflag")
         rinexo.text = ""
-        ambflag.text =""
+        rinex_snx = inputs.find("sinex")
+        rinex_snx.text = self.gnss_files["snx"].src_files[0]
+
         for i,site in enumerate(self.sites):
             rec.text+= f" {site.upper()} "
             rinexo.text += f" {site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o "
-            ambflag.text += f" ./log_tb/{site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o.log "
-            if (i+1) % 5 ==0:
+            if (i+1) % 10 ==0:
                 rec.text +="\n"
                 rinexo.text += "\n"
-                ambflag.text += "\n"
 
-        biabern = inputs.find("biabern")
-        biabern.text = ""
-        for dcb_f in self.gnss_files["dcb"].src_files:
-            biabern.text += f" {dcb_f} "
+
+    @process_logger_decorator(logger,"Write WL xml")
+    def write_wlupd_xml(self):
+        """
+        satsys: G or C or R or E
+        """
+        os.chdir(self.config.work_dir()) 
+       
+        ## change xml file
+        if self.config.obs_comb()=="IF":
+            tree = et.parse("upd_WL_IF.xml")
+        if self.config.obs_comb()=="UDUC":
+            tree = et.parse("upd_UDUC.xml")
+        root = tree.getroot()
+
+        gen = root.find("gen")
+        beg = gen.find("beg")
+        end = gen.find("end")
+        sys = gen.find("sys")
+        beg.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 00:00:00"
+        end.text =  f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 23:55:30"
+        #sys.text = " ".join([ sat_system(sys) for sys in self.satsys])
+        sys.text = sat_system(self.satsys) 
+        rec = gen.find("rec")
+        rec.text = ""
         
+        if self.config.obs_comb()=="IF":
+            inputs = root.find("inputs")
+            rinexn = inputs.find("rinexn")
+            rinexn.text = self.gnss_files["nav"].src_files[-1]
+            rinexo = inputs.find("rinexo")
+            ambflag = inputs.find("ambflag")
+            rinexo.text = ""
+            ambflag.text =""
+            for i,site in enumerate(self.sites):
+                rec.text+= f" {site.upper()} "
+                rinexo.text += f" {site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o "
+                ambflag.text += f" ./log_tb/{site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o.log "
+                if (i+1) % 5 ==0:
+                    rec.text +="\n"
+                    rinexo.text += "\n"
+                    ambflag.text += "\n"
+
+            biabern = inputs.find("biabern")
+            biabern.text = ""
+            for dcb_f in self.gnss_files["dcb"].src_files:
+                biabern.text += f" {dcb_f} "
+
+        if self.config.obs_comb()=="UDUC":
+            inputs = root.find("inputs")
+            rinexn = inputs.find("rinexn")
+            rinexn.text = self.gnss_files["nav"].src_files[-1]
+            ambupd = inputs.find("ambupd")
+            ambupd.text = ""
+
+            for i,site in enumerate(self.sites):
+                rec.text += f" {site.upper()} "
+                ambupd.text += f" {site.upper()}_ambupd_{self.t.str_year()}{self.t.str_doy()} "
+
+                if (i+1) % 5== 0:
+                    ambupd.text += '\n'
+                    rec.text += '\n'
+
+            ambiguity=root.find("ambiguity")
+            upd=ambiguity.find("upd")
+            upd.text="WL"
+
         outputs = root.find("outputs")
         upd_output = outputs.find("upd")
         upd_output.text =self.wl_outfile
@@ -368,9 +435,17 @@ class gnss_upd():
         parameters = root.find("parameters")
         parameters.text = "\n"
         parameters.clear()
+        process = root.find("process")
+        if self.config.EWL_option():
+            process.set("frequency","3")
+            ifcb = inputs.find("ifcb")
+            ifcb.text = self.ifcb_outfile
+        if self.config.obs_comb()=="UDUC":
+            process.set("obs_combination","RAW_ALL")
+
         count = 0
         for i,site in enumerate(site_list):
-            new_site_par = et.Element("STA",{"sigCLK":"9000","sigZTD":"0.201","sigPOS":"100_100_100","sigTropPd":"0.015"})
+            new_site_par = et.Element("STA",{"sigCLK":"9000","sigZTD":"0.201","sigPOS":"100_100_100","sigTropPd":"0.015","sigSION":"9000"})
             new_site_par.set("ID",site.upper())
             new_site_par.tail = "\n"
             parameters.append(new_site_par)
@@ -414,7 +489,10 @@ class gnss_upd():
         os.chdir(self.config.work_dir())
 
         ## Change UPD_NL xml file
-        tree = et.parse("upd_NL.xml")
+        if self.config.obs_comb()=="IF":
+            tree = et.parse("upd_NL_IF.xml")
+        if self.config.obs_comb()=="UDUC":
+            tree = et.parse("upd_UDUC.xml")
         root = tree.getroot()
 
         gen = root.find("gen")
@@ -443,6 +521,11 @@ class gnss_upd():
             if (i+1) % 5== 0:
                 ambupd.text += '\n'
                 rec.text += '\n'
+
+        if self.config.obs_comb()=="UDUC":
+            ambiguity=root.find("ambiguity")
+            upd=ambiguity.find("upd")
+            upd.text="NL"
 
         outputs = root.find("outputs")
         upd_output = outputs.find("upd")
@@ -499,55 +582,83 @@ class gnss_upd():
 
     @process_logger_decorator(logger,"Write EWL XML file")
     def write_ewlxmlfile(self):
-
-        tree = et.parse(self.ewl_xmlfile)
+        if self.config.obs_comb()=="IF":
+            tree = et.parse("upd_EWL_IF.xml")
+        if self.config.obs_comb()=="UDUC":
+            tree = et.parse("upd_UDUC.xml")
         root = tree.getroot()
         
         gen = root.find("gen")
         beg = gen.find("beg")
-        beg.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 00:00:00"
         end = gen.find("end")
-        end.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 23:55:00"
         sys = gen.find("sys")
+        #sys.text = " ".join([ sat_system(sys) for sys in self.satsys])
         sys.text = sat_system(self.satsys)
+        beg.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 00:00:00"
+        end.text =  f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 23:55:30"
+        rec = gen.find("rec")
+        rec.text = ""
 
-        inputs = root.find("inputs")
-        rinexn = inputs.find("rinexn")
-        rinexn.text = self.gnss_files["nav"].src_files[-1]
-        biabern = inputs.find("biabern")
-        biabern.text = " ".join(self.gnss_files["dcb"].src_files)
-        ifcb = inputs.find("ifcb")
-        ifcb.text = self.ifcb_outfile
+        if self.config.obs_comb()=="IF":
+
+            inputs = root.find("inputs")
+            rinexn = inputs.find("rinexn")
+            rinexn.text = self.gnss_files["nav"].src_files[-1]
+            biabern = inputs.find("biabern")
+            biabern.text = " ".join(self.gnss_files["dcb"].src_files)
+            ifcb = inputs.find("ifcb")
+            ifcb.text = self.ifcb_outfile
+
+            # site cycle for rec;log;log13;obsfile
+            rinexo = inputs.find("rinexo")
+            rinexo.text = ""
+            ambflag = inputs.find("ambflag")
+            ambflag.text =""
+            ambflag13 = inputs.find("ambflag13")
+            ambflag13.text = ""
+            for i,site in enumerate(self.sites):
+                site = site.lower()
+                rec.text += f" {site.upper()} "
+                obsfile = f"{site}{self.t.str_doy()}0.{self.t.str_yr()}o"
+                rinexo.text+=f" {obsfile} "
+                ambflag.text += f" ./log_tb/{obsfile}.log "
+                ambflag13.text += f" ./log_tb/{obsfile}.log13 "
+
+                if (i+1) % 10 == 0:
+                    rec.text+="\n"
+                    rinexo.text+="\n"
+                    ambflag.text+="\n"
+                    ambflag13.text+="\n"
+
+
+        if self.config.obs_comb()=="UDUC":
+            inputs = root.find("inputs")
+            rinexn = inputs.find("rinexn")
+            rinexn.text = self.gnss_files["nav"].src_files[-1]
+            """
+            ifcb = inputs.find("ifcb")
+            ifcb.text = self.ifcb_outfile
+            """
+
+            # site cycle for rec;ambupd
+            ambupd = inputs.find("ambupd")
+            ambupd.text = ""
+            for i,site in enumerate(self.sites):
+                rec.text += f" {site.upper()} "
+                ambupd.text += f" {site.upper()}_ambupd_{self.t.str_year()}{self.t.str_doy()} "
+
+                if (i+1) % 5== 0:
+                    ambupd.text += '\n'
+                    rec.text += '\n'
+
+            ambiguity=root.find("ambiguity")
+            upd=ambiguity.find("upd")
+            upd.text="EWL"
 
         outputs = root.find("outputs").find("upd")
         outputs.text = self.ewl_outfile
 
-        # site cycle for rec;log;log13;obsfile
-        rec = gen.find("rec")
-        rec.text = ""
-        rinexo = inputs.find("rinexo")
-        rinexo.text = ""
-        ambflag = inputs.find("ambflag")
-        ambflag.text =""
-        ambflag13 = inputs.find("ambflag13")
-        ambflag13.text = ""
-        for i,site in enumerate(self.sites):
-            site = site.lower()
-            rec.text += f" {site.upper()} "
-            obsfile = f"{site}{self.t.str_doy()}0.{self.t.str_yr()}o"
-            rinexo.text+=f" {obsfile} "
-            ambflag.text += f" ./log_tb/{obsfile}.log "
-            ambflag13.text += f" ./log_tb/{obsfile}.log13 "
-
-            if (i+1) % 10 == 0:
-                rec.text+="\n"
-                rinexo.text+="\n"
-                ambflag.text+="\n"
-                ambflag13.text+="\n"
-
         tree.write(self.ewl_xmlfile)
-
-
 
        
     @process_logger_decorator(logger,"Back up")
@@ -557,8 +668,9 @@ class gnss_upd():
         copyfile(self.config.work_dir()+"/"+self.wl_outfile,self.config.pdu_dir(self.t)+"/"+self.wl_outfile,True)
         copyfile(self.config.work_dir()+"/"+self.nl_outfile,self.config.pdu_dir(self.t)+"/"+self.nl_outfile,True)
         if self.config.EWL_option() and "R" not in self.satsys:
+            copyfile(self.config.work_dir()+"/"+self.ifcb_outfile,self.config.pdu_dir(self.t)+"/"+self.ifcb_outfile,True)
             copyfile(self.config.work_dir()+"/"+self.ewl_outfile,self.config.pdu_dir(self.t)+"/"+self.ewl_outfile,True)
-
+            
         if backup_alldir:
             logger.info("Back up all dir")
             os.system(f"cp -r {self.config.work_dir()} {self.config.work_dir()}_{self.t.str_yeardoy()}")
@@ -613,12 +725,12 @@ class gnss_upd():
     def run_wl(self):
         os.chdir(self.config.work_dir()) 
         #run(f"srun -w ipnode04 {self.bin_dir}/great_upd -x {self.wl_xmlfile}")
-        run(f"{self.bin_dir}/great_updlsq -x {self.wl_xmlfile}",log_info=True,ipnode=self.ipnode)
+        run(f"{self.bin_dir}/great_updlsq -x {self.wl_xmlfile} > upd_wl_stdout.log 2>&1",log_info=True,ipnode=self.ipnode)
 
     @process_logger_decorator(logger,"Process EWL data")
     def run_ewl(self):
         os.chdir(self.config.work_dir())
-        run(f"{self.bin_dir}/great_updlsq -x {self.ewl_xmlfile}",log_info=True,ipnode=self.ipnode)
+        run(f"{self.bin_dir}/great_updlsq -x {self.ewl_xmlfile} > upd_ewl_stdout.log 2>&1",log_info=True,ipnode=self.ipnode)
 
     @process_logger_decorator(logger,"Process tb data")
     def run_tb(self,tb_type="12"):
@@ -655,8 +767,25 @@ class gnss_upd():
 
 
 
+    @process_logger_decorator(logger,"get tb log and log13")
+    def run_tb_all(self):
+        os.chdir(self.config.work_dir())
+        ## run tb12 and tb13   
+        thread_list = []
+        with ThreadPoolExecutor(max_workers=self.ambupd_parallel) as pool:
+            cmd_list  = [f"{self.bin_dir}/great_turboedit -x {self.ambupd_xmlfile[i]} > {self.ambupd_xmlfile[i]}_tb_stdout.log 2>&1" for i in range(self.ambupd_parallel)]
+            all_works = [pool.submit(run,cmd_list[i],ipnode = self.ipnode,log_info=True) for i in range(self.ambupd_parallel)]
 
+            normal_end = True
+            for future in concurrent.futures.as_completed(all_works):
+                try:
+                    res = future.result()
+                except Exception as e:
+                    normal_end = False
+                    logger.exception(f"tb Thread Process fail! ")
 
+        if not normal_end:
+            raise RuntimeError("Some tb Thread Fail! Check the Log File!")
 
 
     def run_ifcb(self):
@@ -708,30 +837,59 @@ class gnss_upd():
         logger.info(f"Begin Processing upd {self.satsys} data: {self.t.str_year()} {self.t.str_doy()}")
 
         ## DATA
+        
         self.prepare_data()
-
-        if self.config.WL_option():
-            self.write_wlupd_xml()
-            self.run_tb(tb_type="12")
-            self.run_wl()
-
-            if self.config.NL_option():
-                self.write_ambupd_xml()
-                self.run_ambupd()
-
-                self.write_nlupd_xml()
-                self.run_nl()
-
-        if self.config.EWL_option() and "R" not in self.satsys:
-            if not self.config.WL_option():
+        #os.chdir(self.config.work_dir())
+        if self.config.obs_comb()=="IF":
+            if self.config.WL_option():
+                
+                self.write_wlupd_xml()
                 self.run_tb(tb_type="12")
-            self.run_tb(tb_type="13")
+                self.run_wl()
+                
+                if self.config.NL_option():
+                    self.write_ambupd_xml()
+                    self.run_ambupd()
 
-            self.write_ifcb_xmlfile()
-            self.run_ifcb()
+                    self.write_nlupd_xml()
+                    self.run_nl()
 
-            self.write_ewlxmlfile()
-            self.run_ewl()
+            if self.config.EWL_option() and "R" not in self.satsys:
+                if not self.config.WL_option():
+                    self.run_tb(tb_type="12")
+                self.run_tb(tb_type="13")
+
+                self.write_ifcb_xmlfile()
+                self.run_ifcb()
+
+                self.write_ewlxmlfile()
+                self.run_ewl()
+        
+        
+        if self.config.obs_comb()=="UDUC":
+            
+            self.write_ambupd_xml()
+            self.run_tb_all()
+
+            if self.config.EWL_option() and "R" not in self.satsys: 
+                self.write_ifcb_xmlfile()
+                self.run_ifcb()
+
+            self.run_ambupd()
+            
+            if self.config.EWL_option() and "R" not in self.satsys:
+                
+                self.write_ewlxmlfile()
+                self.run_ewl()
+
+            if self.config.WL_option():
+
+                self.write_wlupd_xml()
+                self.run_wl()
+
+                if self.config.NL_option():
+                    self.write_nlupd_xml()
+                    self.run_nl()
 
         self.back_up()
 

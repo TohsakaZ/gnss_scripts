@@ -1,0 +1,11 @@
+#!/bin/bash
+##
+
+wl_file=$1
+
+echo "% UPD generated from CNES/CLS clock using upd_wl" > upd_wl
+while read line
+do
+	echo "$line" | awk '{printf(" %-10s %10.3lf%10.3lf%5d\n",$2,$10*-1,0.010,50)}' >> upd_wl
+	#exit
+done < $wl_file

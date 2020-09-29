@@ -1,0 +1,37 @@
+<config>
+
+ <gen>
+   <beg>2019-07-20 11:00:00</beg>
+   <end>2019-07-21 13:00:00</end>
+   <sys> GPS </sys>
+   
+ </gen>
+
+ <inputs>
+   <orb>        orb_before           </orb>
+   <poleut1>	poleut1 		    </poleut1>
+   
+ </inputs>
+
+ <orbsp3> 
+	 <sat> 
+         G01  G02  G03  G05  G06  G07  G08  G09  G10  G11  G12  
+	 	   G13  G14  G15  G16  G17  G18  G19  G20  G21  G22  G23  
+	 	   G24  G25  G26  G27  G28  G29  G30  G31  G32    
+         E01  E02  E03  E04  E05  E07  E08  E09  E11  E12  E13
+         E14  E15  E18  E19  E20  E21  E22  E24  E25  E26  E27  
+         E30  E31  E33  E36
+      </sat>
+	 <intv>    300       </intv> 
+	 <frame>   igs14      </frame> 
+ </orbsp3>
+ 
+ <outputs>
+   <sp3> leo-sp3 </sp3>
+   
+ </outputs>
+ 
+ 
+ 
+ 
+</config>

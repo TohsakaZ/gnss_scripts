@@ -1,0 +1,790 @@
+#
+# Set control parameters
+#
+Experiment name           = mete
+Start time&session length = 2010  7  2  0  0   86400 [GPST] ! year mo dd hh mi session_length(sec)
+Observation choice        = LC PC                             ! LCPC LC
+Observation mode          = UD                               ! UD
+Observation weight        = ELEV                              ! NONE/ELEV
+Observation interval      =  30.0      ! seconds
+# Channel filter          = 600 3.0 4.0                       ! length of gap for new ambiguity(sec), LG limit, LW limit
+Remove bias               = YES                               ! YES/NO
+Estimator                 = LSQ
+
+Receiver&satellite PCV    = A_E_E                             ! A/R_E/A/N_E/N
+
+Orbit reference frame     = CRS
+Output OMC                = NO
+Output AMBUPD             = NO
+Output NEQ                = NO
+
+Use AMBCON                = YES
+
+Receiver ISB/IFB          = AUTO+CON                          ! CHANNEL/SYSTEM/AUTO/NONE+CON/RWK
+                                                              ! CHANNEL  -- for all system one parameter each sat-rec pair
+                                                              ! SYSTEM   -- for all system one parameter each system
+                                                              ! AUTO     -- GLONASS uses CHANNEL others SYSTEM
+                                                              ! NONE     -- not estimated
+                                                              ! CON      -- constant
+                                                              ! RWK      -- random-walk process
+
+
++Ambiguity fixing
+ Ambiguity fixing mode    = NO                             ! ROUND/SEARCH/NO
+ Add LEO/KIN              = NO
+ All baselines            = NO
+ Baseline length limit    = 3500                              ! km
+ Minimum common time      = 900                               ! seconds
+ Widelane interval        = 30                                ! seconds
+ Widelane decision        = 0.25 0.10 1000.                   ! deriation, sigma in WL-cycle
+ Narrowlane decision      = 0.25 0.10 1000.                   ! deriation, sigma in NL-cycle
+ Excluded satellites      = C01+C02+C03+C04+C05
+-Ambiguity fixing
+
+
+Estimate satellite orbit  = NO                               ! YES/NO
+Tide displacement         = SOLID_FREQ_POLE_OCEAN             ! combination of SOLID FREQ POLE OCEAN
+Estimate ERP              = NONE                              ! NONE/XPOLE_YPOLE_DXPOLE_DYPOLE_UT1_DUT1
+ERP constraint            = 0.300 0.030 0.0001 0.002          ! default = 3. 0.3  (arcsec, arcsec/day) = 100 m  10 m/d
+                                                              ! default = 0.2 0.02 (sec, sec/day) = 100 m  10 m/d
+Estimate GeoCenter        = NONE                              ! NONE/GEOCX_GEOCY_CEOCZ
+GeoCenter constraint      = 0.001 0.001 0.001                 ! meter
+
+ZTD model                 = STO                       ! PWC:xxx STO
+ZTD gradients             = NONE
+Remove ZTD                = YES
+
+
++Force model GPS
+ Integration step etc.    = 60 300  11
+ Gravity model            = EGM   8   ! [GMe]
+ Solid earth tide         = SUN MOON                                              ! NONE/list of planets
+ Ocean tide               = YES                                                   ! NONE/list of planets
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT      ! NONE/list of planets
+ Solar radiation          = BERN [Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN ]   ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN ]
+ Atmosphere drag          = NONE                                                  ! NONE
+ Relativity               = YES
+ Earth radiation          = NONE
+ Customer model           = NONE
+ Accelerometer obs.       = NONE
+ Variation                = YES                                                   ! default is YES, for both m. and v. equ.
+ Parameter to be estimated = PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT  ++
+                             Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN          ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN
+-Force model GPS
+
+
++Force model GLONASS
+ Integration step etc.    = 60 300  11
+ Gravity model            = EGM   8   ! [GMe]
+ Solid earth tide         = SUN MOON                                              ! NONE/list of planets
+ Ocean tide               = YES                                                   ! NONE/list of planets
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT      ! NONE/list of planets
+ Solar radiation          = BERN [Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN ]   ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN ]
+ Atmosphere drag          = NONE                                                  ! NONE
+ Relativity               = YES
+ Earth radiation          = NONE
+ Customer model           = NONE
+ Accelerometer obs.       = NONE
+ Variation                = YES                                                   ! default is YES, for both m. and v. equ.
+ Parameter to be estimated = PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT  ++
+                             Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN          ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN
+-Force model GLONASS
+
+
++Force model COMPASS
+ Integration step etc.    = 60 300  11
+ Gravity model            = EGM   8   ! [GMe]
+ Solid earth tide         = SUN MOON                                              ! NONE/list of planets
+ Ocean tide               = YES                                                   ! NONE/list of planets
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT      ! NONE/list of planets
+ Solar radiation          = BERN [Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN ]   ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN ]
+ Atmosphere drag          = NONE                                                  ! NONE
+ Relativity               = YES
+ Earth radiation          = NONE
+ Customer model           = NONE
+ Accelerometer obs.       = NONE
+ Variation                = YES                                                   ! default is YES, for both m. and v. equ.
+  Parameter to be estimated = PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT  ++
+                              Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN         ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN
+-Force model COMPASS
+
+
++Force model BEIDOU
+ Integration step etc.    = 60 300  11
+ Gravity model            = EGM   8   ! [GMe]
+ Solid earth tide         = SUN MOON                                              ! NONE/list of planets
+ Ocean tide               = YES                                                   ! NONE/list of planets
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT      ! NONE/list of planets
+ Solar radiation          = BERN [Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN ]   ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN ]
+ Atmosphere drag          = NONE                                                  ! NONE
+ Relativity               = YES
+ Earth radiation          = NONE
+ Customer model           = NONE
+ Accelerometer obs.       = NONE
+ Variation                = YES                                                   ! default is YES, for both m. and v. equ.
+  Parameter to be estimated = PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT  ++
+                              Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN         ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN
+-Force model BEIDOU
+
+
++Force model GALILEO
+ Integration step etc.    = 60 300  11
+ Gravity model            = EGM   8   ! [GMe]
+ Solid earth tide         = SUN MOON                                              ! NONE/list of planets
+ Ocean tide               = YES                                                   ! NONE/list of planets
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT      ! NONE/list of planets
+ Solar radiation          = BERN [Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN ]   ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN ]
+ Atmosphere drag          = NONE                                                  ! NONE
+ Relativity               = YES
+ Earth radiation          = NONE
+ Customer model           = NONE
+ Accelerometer obs.       = NONE
+ Variation                = YES                                                   ! default is YES, for both m. and v. equ.
+  Parameter to be estimated = PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT  ++
+                              Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN         ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN
+-Force model GALILEO
+
+
++Force model GNS
+ Integration step etc.    = 60 300  11
+ Gravity model            = EGM   8   ! [GMe]
+ Solid earth tide         = SUN MOON                                              ! NONE/list of planets
+ Ocean tide               = NONE                                                  ! NONE/list of planets
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT      ! NONE/list of planets
+ Solar radiation          = BERN [Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN]    ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN]
+ Atmosphere drag          = NONE                                                  ! NONE
+ Relativity               = YES
+ Earth radiation          = NONE
+ Customer model           = NONE
+ Accelerometer obs.       = NONE
+ Variation                = YES                                                   ! default is YES, for both m. and v. equ.
+ Parameter to be estimated = PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT  ++
+                             Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN
+-Force model GNS
+
++Force model 
+ Integration step etc.    = 60 300  11
+ Gravity model            = EGM   8   ! [GMe]
+ Solid earth tide         = SUN MOON                                              ! NONE/list of planets
+ Ocean tide               = NONE                                                  ! NONE/list of planets
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT      ! NONE/list of planets
+ Solar radiation          = BERN [Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN]    ! Kdc1_BERN Kds1_BERN Kyc1_BERN Kys1_BERN]
+ Atmosphere drag          = NONE                                                  ! NONE
+ Relativity               = YES
+ Earth radiation          = NONE
+ Customer model           = NONE
+ Accelerometer obs.       = NONE
+ Variation                = YES                                                   ! default is YES, for both m. and v. equ.
+ Parameter to be estimated = PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT  ++
+                             Kd_BERN Ky_BERN Kb_BERN Kbc1_BERN Kbs1_BERN
+-Force model 
+
++Force model CHAMP
+ Integration step etc.    = 5 30 7                                                       ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                          ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES ! [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]           !
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:180  ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+-Force model CHAMP
+
+
++Force model GRACE
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EIGEN6C               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model GRACE
+
+
++Force model GRACE-A
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model GRACE-A
+
+
++Force model GRACE-B
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model GRACE-B
+
++Force model GRACE-C
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model GRACE-C
+
++Force model GRACE-D
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                 ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model GRACE-D
+
++Force model SWARM-A
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EIGEN6C               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SWARM-A
+
+
++Force model SWARM-B
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EIGEN6C               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SWARM-B
+
+
++Force model SWARM-C
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EIGEN6C               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SWARM-C
+
++Force model JASON-2
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model JASON-2
+
+
++Force model JASON-3
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model JASON-3
+
++Force model TIANGONG-2
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model TIANGONG-2
+
++Force model FY-3C
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model FY-3C
+
++Force model FY-3D
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:30 EMP_Ca1:30 EMP_Sr1:30 EMP_Cr1:30
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model FY-3D
+
++Force model COSMIC
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN   [SR_scale]                                                   ! PAN_GEN
+ Atmosphere drag          = NONE ! PAN_DTM94 [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT SR_scale:240 ++
+                             EMP_Sc1:90  EMP_Cc1:90  EMP_Sa1:90  EMP_Ca1:90  EMP_Sr1:90  EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model COSMIC
+
++Force model METOP-A
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:30 EMP_Cr1:30
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model METOP-A
+
++Force model METOP-B
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:30 EMP_Cr1:30
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model METOP-B
+
++Force model METOP-C
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:30 EMP_Cr1:30
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model METOP-C
+
++Force model TERRASAR-X
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model TERRASAR-X
+
++Force model TANDEM-X
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model TANDEM-X
+
++Force model SENTINEL-1A
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SENTINEL-1A
+
++Force model SENTINEL-1B
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SENTINEL-1B
+
++Force model SENTINEL-2A
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SENTINEL-2A
+
++Force model SENTINEL-2B
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SENTINEL-2B
+
++Force model SENTINEL-3A
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SENTINEL-3A
+
++Force model SENTINEL-3B
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model SENTINEL-3B
+
++Force model KOMPSAT5
+ Integration step etc.    =  5  30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model KOMPSAT5
+
++Force model LEO
+ Integration step etc.    = 5 30  7                                                    ! footstep, intv, order (adams)
+ Gravity model            = EGM               120  ! [GMe]
+ Solid earth tide         = SUN MOON                                                     ! NONE/list of planets
+ Ocean tide               = YES                                                          ! YES/NO
+ Point mass               = SUN MOON MERC VENU MARS JUPI SATU URAN NEPT PLUT       ! NONE/list of planets
+ Solar radiation          = PAN_GEN                                                      ! PAN_GEN
+ Atmosphere drag          = PAN_DTM94  [DRAG_c]                                          ! DTM94/NONE/DTM78
+ Relativity               = YES
+ Earth radiation          = NONE
+#Accelerometer obs.       = YES [ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz ]
+ Customer model           = YES  [Sc1 Cc1 Sa1 Ca1 Sr1 Cr1] ! Sc2 Cc2 Sa2 Ca2 Sr2 Cr2]    !
+ Variation                = YES                                                          ! default is YES, for both m. and v. equ.
+ Parameter to be estimated= PXSAT PYSAT PZSAT VXSAT VYSAT VZSAT DRAG_c:360 ++
+                            EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90 EMP_Sr1:90 EMP_Cr1:90
+#                           EMP_Ac:90 EMP_Sc1:90 EMP_Cc1:90 EMP_Aa:90 EMP_Sa1:90 EMP_Ca1:90
+#                           ACC_Bx ACC_By ACC_Bz ACC_Kx ACC_Ky ACC_Kz
+-Force model LEO
+
+
++Satellite VelBreaks
+#ALL INTV 43200 1d-8
+#G99 INTV 43200 1d-8
+#C99 INTV 43200 1d-8
+#R99 INTV 43200 1d-8
+#E99 INTV 43200 1d-8
+-Satellite VelBreaks
+
+
++Satellite used GPS      = (2(1x,a3),1x,f6.0,1x,f4.0,3f6.1,3f7.2,12f5.1,1x,a6)
+*SAT CLK SIG0/m PD/m --X-- --Y-- --Z-- --VX-- --VY-- --VZ-- -F1- -F2- -F3- -F4- -F5- -F6- -F7- -F8- -F9-
+ G01 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G02 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G03 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G04 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G05 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G06 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G07 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G08 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G09 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G10 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G11 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G12 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G13 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G14 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G15 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G16 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G17 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G18 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G19 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G20 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G21 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G22 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G23 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G24 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G25 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G26 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G27 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G28 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G29 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G30 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G31 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ G32 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1 
+ C01 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C02 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C03 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C04 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C05 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C06 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C07 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C08 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C09 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C10 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C11 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C12 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C13 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+ C14 REF  5000. 300.  10.0  10.0  10.0   0.10   0.10   0.10  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1  0.1
+-Satellite used GPS
++Station used  = (1x,a12,1x,a6,1x,a2,1x,a3,1x,f7.1,f6.1,f5.1,3(1x,a4),f7.3,f7.4,f7.1,2f6.1,2f7.3,1x,a)
+ XXXX         G      K1 CLK  9000.0 900.0  1.0 NONE GMF  NOM   0.101 0.0150 1013.0  20.0  50.0 15.000  0.010
+-Station used
++GPS station
+*SITE GNS         X             Y             Z        VX       VY       VZ       AX       AY       AZ     PD_XYZ
+** PD_XYZ  PowerDensity forKinematic stations. For K2 acc. is white process, K1 vel. is white process. etc.
+ Reference Time(mjd) = 53917.0
+ Sigma scale  = 1.d0
+ XXXX_POS   764545.1558   347086.6607 -6807444.8398   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000
+ XXXX_SIG       10.0001       10.0001       10.0001   0.1001   0.1001   0.1001   1.0001   1.0001   1.0001   0.1001   0.1001   0.1001
+ XXXX_ENU        0.0004        0.0004        0.0083 GRAALEOANNTE         GRACE-A      SPP 
+ XXXX_RCV BLACKJACK            GRACE-A      UNDEF               
+-GPS station

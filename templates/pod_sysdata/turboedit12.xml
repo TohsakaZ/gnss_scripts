@@ -1,0 +1,209 @@
+<config>
+
+ <gen>                                      
+   <beg>2020-09-21 00:00:00</beg>         
+   <end>2020-09-21 23:55:00</end>         
+   <sys> GPS BDS GAL GLO </sys>             
+   <rec>
+CUT0 NTUS URUM MAR7 GCGO GLPS PIMO WSRT GOLD SEY2 POTS WUH2 CPVG MATZ BSHM 
+AREQ FFMJ LAMP YARR FALK VILL KIR0 KOS1 ABMF KIR8 YEL2 HOB2 GENO MRC1 GOP6 
+WARN STJ3 BREW MAW1 CEBR MATG BIK0 DAV1 LAUT JPLM TONG KIRU WIND MAR6 MAL2 
+SAVO HRAG METG HRAO DARW SGOC SALU MADR TLSE YAR3 NNOR DLF1 FAA1 CHPI PTGG 
+OWMG UNSA MATE OBE4 HUEG TIDV MAS1 PTBB MIZU REDU DGAR CEDU JFNG REYK ABPO 
+SIN1 QUIN TLSG BRUX CHPG KRGG VEN1 KOUG BOGT HAL1 MAT1 NYA2 IISC VACS SCRZ 
+KERG FAIR WTZR PIE1 KOKV USN8 KOUR CRO1 WTZZ PALM SOD3 NICO HOFN UCAG KOKB 
+SUTH KITG MCM4 MGUE MBAR ARHT WTZ2 KIT3 MAYG TOPL GODN MEDI JOG2 
+</rec>
+   <int> 30 </int>                          
+ </gen>
+
+ <inputs>                                                                                      
+   <rinexo>
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/cut02650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/ntus2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/urum2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mar72650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/gcgo2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/glps2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/pimo2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/wsrt2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/gold2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/sey22650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/pots2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/wuh22650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/cpvg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/matz2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/bshm2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/areq2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/ffmj2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/lamp2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/yarr2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/falk2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/vill2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kir02650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kos12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/abmf2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kir82650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/yel22650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/hob22650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/geno2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mrc12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/gop62650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/warn2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/stj32650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/brew2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/maw12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/cebr2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/matg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/bik02650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/dav12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/laut2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/jplm2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/tong2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kiru2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/wind2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mar62650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mal22650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/savo2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/hrag2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/metg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/hrao2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/darw2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/sgoc2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/salu2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/madr2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/tlse2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/yar32650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/nnor2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/dlf12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/faa12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/chpi2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/ptgg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/owmg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/unsa2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mate2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/obe42650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/hueg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/tidv2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mas12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/ptbb2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mizu2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/redu2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/dgar2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/cedu2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/jfng2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/reyk2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/abpo2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/sin12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/quin2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/tlsg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/brux2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/chpg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/krgg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/ven12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/koug2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/bogt2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/hal12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mat12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/nya22650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/iisc2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/vacs2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/scrz2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kerg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/fair2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/wtzr2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/pie12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kokv2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/usn82650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kour2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/cro12650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/wtzz2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/palm2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/sod32650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/nico2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/hofn2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/ucag2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kokb2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/suth2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kitg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mcm42650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mgue2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mbar2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/arht2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/wtz22650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/kit32650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/mayg2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/topl2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/godn2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/medi2650.20o
+/home/zhenghongjie/iGMAS/gnss_data/obs/2020/265/jog22650.20o
+</rinexo>
+   <rinexn>
+/home/zhenghongjie/iGMAS/gnss_data/nav/2020/265/brdm2650.20p
+</rinexn>                                                              
+ </inputs>
+
+<gps>                                                          
+  <sat>                                                        
+    G01  G02  G03  G04  G05  G06  G07  G08  G09  G10  G11  G12  G13  G14
+    G15  G16  G17  G18  G19  G20  G21  G22  G23  G24  G25  G26  G27  G28
+    G29  G30  G31  G32
+  </sat>
+  <freq> 1 2 </freq>
+  <band> 1 2 </band>
+</gps>
+
+<gal>
+  <sat>
+    E01  E02  E03  E04  E05  E06  E07  E08  E09  E10  E11  E12  E13  E14
+    E15  E16  E17  E18  E19  E20  E21  E22  E23  E24  E25  E26  E27  E28  
+    E29  E30  E31  E32  E33  E34  E35  E36
+  </sat>
+  <band> 1 5 </band>
+</gal>
+
+<bds>
+  <sat>
+    C01  C02  C03  C04  C05  C06  C07  C08  C09  C10  C11  C12  C13  C14
+    C15  C16  C17  C18  C19  C20  C21  C22  C23  C24  C25  C26  C27  C28
+    C29  C30  C31  C32  C33  C34  C35  C36  C37
+  </sat>
+  <freq> 1 2 </freq>
+  <band> 2 6 </band>
+</bds>
+
+<glo>
+  <sat>
+    R01  R02  R03  R04  R05  R06  R07  R08  R09  R10  R11  R12  R13  R14
+    R15  R16  R17  R18  R19  R20  R21  R22  R23  R24 
+  </sat>
+  <band> 1 2 </band>
+</glo>
+
+
+<process max_res_norm="10" minimum_elev="7" obs_combination="IONO_FREE" pos_kin="false" realtime="false" sig_init_crd="100" sig_init_vel="10" sig_init_ztd="10" tropo="true" tropo_mf="gmf" tropo_model="saastamoinen" />
+
+<filter method_flt="srcf" method_smt="rtssvd" noise_crd="10" noise_dclk="100" noise_vel="0.25" rndwk_grd="0.1" rndwk_ztd="6" smt_delay="0" />
+
+
+<turboedit lite_mode="false">      
+ <amb_output valid="true" />     
+ <simulation valid="false" />     
+ <ephemeris valid="true" />     
+ <check_pc pc_limit="250" valid="true" />
+ <check_mw mw_limit="4" valid="true" />
+ <check_gf gf_limit="1" gf_rms_limit="2" valid="true" />
+ <check_sf sf_limit="1" valid="false" />                                                  
+ <check_gap gap_limit="600" valid="true" />                                             
+ <check_short short_limit="300" valid="true" />                                             
+ <check_statistics max_mean_namb="3" min_mean_nprn="4" min_percent="60" valid="true" />   
+ 
+</turboedit>
+
+ <outputs append="false" verb="1">
+   <log> LOGRT.xml.log </log>
+   
+   <ambflag_dir>  /home/zhenghongjie/iGMAS/gnss_data/log/2020/265   </ambflag_dir>
+ </outputs>
+ 
+</config>

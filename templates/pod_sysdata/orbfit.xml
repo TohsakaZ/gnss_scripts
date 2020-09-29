@@ -1,0 +1,66 @@
+<config>
+
+ <gen>
+   <beg>2019-01-01 00:00:00</beg>
+   <end>2019-01-01 23:55:00</end>
+   <sys>GPS BDS</sys>
+   <int> 300 </int>
+ </gen>
+
+ <inputs>
+	<ics> ics_2019001 </ics>
+  <orb> orb_2019001 </orb>
+	<rinexn>
+brdm0000.19p
+brdm0010.19p
+brdm0020.19p
+</rinexn>
+	<poleut1> poleut1 </poleut1>
+ </inputs>
+ 
+ <outputs verb="2">
+   <ics>
+ics_2019001
+</ics>
+ </outputs>
+
+ 
+ <orbdif>
+	<excsat>   </excsat>
+	<excsys>  </excsys>
+ </orbdif>
+ 
+ <gps>                           
+   <sat>   
+		G01  G02  G03  G05  G06  G07  G08  G09  G10  G11  G12
+		G13  G14  G15  G16  G17  G18  G19  G20  G21  G22
+		G23  G24  G25  G26  G27  G28  G29  G30  G31  G32
+  </sat>
+ </gps>
+ 
+ <gal>
+ <sat>
+        E01  E02  E03  E04  E05  E07  E08  E09  E11  E12  E13
+        E14  E15  E18  E19  E20  E21  E22  E24  E25  E26  E27  
+        E30  E31  E33  E36
+</sat>
+</gal>
+<bds>                           
+   <sat>
+        
+        C06  C07  C08  C09  C10
+        C11  C12  C13  C14  C16
+        C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 C29 C30 C32 C33 
+	      C34 C35 C36 C37 
+	</sat>
+        <freq> 1 2 </freq>
+        <band> 2 6 </band>
+ </bds>
+ <glo>                           
+   <sat>   
+		R01  R02  R03  R04	R05  R06  R07  R08  R09  R10
+		R11  R12  R13  R14  R15  R16  R17  R18  R19  R20
+		R21  R22  R23  R24  
+  </sat>                                        
+ </glo>
+</config>

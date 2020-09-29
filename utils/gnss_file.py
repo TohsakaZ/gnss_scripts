@@ -325,6 +325,12 @@ class clk_file(gnss_file):
             self.address.append("/CODE")
             self.domain = DCB_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
+        elif self.AC == "grm":
+            self.src_files.append(f"GRG0MGXFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
+            self.domain =CDDIS_DOMAIN
+            self.save_dir.append(config.clk_dir(self.t))
 
         self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.clk"
         
@@ -389,6 +395,13 @@ class sp3_file(gnss_file):
             self.zip_files.append(self.src_files[-1])
             self.address.append(f"/CODE")
             self.domain = DCB_DOMAIN 
+            self.save_dir.append(config.sp3_dir(self.t))
+        
+        elif self.AC == "grm":
+            self.src_files.append(f"GRG0MGXFIN_{self.t.str_yeardoy()}0000_01D_15M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
+            self.domain = CDDIS_DOMAIN 
             self.save_dir.append(config.sp3_dir(self.t))
 
         self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.sp3"
@@ -496,7 +509,8 @@ class nav_file(gnss_file):
         if self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020:
             self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
             self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
-            self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
+            #self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
+            self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
         else:
             self.zip_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p.Z")
             self.src_files.append(self.zip_files[-1][:-2])

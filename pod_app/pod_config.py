@@ -1,0 +1,61 @@
+#-*- coding-f:utf-8 -*-
+
+import os
+import logging
+import configparser #读取ini配置文件
+
+logging.basicConfig(level=logging.INFO)
+
+sys_path='/home/zhenghongjie/iGMAS/pod_sysdata'
+
+def read_config(config_file=f'{sys_path}/pod_config_cs.ini'):
+    if not os.path.exists(config_file):
+        logging.error("Don't give " + config_file)
+        exit(1)
+    dir={'sys':'','bin_great':'','bin_pod':'','project':'','pdu':'',
+         'nav':'','obs':'','log':'','journal':''}
+    info={'satsys':'','time_length':'','AC':'','amb':''}
+
+    conf=configparser.ConfigParser()
+    conf.read(config_file)
+
+    sys=conf.get("project","sys")
+    dir['sys']=sys
+    bin_great=conf.get("project","bin_great")
+    dir['bin_great']=bin_great
+    bin_pod=conf.get("project","bin_pod")
+    dir['bin_pod']=bin_pod
+    project=conf.get("project","project")
+    journal=conf.get("project","journal_dir")
+    dir['journal']=journal
+    
+    pdu=conf.get("project",'pdu_dir')
+
+    log=conf.get("data","log_dir")
+    dir['log']=log
+    nav=conf.get("data","nav_dir")
+    dir['nav']=nav
+    obs=conf.get("data","obs_dir")
+    dir['obs']=obs
+
+    time_length=int(conf.get("start","time_length"))
+    info['time_length']=time_length
+    satsys=conf.get("start","satsys")
+    info['satsys']=satsys
+    AC=conf.get("start","AC")
+    info['AC']=AC
+    amb=conf.get("start","ambmode")
+    info['amb']=amb
+
+    dir['project']=f'{project}/{satsys}'
+    dir['pdu']=f'{pdu}/{satsys}'
+
+    if not os.path.exists(dir['project']):
+        os.mkdir(dir['project'])
+    if not os.path.exists(dir['pdu']):
+        os.mkdir(dir['pdu'])
+    return dir,info
+
+if __name__ == "__main__":
+    dir,info=read_config()
+    print (dir,info)

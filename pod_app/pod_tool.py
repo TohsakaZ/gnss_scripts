@@ -1,95 +1,120 @@
-#-*- coding:utf-8 -*-
+#-*- coding-f:utf-8 -*-
 
-from config import * 
-from pod import *
-
+import os
 import logging
-import logging.config
-import configparser 
-import getopt
-import traceback
-from sys import argv
-
+import time
+import configparser
+import argparse
+from utils.gnss_time import gnss_time
+from utils.config import data_config
+from pod_app.pod import gnss_pod
+from pod_app.cmd_great import cmd
+from pod_app.panda_log import tb_main
+from pod_app.pod_config import read_config
+from pod_app.download_gnss import download_main
+from utils.file_operation import copyfile
 
 logger = logging.getLogger("main")
 
-def usage():
-    print("python(3) main.py -g <gnss-configfile> -l <log-configfile> --year <year> --doy <doy> --count <count_day> --time_args <1 or 3> --satsys <satsys:G>")
-    exit(1)
+dir,info=read_config()
 
-def getOptions():
-    gnss_configfile = ""
-    log_configfile = ""
-    year=0
-    doy =0
-    count = 1
-    time_args = 3
-    satsys = "GRECJ"
+def set_pod_log(t):
+    log_dir=f"{dir['journal']}/{t.year():04}{t.doy():03}"
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
 
-    opts,args = getopt.getopt(argv[1:],"g:l:",["year=","doy=","count=","time_args=","satsys="])
+    log_file = f"{log_dir}/pod_{t.year():04}{t.doy():03}_{info['satsys']}.log"
+    main_logger = logging.getLogger("main")
+    main_logger.setLevel(logging.DEBUG)
+    main_logger.handlers.clear()
 
-    for option,value in opts:
-        if option in ('-g'):
-            gnss_configfile = value
-        elif option in ('-l'):
-            log_configfile = value
-        elif option in ("--year"):
-            year = int(value)
-        elif option in ("--doy"):
-            doy = int(value)
-        elif option in ("--time_args"):
-            time_args = int(value)
-        elif option in ("--satsys"):
-            satsys = str(value)
-        elif option in ("--count"):
-            if (int(value) > 1):
-                count = int(value)
+    brief_formatter = logging.Formatter(fmt="%(asctime)s %(levelname)8s %(message)s")
+    simple_formatter = logging.Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+    detail_formatter = logging.Formatter(fmt="%(asctime)s - %(levelname)7s [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
 
-    if (gnss_configfile == "" or log_configfile == "" or year ==0 or doy == 0):
-        print("Arguments is Wrong! ")
-        usage()
+    debugfile_handler = logging.FileHandler(log_file+"_debug",mode="w")
+    debugfile_handler.setLevel(logging.DEBUG)
+    debugfile_handler.setFormatter(detail_formatter)
 
-    return gnss_configfile,log_configfile,year,doy,count,time_args,satsys
-#
-#def rapid_pod_main(t,gnss_configfile):
-#
-#    #Read GNSS config file
-#    logger.info("Read gnss config file!")
-#    cfg = gnss_config(gnss_configfile) 
-#    logger.info("Finish read gnss config file!")
-#
-#    #set time
-#    cmd = cmd_panda_pod(cfg.bin_dir(),t)
-#    proc = gnss_pod(t,cmd,cfg)
-#
-#    #Prepare data
-#    logger.info("Begin prepare data")
-#    proc.prepare_data()
-#    logger.info("Finish prepare data")
-#
-#    #Process data
-#    logger.info(f"Begin process {t.year} {t.doy:03} data")
-#    proc.process_data(max_iter=3,ambcon=True)
-#    logger.info(f"Finish process {t.year} {t.doy:03} data")
+    infofile_handler = logging.FileHandler(log_file+"_info",mode="w")
+    infofile_handler.setLevel(logging.INFO)
+    infofile_handler.setFormatter(brief_formatter)
 
+    errorfile_handler = logging.FileHandler(log_file+"_error",mode="w")
+    errorfile_handler.setLevel(logging.ERROR)
+    errorfile_handler.setFormatter(detail_formatter)
 
+    main_logger.addHandler(debugfile_handler)
+    main_logger.addHandler(infofile_handler)
+    main_logger.addHandler(errorfile_handler)
+
+def pod_tool(year,doy_beg,count,pod_type):
+    t=gnss_time(year,doy_beg)
+    config_file=f"{dir['sys']}/pod_config_cs.ini"
+    config=data_config(config_file)
+    command=cmd(config_file)
+
+    for i in range (count):
+        time_start=time.time()
+        
+        if i==0:
+            t.add(0)
+        else:
+            t.add(1)
+
+        download_main(t.year(),t.doy(),pod_type)
+        set_pod_log(t)
+        logger.info(f"Processing the {i+1}st day, {t.year()} {t.doy()}......")
+        tb_main(t.year(),t.doy(),pod_type)
+        pod=gnss_pod(t,config,command,dir,info,pod_type)
+
+        if not os.path.exists(pod.work_dir):
+            os.makedirs(pod.work_dir)
+        os.chdir(pod.work_dir)
+
+        pod.clear_work_data(True)
+        pod.prepare_data()
+
+        pod.edit_all_xml()
+        if pod.amb_mode=='0':
+            pod.run_pod_float()
+        else:
+            pass
+            pod.run_pod_fix()
+        copy_product(t.year(),t.doy(),pod_type)
+    time_finish=time.time()
+    time_process=time_finish-time_start
+    logger.info(f"Pod scheduler finished, processing uesd {time_process}s.")
+
+def copy_product(year,doy,pod_type,control=14):   
+    t=gnss_time(year,doy)
+    t_pre=t-control
+
+    pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
+    src_dir=f"{dir['project']}/{t.year():04}{t.doy():03}/backup"
+    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}{t_pre.doy():03}"
+    src_dir2=f"{dir['project']}/{t_pre.year():04}{t_pre.doy():03}/backup"
+
+    if not os.path.exists(pdu_dir):
+        os.makedirs(pdu_dir)
+    if not os.path.exists(pdu_dir2):
+        os.makedirs(pdu_dir2)
+    #copy orb product 
+    if os.path.exists(src_dir):
+        copyfile(f"{src_dir[:-7]}/slr_{t.year():04}{t.doy():03}",f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
+        copyfile(f"{src_dir[:-7]}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3",f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
+        copyfile(f"{src_dir}/orbdif_fix",f"{pdu_dir}/orbdif_fix")
+
+    for sat in info['satsys']:
+        copyfile(f"{src_dir}/orbdif_{sat}",f"{pdu_dir}/orbdif_{sat}")
+        
+    if pod_type == 'scheduler':
+        copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_fix")    
+        for sat in info['satsys']:
+            copyfile(f"{src_dir2}/orbdif_{sat}",f"{pdu_dir2}/orbdif_{sat}")
 
 if __name__ == "__main__":
-    current_dir = os.getcwd()
+    pass
 
-    gnss_configfile,log_configfile,year,doy,count,time_args,satsys = getOptions()
-    #Setup log file
-    logging.config.fileConfig(log_configfile)
 
-    t = GNSS_time()
 
-    for it in range(count):
-        #t.set_ydoy(2019,120+it)
-        os.chdir(current_dir)
-        t.set_ydoy(year,doy+it)
-        try:
-            rapid_pod_main(t,gnss_configfile,time_args=time_args,satsys=satsys)
-        except Exception:
-            logger.error(traceback.format_exc())
-            logger.error(f"Process {t.year} {t.doy:03} pod data fail! Please Check!",exc_info=True)
-            continue

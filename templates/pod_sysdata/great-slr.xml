@@ -1,0 +1,63 @@
+<config>
+
+ <gen>
+   <beg>2019-01-01 00:00:00</beg>
+   <end>2019-01-01 23:55:00</end>
+   <sys> GAL </sys>
+ </gen>
+
+ <SLR>
+ 	   <type>  NAV  </type>
+ </SLR>
+ 
+ <inputs>
+   <NPT>  
+   	  /project/lijie/project/2019/001/save_GE/galileo101_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo102_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo103_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo104_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo201_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo202_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo203_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo204_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo205_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo206_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo207_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo208_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo209_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo210_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo211_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo212_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo213_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo214_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo215_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo216_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo217_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo218_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo219_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo220_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo221_201901.npt
+   	  /project/lijie/project/2019/001/save_GE/galileo222_201901.npt
+   </NPT>
+   <SLRF>  slrf2008  </SLRF>
+   <de>  jpleph_de405_win  </de>
+   <poleut1>	poleut1 	 </poleut1>
+   <orb>  orb_fix_GE  </orb>
+   <blq>  oceanload </blq>
+   <atx>  igs_absolute_08.atx </atx>
+   <ics>  ics_fix_GE </ics>
+ </inputs>
+
+ <outputs>
+ 	 <RESULT> slr_2019001 </RESULT>
+   <slr> great_slr.log </slr>
+ </outputs>
+ 
+ <gal>                           
+   <sat>   
+     E01 E02 E03 E04 E05 E07 E08 E09 E11 E12 E14 E18 E19 E24 E26 E30
+  </sat>
+ </gal>
+ 
+
+</config>

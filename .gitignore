@@ -4,6 +4,7 @@ igmas_virtual_py
 __pycache__
 utils/__pycache__
 upd_app/__pycache__
+leo_app/__pycache__
 download_app/__pycache__
 test*
 slurm*
@@ -12,3 +13,4 @@ task*
 ./*ini
 
 upd_app/__init__.pyc
+leo_app/__init__.pyc

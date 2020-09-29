@@ -1,0 +1,94 @@
+#/bin/bash
+mkdir save_panda
+echo ----------sp3orb----------
+/home/wangqingyun/project/iGMAS/software/panda/sp3orb kin_2019222_grace-c -ctrl cf_net > tmp/c_sp3grace
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-0
+echo ----------orbfit----------
+/home/wangqingyun/project/iGMAS/software/panda/orbfit orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_kin
+echo ------------oi------------
+/home/wangqingyun/project/iGMAS/software/panda/oi cf_net ics_2019222_grace-c > tmp/c_preoi
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-0
+echo ------The 1st circle------
+echo ------------lsq-----------
+/home/wangqingyun/project/iGMAS/software/panda/lsq cf_net -ambcon no > tmp/c_lsq_1
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-1
+echo ------------oi------------
+/home/wangqingyun/project/iGMAS/software/panda/oi cf_net ics_2019222_grace-c > tmp/c_oi1
+cp orb_LEO.txt save_panda/orb_LEO-1.txt
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-1
+sed -i '/\*/d' res_2019222
+echo ----------extclk----------
+/home/wangqingyun/project/iGMAS/software/panda/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR_1
+cp rec_2019222 save_panda/rec_2019222-1
+echo ------The 2nd circle------
+echo -----------lsq------------
+/home/wangqingyun/project/iGMAS/software/panda/lsq cf_net -ambcon no > tmp/c_lsq_2
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-2
+echo ------------oi------------
+/home/wangqingyun/project/iGMAS/software/panda/oi cf_net ics_2019222_grace-c > tmp/c_oi2
+cp orb_LEO.txt save_panda/orb_LEO-2.txt
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-2
+sed -i '/\*/d' res_2019222
+echo ----------extclk----------
+/home/wangqingyun/project/iGMAS/software/panda/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR_2
+cp rec_2019222 save_panda/rec_2019222-2
+echo ------The 3rd circle------
+echo -----------lsq------------
+/home/wangqingyun/project/iGMAS/software/panda/lsq cf_net -ambcon no > tmp/c_lsq_3
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-3
+echo ------------oi------------
+/home/wangqingyun/project/iGMAS/software/panda/oi cf_net ics_2019222_grace-c > tmp/c_oi3
+cp orb_LEO.txt save_panda/orb_LEO-3.txt
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-3
+sed -i '/\*/d' res_2019222
+echo ----------extclk----------
+/home/wangqingyun/project/iGMAS/software/panda/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR_3
+cp rec_2019222 save_panda/rec_2019222-3
+echo ------The 4st circle------
+echo ------------lsq-----------
+/home/wangqingyun/project/iGMAS/software/panda/lsq cf_net -ambcon no > tmp/c_lsq_4
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-4
+echo ------------oi------------
+/home/wangqingyun/project/iGMAS/software/panda/oi cf_net ics_2019222_grace-c > tmp/c_oi4
+cp orb_LEO.txt save_panda/orb_LEO-4.txt
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-4
+sed -i '/\*/d' res_2019222
+echo ----------extclk----------
+/home/wangqingyun/project/iGMAS/software/panda/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR_4
+echo ----------edtres----------
+/home/wangqingyun/project/iGMAS/software/panda/edtres res_2019222 -sum sum_2019222 -jump 100 -bad 100 -nshort 600 > tmp/c_edtres_1
+echo ----------orbfit----------
+/home/wangqingyun/project/iGMAS/software/panda/orbfit orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_F_2019222_1.log
+cp -f res_2019222 save_panda/res_2019222_1
+cp -f sum_2019222 save_panda/sum_2019222_1
+echo ------The 5st circle------
+echo -----------lsq------------
+/home/wangqingyun/project/iGMAS/software/panda/lsq cf_net -ambcon no > tmp/c_lsq_5
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-5
+echo ------------oi------------
+/home/wangqingyun/project/iGMAS/software/panda/oi cf_net ics_2019222_grace-c > tmp/c_oi5
+cp orb_LEO.txt save_panda/orb_LEO-5.txt
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-5
+echo ----------extclk----------
+/home/wangqingyun/project/iGMAS/software/panda/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR_5
+echo ---------editres----------
+/home/wangqingyun/project/iGMAS/software/panda/edtres res_2019222 -sum sum_2019222 -jump 80 -bad 80 -nshort 600 > tmp/c_edtres_2
+echo ----------orbfit----------
+/home/wangqingyun/project/iGMAS/software/panda/orbfit orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_F_2019222_2.log
+sed -i '/\*/d' res_2019222
+cp -f res_2019222 save_panda/res_2019222_2
+cp -f sum_2019222 save_panda/sum_2019222_2
+echo ------The 6st circle------
+echo -----------lsq------------
+/home/wangqingyun/project/iGMAS/software/panda/lsq cf_net -ambcon no > tmp/c_lsq_6
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-6
+echo ------------oi------------
+/home/wangqingyun/project/iGMAS/software/panda/oi cf_net ics_2019222_grace-c  > tmp/c_oi6
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-6
+cp orb_LEO.txt save_panda/orb_LEO-6.txt
+echo ----------orbfit----------
+/home/wangqingyun/project/iGMAS/software/panda/orbfit  orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_F_2019222_3.log
+sed -i '/\*/d' res_2019222
+echo ----------extclk----------
+/home/wangqingyun/project/iGMAS/software/panda/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR_6
+cp -f res_2019222 save_panda/res_2019222_3

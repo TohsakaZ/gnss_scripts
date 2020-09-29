@@ -1,0 +1,98 @@
+#!/bin/bash
+$1/sp3orb kin_2019222_grace-c -ctrl cf_net > tmp/c_sp3grace
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-preoi
+$1/orbfit orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_kin
+$1/oi cf_net ics_2019222_grace-c > tmp/c_preoi
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-kin
+
+$1/lsq cf_net -ambcon no > tmp/c_lsq_1
+# cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-f1
+$1/oi cf_net ics_2019222_grace-c > tmp/c_oi1
+#cp orb_LEO.txt save_panda/orb_LEO-1.txt
+# cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-f1
+sed -i '/\*/d' res_2019222
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_f1
+# cp rec_2019222 save_panda/rec_2019222-f1
+
+$1/lsq cf_net -ambcon no > tmp/c_lsq_2
+# cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-f2
+$1/oi cf_net ics_2019222_grace-c > tmp/c_oi2
+#cp orb_LEO.txt save_panda/orb_LEO-2.txt
+# cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-f2
+sed -i '/\*/d' res_2019222
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_f2
+# cp rec_2019222 save_panda/rec_2019222-f2
+
+$1/lsq cf_net -ambcon no > tmp/c_lsq_3
+# cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-f3
+$1/oi cf_net ics_2019222_grace-c > tmp/c_oi3
+#cp orb_LEO.txt save_panda/orb_LEO-3.txt
+# cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-f3
+sed -i '/\*/d' res_2019222
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_f3
+# cp rec_2019222 save_panda/rec_2019222-f3
+
+$1/lsq cf_net -ambcon no > tmp/c_lsq_4
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-f1
+$1/oi cf_net ics_2019222_grace-c > tmp/c_oi4
+#cp orb_LEO.txt save_panda/orb_LEO-4.txt
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-f1
+sed -i '/\*/d' res_2019222
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_f4
+$1/edtres res_2019222 -sum sum_2019222 -jump 100 -bad 100 -nshort 120 > tmp/c_edtres_1
+$1/orbfit orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_f1
+cp -f res_2019222 save_panda/res_2019222_f1
+cp -f sum_2019222 save_panda/sum_2019222_f1
+
+$1/lsq cf_net -ambcon no > tmp/c_lsq_5
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-f2
+$1/oi cf_net ics_2019222_grace-c > tmp/c_oi5
+#cp orb_LEO.txt save_panda/orb_LEO-5.txt
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-f2
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_f5
+$1/edtres res_2019222 -sum sum_2019222 -jump 50 -bad 50 -nshort 120 > tmp/c_edtres_2
+$1/orbfit orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_f2
+sed -i '/\*/d' res_2019222
+cp -f res_2019222 save_panda/res_2019222_f2
+cp -f sum_2019222 save_panda/sum_2019222_f2
+$1/lsq cf_net -ambcon no > tmp/c_lsq_6
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-f3
+$1/oi cf_net ics_2019222_grace-c  > tmp/c_oi6
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_f6
+$1/orbfit orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_f3
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-f3
+cp -f res_2019222 save_panda/res_2019222_f3
+cp -f sum_2019222 save_panda/sum_2019222_f3
+
+grep WL clk_2019222 > wl_tmp
+sh bash_derive_wlupd wl_tmp
+sed -i '/Apply IRC/{s/NO/YES/}' cf_net
+
+$1/ambfix cf_net > tmp/c_ambfix_1
+$1/lsq cf_net -outneq yes -ambcon yes > tmp/c_lsq_fix1
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-a1
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR
+$1/oi cf_net ics_2019222_grace-c > tmp/c_oi_fix1
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-a1
+$1/orbfit  orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_a1
+
+$1/ambfix cf_net > tmp/c_ambfix_2
+$1/lsq cf_net -outneq yes -ambcon yes > tmp/c_lsq_fix2
+cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-a2
+$1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR
+$1/oi cf_net ics_2019222_grace-c > tmp/c_oi_fix2
+cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-a2
+$1/orbfit  orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_a2
+$1/orb2sp3 orb_2019222_grace-c -sp3 orb_2019222_grace-c_sgg -ctrl cf_net -intv 10
+
+# $1/lsq cf_net -ambcon no > tmp/c_lsq_6
+# cp ics_2019222_grace-c save_panda/ics_2019222_grace-c-6
+# $1/oi cf_net ics_2019222_grace-c  > tmp/c_oi6
+# cp orb_2019222_grace-c save_panda/orb_2019222_grace-c-6
+cp orb_LEO.txt save_panda/orb_LEO-6.txt
+# $1/orbfit  orb_2019222_grace-c -sp3 grac2230.sp3 -ctrl cf_orbdif -nofit -trans STRD > save_panda/orbfit_3
+# sed -i '/\*/d' res_2019222
+# $1/extclk res_2019222 -out rec_2019222 -type AR > tmp/c_extclk_AR_6
+# $1/edtres res_2019222 -sum sum_2019222 -noedit > tmp/c_edtres_3
+# cp -f res_2019222 save_panda/res_2019222_3
+# $1/orb2sp3 orb_2019222_grace-c -sp3 orb_2019222_grace-c_sgg -ctrl cf_net -intv 10

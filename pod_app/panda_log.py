@@ -5,17 +5,22 @@ import argparse
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor
 from utils.gnss_time import gnss_time
-from pod_app.pod import sat_sys,read_config
-from utils.gnss_file import dcb_file,snx_file,clk_file,sp3_file,nav_file,obs_file
+from pod_app.pod import sat_sys
+from pod_app.cmd_great import cmd
+from pod_app.pod_config import read_config
+from utils.gnss_file import snx_file,clk_file,sp3_file,nav_file,obs_file
 from utils.config import data_config
+from pod_app.filter import filter_pod
 
-logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("main.pod_process")
 
-class tb():
+dir,info=read_config()
+
+class Panda_tb():
     def __init__(self,fname,time,config,pod_type):
         self.t=time
         self.config=config
-        self.fname=fname
+        self.fname=f'{fname[:-4]}{self.t.year():04}{self.t.doy():03}.xml'
         self.satsys=''
         self.syschar=''
         self.syslist=[]
@@ -43,7 +48,6 @@ class tb():
         self.syschar,self.syslist=sat_sys(self.satsys)
         self.time_length=info['time_length']
         self.log_dir=f"{dir['log']}/{self.t.year():04}/{self.t.doy():03}"
-        #self.log_dir='/home/qywang3/project/iGMAS/gnss_data/log/2019/004'
 
     def get_all_files(self):
         t_pre=self.t-1
@@ -57,14 +61,15 @@ class tb():
         self.gnss_files['nav_pre']=nav_file(t_pre,self.config)
         self.gnss_files['nav_post']=nav_file(t_post,self.config)
         self.gnss_files['snx']=snx_file(t_premon, self.config)
-        #self.gnss_files['obs']
-        
 
     def edit_xml(self):
+        tb_file=f"{dir['sys']}/tb/gns_pod.xml"
         self.get_all_files()
-        if not os.path.exists(self.fname):
-            logging.error("Don't give " + self.fname)
+        if not os.path.exists(tb_file):
+            logger.error("Don't give " + tb_file)
             exit(1)
+        else:
+            os.system(f'cp {tb_file} {self.fname}')
         gnss_t=self.t+self.time_length-1
         tree = et.parse(self.fname)
         root = tree.getroot()
@@ -75,11 +80,9 @@ class tb():
         end = gen.find('end')
         end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
         sys = gen.find('sys')
-        sys.text=' '
-        for i in range(0,len(self.syslist)):
-            sys.text+=self.syslist[i]+' '
-        print (sys.text)
-        obsFiles = [f for f in os.listdir(self.obs_dir)]
+        sys.text=' GPS GAL GLO BDS '
+
+        obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
         obs_File=[]
         sites=[]
         for f in obsFiles:
@@ -94,33 +97,31 @@ class tb():
                 rec.text+='\n'
                 rec.text+='		'
         rec.text+='\n'
-        #print (rec.text)
 
         inputs=root.find('inputs')
         rnn=inputs.find('rnn')
 
         rnn.text='\n'
         if self.pod_type=='scheduler':
-            if self.satsys=='G':
-                rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0]+'\n'
-                rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[0]+'\n'
-            else:
-                rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2]+'\n'
-                rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[2]+'\n'
+            #if self.satsys=='G':
+            #    rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0]+'\n'
+            #    rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[0]+'\n'
+            #else:
+            rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2]+'\n'
+            rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[2]+'\n'
         else:
-            if self.satsys=='G':
-                rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0]+'\n'
-                rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[0]+'\n'
-                rnn.text+='		'+self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[0]+'\n'
-            else:
-                rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2]+'\n'
-                rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[2]+'\n'
-                rnn.text+='		'+self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[2]+'\n'
-        print (rnn.text)
+            #if self.satsys=='G':
+            #    rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0]+'\n'
+            #    rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[0]+'\n'
+            #    rnn.text+='		'+self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[0]+'\n'
+            #else:
+            rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2]+'\n'
+            rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[2]+'\n'
+            rnn.text+='		'+self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[2]+'\n'
 
         snx=inputs.find('snx')
         snx.text=' '+self.snx_dir+'/'+self.gnss_files['snx'].src_files[0]+' '
-        print (snx.text)
+        #print (snx.text)
 
         tree.write(self.fname)
 
@@ -130,7 +131,7 @@ class tb():
             os.system(f"cp {self.fname} {temp}")
             #print (temp)
             if not os.path.exists(temp):
-                logging.error("Don't give " + temp)
+                logger.error("Don't give " + temp)
                 exit(1)
             tree = et.parse(temp)
             root = tree.getroot()
@@ -156,89 +157,228 @@ class tb():
         self.get_all_files()
         nav=[]
         if self.pod_type=='scheduler':
-            if self.satsys=='G':
-                nav.append(self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0])
-                nav.append(self.nav_dir+'/'+self.gnss_files['nav'].src_files[0])
-            else:
-                nav.append(self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2])
-                nav.append(self.nav_dir+'/'+self.gnss_files['nav'].src_files[2])
+            nav.append(self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2])
+            nav.append(self.nav_dir+'/'+self.gnss_files['nav'].src_files[2])
         else:
-            if self.satsys=='G':
-                nav.append(self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0])
-                nav.append(self.nav_dir+'/'+self.gnss_files['nav'].src_files[0])
-                nav.append(self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[0])
-            else:
-                nav.append(self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2])
-                nav.append(self.nav_dir+'/'+self.gnss_files['nav'].src_files[2])
-                nav.append(self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[2])
+            nav.append(self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2])
+            nav.append(self.nav_dir+'/'+self.gnss_files['nav'].src_files[2])
+            nav.append(self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[2])
         for i in range(len(nav)):
             os.system(f"sed -i '/I0/,+7d' {nav[i]}")
             os.system(f"sed -i '/I1/,+7d' {nav[i]}")
-            logging.info(f"remove I of {nav[i]}")
-        #os.system(f"sed -i '/I0/,+7d' {nav2}")
-        #os.system(f"sed -i '/I1/,+7d' {nav2}")
-        #logging.info(f"remove I of {nav2}")
-        #os.system(f"sed -i '/I0/,+7d' {nav3}")
-        #os.system(f"sed -i '/I1/,+7d' {nav3}")
-        #logging.info(f"remove I of {nav3}")
+            os.system(f"sed -i '/I2/,+7d' {nav[i]}")
+            logger.info(f"Remove I of {nav[i]}")
 
     def run_tb(self):
-        log_Dir='/home/qywang3/project/iGMAS/gnss_data/log'
-        tbedit_dir='/home/qywang3/project/iGMAS/software/pod/tb_bin/Bin/great_tbedit'
-        tb_dir='/home/qywang3/project/iGMAS/software/pod/tb_bin/turboedit'
         cmd_tb=[]
         all_works=[]
+        tb_dir=f"{dir['bin_pod']}/tb_bin/turboedit13"
+        tbedit_dir=f"{dir['bin_pod']}/tb_bin/Bin/great_tbedit"
         for i in range(self.max_thread):
-            cmd_tb.append(f"{tbedit_dir} -bin {tb_dir} -x {self.fname[:-4]}{i}.xml -sys {self.satsys} -snx -dir {log_Dir} -L12")
-            print (cmd_tb[i])
-        #os.system(cmd_tb)
+            cmd_tb.append(f"{tbedit_dir} -bin {tb_dir} -x {self.fname[:-4]}{i}.xml -sys GERC -snx -dir {dir['log']} -L12")
+
         with ThreadPoolExecutor(max_workers=4) as pool:    
-            all_works=[pool.submit(os.system(cmd_tb[i])) for i in range(self.max_thread)]
+            all_works=[pool.submit(os.system,cmd_tb[i]) for i in range(self.max_thread)]
             normal_end = True
             for future in concurrent.futures.as_completed(all_works):
                 try:
                     res = future.result()
                 except Exception as e:
                     normal_end = False
-                    logging.exception("Log Thread Process fail! ")
+                    logger.exception("Log Thread Process fail! ")
                     
         if  normal_end==False:
             raise RuntimeError("Some tb Thread Fail! Checkt the Log File!")
 
-def panda_tb(year,doy,count,pod_type):
+def panda_tb(year,doy,pod_type):
+    tb_file=f"{dir['sys']}/tb/gns_pod.xml"
+    config_file=f"{dir['sys']}/pod_config_cs.ini"
     t=gnss_time(year,doy)
-    fname='/home/qywang3/project/iGMAS/pod_sysdata/pod_config_cs.ini'
-    tb_file='/home/qywang3/project/iGMAS/pod_sysdata/gns_pod.xml'
-    config=data_config(fname)
-    for i in range(count):
-        if i==0:
-            t.add(0)
-        else:
-            t.add(1)
-        logging.info (f"process the {t.doy()} day")
-        tb_log=tb(tb_file,t,config,pod_type)
-        tb_log.prepare(fname)
-        tb_log.get_all_files()
-        tb_log.edit_xml()
-        tb_log.edit_rno()
-        tb_log.rm_nav_I()
-        tb_log.run_tb()
+    config=data_config(config_file)
+    
+    tb_log=Panda_tb(tb_file,t,config,pod_type)
+    tb_log.prepare(config_file)
+    tb_log.get_all_files()
+    tb_log.edit_xml()
+    tb_log.edit_rno()
+    tb_log.rm_nav_I()
+    tb_log.run_tb()
 
-    return 0
+def great_tb(year,doy,max_thread=4):
+    t=gnss_time(year,doy)
+    config_file=f"{dir['sys']}/pod_config_cs.ini"
+    tb_file=f"{dir['sys']}/turboedit12.xml"
+    config=data_config(config_file)
+    obs_dir = config.obs_dir(t)
+    command=cmd(config_file)
+    log_dir =f"{dir['log']}/{t.year():04}/{t.doy():03}"
+
+    edit_turboedit(tb_file,t)
+    edit_tb_files(t,obs_dir,tb_file=tb_file)
+
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
+    os.chdir(log_dir)
+
+    cmdd=[]
+    for i in range(max_thread):
+        cmdd.append(command.cmd_turboedit(tb_file=f"{dir['sys']}/turboedit12",max_thread=int(i)))
+    with ThreadPoolExecutor(max_workers=4) as pool:    
+        all_works=[pool.submit(os.system,cmdd[i]) for i in range(max_thread)]
+        normal_end = True
+        for future in concurrent.futures.as_completed(all_works):
+            try:
+                res = future.result()
+            except Exception as e:
+                normal_end = False
+                logger.exception("Great log Thread Process fail! ")
+                
+    if  normal_end==False:
+        raise RuntimeError("Some tb Thread Fail! Checkt the Log File!")
+    
+    logFiles=[f for f in os.listdir(log_dir) if os.path.splitext(f)[1] == '.log13']
+    for f in logFiles:
+        os.system (f"mv {f} {f[:-2]}")
+
+def edit_turboedit(fname,t):
+    if not os.path.exists(fname):
+        logger.error(f"Don't give {fname}")
+        exit(1)
+    log_dir =f"{dir['log']}/{t.year():04}/{t.doy():03}"
+    nav_dir =f"{dir['nav']}/{t.year():04}/{t.doy():03}"
+    obs_dir =f"{dir['obs']}/{t.year():04}/{t.doy():03}"
+    time_length=info['time_length']
+
+    tree = et.parse(fname)
+    root = tree.getroot()
+    gnss_t=t+time_length-1
+    
+    gen = root.find('gen')
+    beg = gen.find('beg')
+    beg.text = f'{t.year()}-{t.month():02}-{t.day():02} 00:00:00'
+    end = gen.find('end')
+    end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
+    sys = gen.find('sys')
+    sys.text=' GPS BDS GAL GLO '
+    obsFiles = [f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}o']
+    sites=[]
+    for f in obsFiles:
+        sites.append(f[0:4].upper())
+    rec=gen.find('rec')
+    rec.text='\n'
+    for i,site in enumerate(sites):
+        rec.text+=site+" "
+        if (i+1)%15==0:
+            rec.text+='\n'
+    rec.text+='\n'
+
+    inputs = root.find('inputs')
+    rno = inputs.find('rinexo')
+    rno.text='\n'
+    for i in range(len(obsFiles)):
+        rno.text+=f'{obs_dir}/{obsFiles[i]}\n'
+    
+    rinexn=inputs.find('rinexn')
+    rinexn.text='\n'
+    rinexn.text+=f"{nav_dir}/brdm{t.doy():03}0.{t.str_yr()}p\n"
+
+    outputs=root.find('outputs')
+    ambflag=outputs.find('ambflag_dir')
+    ambflag.text=f"  {log_dir}   "
+
+    tree.write(fname)
+
+def edit_tb_files(t,obs_dir,max_thread=4,tb_file='turboedit12.xml'):
+    obsFiles = [f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}o']
+    sites=[]
+    for f in obsFiles:
+        sites.append(f[0:4].upper())
+    temp=[]
+    for i in range(max_thread):
+        temp.append(f"{tb_file[:-4]}_{i}.xml")
+        os.system(f"cp {tb_file} {temp[i]}")
+        tree = et.parse(temp[i])
+        root = tree.getroot()
+        gen = root.find('gen')
+        rec=gen.find('rec')
+        rec.text='\n'
+        inputs = root.find('inputs')
+        rno = inputs.find('rinexo')
+        rno.text='\n'
+        outputs = root.find('outputs')
+        log=outputs.find('log')
+
+    for i in range(30):
+        if i%15==0:
+            rec.text+='\n'
+        rec.text+=sites[i]+' '
+        rno.text+='		'+obs_dir+'/'+obsFiles[i]+'\n'
+    log.text=f"great_turboedit.app.log_{0}"
+    tree.write(temp[0])
+    rec.text='\n'
+    rno.text='\n'
+    log.text='\n'
+    for i in range(30,60):
+        if i%15==0:
+            rec.text+='\n'
+        rec.text+=sites[i]+' '
+        rno.text+='		'+obs_dir+'/'+obsFiles[i]+'\n'
+    log.text=f"great_turboedit.app.log_{1}"
+    tree.write(temp[1])
+    rec.text='\n'
+    rno.text='\n'
+    log.text='\n'
+    for i in range(60,90):
+        if i%15==0:
+            rec.text+='\n'
+        rec.text+=sites[i]+' '
+        rno.text+='		'+obs_dir+'/'+obsFiles[i]+'\n'
+    log.text=f"great_turboedit.app.log_{2}"
+    tree.write(temp[2])
+    rec.text='\n'
+    rno.text='\n'
+    log.text='\n'
+    if len(obsFiles) >= 90:
+        for i in range(90,len(obsFiles)):
+            if i%15==0:
+                rec.text+='\n'
+            rec.text+=sites[i]+' '
+            rno.text+='		'+obs_dir+'/'+obsFiles[i]+'\n'
+    log.text=f"great_turboedit.app.log_{3}"
+    tree.write(temp[3]) 
+
+def tb_main(year,doy,pod_type):
+    t=gnss_time(year,doy)
+    log_dir=f"{dir['log']}/{t.year():04}/{t.doy():03}"  
+    FP=filter_pod(t,info,dir)
+
+    if os.path.exists(log_dir):
+        if not os.path.getsize(log_dir):
+            os.system(f"rm -r {log_dir}")
+        else:
+            logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
+            if len(logFiles)<70:
+                logger.error(f"No enough log files, turboedit by great!")
+                os.system(f"rm -r {log_dir}")
+                great_tb(year,doy)
+            else:
+                logger.info(f"Enough log files, skip turboedit!")
+    else:
+        logger.info(f"No log files, turboedit by great!")
+        great_tb(t.year(),t.doy())
+    
+    FP.filter_log(pod_pro='great',max_thread=4)
+
+    if os.path.exists(log_dir):
+        logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
+        if len(logFiles)<70:
+            logger.error(f"No enough log files, turboedit by panda!")
+            panda_tb(year,doy,pod_type)
+    else:
+        logger.error(f"No enough log files, turboedit by panda!")
+        panda_tb(year,doy,pod_type)
+
+    FP.filter_obs()
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument("year",help="year",type=int)
-    parser.add_argument("doy",help="doy",type=int)
-    parser.add_argument("count",help="days calculate",type=int)
-    parser.add_argument("pod_type",choices=['scheduler','daily'],help="make the pod application type")
-    args = parser.parse_args()
-
-    year=args.year
-    doy=args.doy
-    count=args.count
-    pod_type=args.pod_type
-
-    panda_tb(year,doy,count,pod_type)
-    #pass
+    pass

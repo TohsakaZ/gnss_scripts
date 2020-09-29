@@ -1,0 +1,406 @@
+#-*- coding-f:utf-8 -*-
+
+import os
+import sys
+import logging
+import linecache
+import pandas as pd
+from pod_app.pod_config import read_config
+from utils.gnss_time import gnss_time
+from utils.file_operation import removefile
+
+logger = logging.getLogger("main.pod_process")
+dir,info=read_config()
+
+class one_epoch():
+    def __init__(self):
+        self.epoch=''
+        self.count=0
+        self.lc=[]
+        self.pc=[]
+        self.sat=[]
+        self.sta=[]
+        
+class filter_pod():
+    def __init__(self, *args):
+        try:
+            args = [tar for tar in args]
+        except Exception as e:
+            raise ValueError("Input arugments error!")
+        self.t=''
+        self.work_dir=''
+        self.log_dir=''
+        self.obs_dir=''
+        self.syschar=''
+        
+        if len(args) == 3:
+            self.t=args[0]
+            self.work_dir=args[2]['project']
+            self.log_dir=f"{args[2]['log']}/{self.t.year():04}/{self.t.doy():03}"
+            self.obs_dir=f"{args[2]['obs']}/{self.t.year():04}/{self.t.doy():03}"
+            self.syschar=args[1]['satsys']   
+        elif len(args) == 5:
+            self.t=args[0]
+            self.work_dir=args[4]
+            self.log_dir=args[2]
+            self.obs_dir=args[3]
+            self.syschar=args[1]
+        else:
+            raise ValueError("Wrong input number, input 3 or 5 arguments!")
+    
+    def filter_res(self,loop):
+        resFile=f"{self.work_dir}/backup/recover_{loop}"
+        SAT=[]
+        SITE=[]
+        pc_res=[]
+        lc_res=[]
+        EPOCH=[]
+        
+        with open(resFile,'r') as foo:
+            for line in foo.readlines():
+                if 'RES' in line:
+                    EPOCH.append(line[11:30])
+                    SITE.append(line[39:43])
+                    SAT.append(line[48:51])
+                    if line[57:59]=='PC':
+                        if not '*' in line[83:89]:
+                            pc_res.append(float(line[83:89]))
+                        else:
+                            pc_res.append(100000000.0)
+                    elif line[57:59]=='LC':
+                        if not '*' in line[83:89]:
+                            lc_res.append(float(line[83:89]))
+                        else:
+                            lc_res.append(100000000.0)
+        sat=[]
+        site=[]
+        epoch=[] 
+        for i in range(len(EPOCH)-1):
+            if SAT[i+1]== SAT[i] and SITE[i+1]==SITE[i]:
+                if i%2==0:
+                    epoch.append(EPOCH[i])
+                    sat.append(SAT[i])
+                    site.append(SITE[i])
+        set(epoch)
+        COUNT=[]
+        lei=[]
+        epoch_list=pd.date_range('2020-05-16 00:00:00', '2020-05-16 23:55:00', freq= '5min')
+        for i in range(288):
+            COUNT.append(epoch.count(str(epoch_list[i])))
+            lei.append(one_epoch())
+            lei[i].epoch=str(epoch_list[i])
+
+        count_index_start,count_index_end=sum_index(COUNT)
+
+        for i in range(288):
+            for j in range(count_index_start[i],count_index_end[i]):
+                lei[i].lc.append(lc_res[j])
+                lei[i].pc.append(pc_res[j])
+                lei[i].sat.append(sat[j])
+                lei[i].sta.append(site[j])
+
+        bad_sat_pc=[]
+        bad_sta_pc=[]
+        bad_sat_lc=[]
+        bad_sta_lc=[]
+        for i in range(288):
+            this_epoch,max_lc,max_pc,index_max_lc,index_max_pc=find_max_res(lei[i])
+            bad_sat_pc.append(lei[i].sat[index_max_pc])
+            bad_sta_pc.append(lei[i].sta[index_max_pc])
+            bad_sat_lc.append(lei[i].sat[index_max_lc])
+            bad_sta_lc.append(lei[i].sta[index_max_lc]) 
+            #print (this_epoch,lei[i].sat[index_max_lc],lei[i].sta[index_max_lc],max_lc)
+            #print (this_epoch,lei[i].sat[index_max_pc],lei[i].sta[index_max_pc],max_pc)
+        max_sat_pc,max_sta_pc,max_sat_lc,max_sta_lc=find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc)
+
+        #for i in range(288):
+        #    this_epoch,max_lc,max_pc,index_max_lc,index_max_pc=find_max_res(lei[i])
+        #    if max_sat_pc == lei[i].sat[index_max_pc]:
+        #        print ('pc for sat : ',this_epoch,lei[i].sat[index_max_pc],lei[i].sta[index_max_pc],max_pc)
+        #    if max_sat_lc == lei[i].sat[index_max_lc]:
+        #        print ('lc for sat : ',this_epoch,lei[i].sat[index_max_lc],lei[i].sta[index_max_lc],max_lc)
+        #    if max_sta_pc == lei[i].sta[index_max_pc]:
+        #        print ('pc for sta : ',this_epoch,lei[i].sat[index_max_pc],lei[i].sta[index_max_pc],max_pc)
+        #    if max_sta_lc == lei[i].sta[index_max_lc]:
+        #        print ('lc for sta : ',this_epoch,lei[i].sat[index_max_lc],lei[i].sta[index_max_lc],max_lc)
+        remove_sta(max_sta_lc)
+        remove_sta(max_sta_pc)
+
+    def filter_brd(self):
+        orbfit_file=f"{self.work_dir}/orbfit{self.t.year():04}{self.t.doy():03}"
+        if os.path.exists(orbfit_file):
+            orbfitFile=orbfit_file
+        elif os.path.exists(orbfit_file[:-7]):
+            orbfitFile=f"{self.work_dir}/orbfit"
+        else:
+            orbfitFile=f"{self.work_dir}/orbdif{self.t.year():04}{self.t.doy():03}"
+        
+        tmp=f"{self.work_dir}/orbfit_rms"
+        if os.path.exists(tmp):
+            os.system(f'rm {tmp}')
+
+        os.system(f"tail -n 2 {orbfitFile} > {tmp}")
+        line1 = linecache.getline(tmp,1)
+        line2 = linecache.getline(tmp,2)
+        
+        str1=line1.split(' ')
+        str2=line2.split(' ')
+        sat=[]  
+        rms=[]
+        badsat=[]
+
+        strr1=[]
+        strr2=[]
+        for strr in str1:
+            if strr != '' and strr != '\n':
+                strr1.append(strr.replace("\n",""))
+        for strr in str2:
+            if strr != '' and strr != '\n':
+                strr2.append(strr.replace("\n",""))       
+
+        for i in range(1,len(strr2)):
+            if strr1 != '' and len(strr2[i]) < 5:
+                sat.append(strr1[i])
+            else:
+                badsat.append(strr1[i])
+            if strr2 != '' and len(strr2[i]) < 5:
+                rms.append(strr2[i])
+        logger.info (f"Filter_brd: badsat: {badsat} in orbfit!")
+        for ss in badsat:
+            remove_sat(ss)
+        removefile(tmp)
+            
+    def filter_log(self,pod_pro='great',max_thread=4):
+        #delete bad log files and obs files
+        if os.path.exists(self.log_dir):
+            os.chdir(self.log_dir)
+            logFiles = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]=='.log']
+            log_Files = []
+            target_str='GOOD'
+            count=0
+
+            if os.path.exists(f'{self.log_dir}/tmp'):
+                removefile(f'{self.log_dir}/tmp')
+
+            if pod_pro == 'panda':
+                log_Files = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o_log']
+                if len(logFiles)>=70:        
+                    for i in range(len(log_Files)):
+                        os.system(f"grep '{target_str}' {self.log_dir}/{log_Files[i]} > {self.log_dir}/tmp")
+                        with open(f'{self.log_dir}/tmp','r') as foo:
+                            for line in foo.readlines():
+                                if not target_str in line:
+                                    removefile(f"{self.log_dir}/{logFiles[i]}")
+                                    removefile(f"{self.log_dir}/{log_Files[i]}")
+                                    logger.info (f"Filter_log: Remove bad log file {logFiles[i]}!")
+                                else:
+                                    count=count+1
+                    logger.info(f"Filter_log: {count} valid obs and log files!")
+                    logger.info(f"Filter_log: {len(log_Files)-count} sites are delete!")
+                    removefile(f"{self.log_dir}/tmp")
+                else:
+                    os.system(f"rm -r {self.log_dir}")
+            else:
+                good_sta=[]
+                all_sta=[]
+                for f in logFiles:
+                    all_sta.append(f[0:4])
+
+                for i in range(max_thread):
+                    log_Files.append(f"great_turboedit.app.log_{i}") 
+
+                if os.path.exists(f"great_turboedit.app.log_{0}") and os.path.exists(f"great_turboedit.app.log_{1}") and os.path.exists(f"great_turboedit.app.log_{2}") and os.path.exists(f"great_turboedit.app.log_{3}") :
+                    for i in range(max_thread):
+                        os.system(f"grep '{target_str}' {self.log_dir}/{log_Files[i]} >> {self.log_dir}/tmp")
+                    with open(f'{self.log_dir}/tmp','r') as foo:
+                        for line in foo.readlines():
+                            if target_str in line:
+                                good_sta.append(line[58:62].lower())
+                                count = count+1
+
+                    for sta in all_sta:
+                        if not sta in good_sta:
+                            count=count-1
+                            removefile(f"{self.log_dir}/{sta}{self.t.doy():03}0.{self.t.str_yr()}o.log")
+                            logger.info (f"Filter_log: Remove bad log file {sta}{self.t.doy():03}0.{self.t.str_yr()}o.log!")
+                    logger.info(f"Filter_log: {count} valid obs and log files!")
+                    logger.info(f"Filter_log: {len(logFiles)-count} sites are delete!")
+                    removefile(f"{self.log_dir}/tmp")
+                else:
+                    pass
+        else:
+            logger.error(f"No log files for {self.t.year():04} {self.t.doy():03}!")
+
+    def filter_obs(self):    
+        #delete sites without log files
+        if os.path.exists(self.obs_dir):
+            obsFiles=[f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
+            logFiles=[]
+
+            for i in range(len(obsFiles)):
+                logFiles.append(f"{obsFiles[i]}.log")
+                if not os.path.exists(f"{self.log_dir}/{logFiles[i]}"):
+                    logger.info(f"Filter_obs: remove {obsFiles[i]} for no log files!")
+                    removefile(f"{self.obs_dir}/{obsFiles[i]}")
+                    #removefile(f"{self.obs_dir}/{obsFiles[i]}.orig")
+        else:
+            logger.error(f"Filter_obs: no obs files for {self.t.year():04} {self.t.doy():03}!")
+        
+    def filter_rms(self,loop):
+        #mainly use for post process
+        des_dir=f'{self.work_dir}/backup'
+        fname=f'{des_dir}/orbdif_{loop}'
+        if loop == 3:
+            fname=f'{des_dir}/orbdif_float'
+
+        tmp=f"{des_dir}/rms_{loop}"
+        if os.path.exists(tmp):
+            os.system(f'rm {tmp}')
+        if os.path.exists(fname):
+            os.system(f"tail -n 7 {fname} > {tmp}")
+            os.system(f"sed  -i 's/[ ][ ]*/ /g' {tmp}")
+
+            line6 = linecache.getline(tmp,6)
+            line7 = linecache.getline(tmp,7)
+            str1=line6.split(' ')
+            str2=line7.split(' ')
+
+            sat=[]  
+            rms=[]
+            for i in range(1,len(str2)):
+                strr2=str2[i].replace('\n','')
+                strr1=str1[i].replace('\n','')
+                sat.append(strr1)
+                rms.append(int(strr2))
+    
+            #filter by rms
+            badrms=[]
+            badsat=[]
+            if loop==1:
+                for i in range(1,len(sat)):
+                    if rms[i]>=3*rms[0]:
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+                    elif rms[i]>=130 and 'G' in sat[i] :
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+                    elif rms[i]>=150 and 'E' in sat[i] :
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+            elif loop==2:
+                for i in range(1,len(sat)):
+                    if rms[i]>=2*rms[0]:
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+                    elif rms[i]>=100 and 'G' in sat[i] :
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+                    elif rms[i]>=100 and 'E' in sat[i] :
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+                    elif rms[i]>=110 and 'R' in sat[i] :
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+            elif loop==3:
+                for i in range(1,len(sat)):
+                    if rms[i]>=100:
+                        badrms.append(rms[i])
+                        badsat.append(sat[i])
+            logger.info(f"Filter_rms: this is the {loop}st loop: {badsat} {badrms}")
+        else:
+            badrms=[]
+            badsat=[]
+            logger.info("Filter_rms: no orbdif file!")
+        return badsat,badrms
+    
+    def delete_bad_sat(self,loop):
+        if loop == 1:
+            badsat1,badrms1=self.filter_rms(1)      
+            for i in range(len(badsat1)):
+                remove_sat(badsat1[i])    
+                logger.info(f"Filter_rms: Delete bad satellite (rms) {badsat1[i]} of {badrms1[i]} in the 1st loop")
+        elif loop == 2:
+            #badsat1,badrms1=self.filter_rms(1)
+            badsat2,badrms2=self.filter_rms(2)
+            #BADRMS=badrms1+badrms2
+            #BADSAT=badsat1+badsat2
+            for i in range(len(badsat2)):
+                remove_sat(badsat2[i])
+                logger.info(f"Filter_rms: Delete bad satellite (rms) {badsat2[i]} of {badrms2[i]} in the 2nd loop")
+        elif loop == 3:
+            badsat3,badrms3=self.filter_rms(3)
+            for i in range(len(badsat3)):
+                remove_sat(badsat3[i])
+                logger.info(f"Filter_rms: Delete bad satellite (rms) {badsat3[i]} of {badrms3[i]} in the 3rd loop")
+
+    def get_rinex_version(self):
+        if os.path.exists(self.obs_dir):
+            obsFiles=[f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
+            for i in range(len(obsFiles)):
+                the_line = linecache.getline(f"{self.obs_dir}/{obsFiles[i]}", 1)
+                ver_rnxo=float(the_line[5:9])
+                if ver_rnxo < 3.0:
+                    logger.info(f"Translate {obsFiles[i]} of {ver_rnxo} to 3.0.....")
+                    os.system(f"{dir['bin_pod']}/gfzrnx_lx -vo 3 -finp {self.obs_dir}/{obsFiles[i]} -fout {self.obs_dir}/{obsFiles[i]}_new")
+                    removefile(f"{self.obs_dir}/{obsFiles[i]}")
+                    os.system(f"mv {self.obs_dir}/{obsFiles[i]}_new {self.obs_dir}/{obsFiles[i]}")
+        else:
+            logger.error(f"No obs files for {self.t.year():04} {self.t.doy():03}!")
+
+def remove_sat(sat):
+    if sat =='C12' or sat == 'C22':
+        os.system(f"sed -i 's\{sat} \   \g' pod_fix.xml")
+        os.system(f"sed -i 's\{sat} \   \g' ambfix.xml")
+        os.system(f"sed -i 's\{sat} \   \g' pod_1.xml")
+        os.system(f"sed -i 's\{sat} \   \g' oi.xml")
+        os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
+    else:
+        os.system(f"sed -i 's\{sat}\   \g' pod_fix.xml")
+        os.system(f"sed -i 's\{sat}\   \g' ambfix.xml")
+        os.system(f"sed -i 's\{sat}\   \g' pod_1.xml")
+        os.system(f"sed -i 's\{sat}\   \g' oi.xml")
+        os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
+
+def remove_sta(sta):
+    os.system(f"sed -i 's\{sta.upper()}\   \g' pod_fix.xml")
+    os.system(f"sed -i 's\{sta.upper()}\   \g' ambfix.xml")
+    os.system(f"sed -i 's\{sta.upper()}\   \g' pod_1.xml")
+    #os.system(f"sed -i 's\{sta.upper()}\   \g' oi.xml")
+    #os.system(f"sed -i 's\{sta.upper()}\   \g' orbdif.xml")
+
+def find_max_res(epoch_res):
+    max_lc=max(epoch_res.lc)
+    max_pc=max(epoch_res.pc)
+    index_max_lc=epoch_res.lc.index(max_lc)
+    index_max_pc=epoch_res.pc.index(max_pc)
+    return epoch_res.epoch,max_lc,max_pc,index_max_lc,index_max_pc
+
+def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc):
+    max_sta_pc = max(bad_sta_pc,key=bad_sta_pc.count)
+    max_sta_lc = max(bad_sta_lc,key=bad_sta_lc.count)
+    max_sat_pc = max(bad_sat_pc,key=bad_sat_pc.count)
+    max_sat_lc = max(bad_sat_lc,key=bad_sat_lc.count)
+    set(bad_sat_pc)
+    set(bad_sat_lc)
+    set(bad_sta_pc)
+    set(bad_sta_lc)
+    logger.info (f'Filter_res: pc for station  :{max_sat_pc},{bad_sat_pc.count(max_sat_pc)} times!')
+    logger.info (f'Filter_res: pc for station  :{max_sta_pc},{bad_sta_pc.count(max_sta_pc)} times!')
+    logger.info (f'Filter_res: lc for satllite :{max_sat_lc},{bad_sat_lc.count(max_sat_lc)} times!')
+    logger.info (f'Filter_res: lc for satllite :{max_sta_lc},{bad_sta_lc.count(max_sta_lc)} times!')
+    return max_sat_pc,max_sta_pc,max_sat_lc,max_sta_lc
+
+def sum_index(count):
+    count_end=[]
+    count_start=[]
+    for i in range(288):
+        count_end.append(0)
+        count_start.append(0)
+    for i in range(288):
+        if i==0:
+            count_end[0]=count[0]
+            count_start[0]=0
+        else:
+            count_end[i]=count_end[i-1]+count[i]
+            count_start[i]=count_end[i-1]
+    return count_start,count_end

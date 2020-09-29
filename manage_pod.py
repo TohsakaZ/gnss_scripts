@@ -2,38 +2,29 @@
 
 import sys
 import argparse
-from pod_app.pod_daily import pod_daily
-from pod_app.scheduler_pod import scheduler_main,scheduler_igu,scheduler_igu_compare,scheduler_igu_upload,scheduler_igr
+from pod_app.pod_tool import pod_tool
+from pod_app.scheduler_pod import scheduler_main
 
 if __name__ == "__main__":
-    sys.path.append("/home/qywang3/workfs/iGMAS/Scripts")
-
     parser = argparse.ArgumentParser()
 
-    parser.add_argument("-year",help="year",type=int)
-    parser.add_argument("-doy",help="doy",type=int)
-    parser.add_argument("-count",help="days calculate",type=int)
-    parser.add_argument("pod_type",choices=['scheduler','daily',"igr","igu","igu_cpr","igu_upload"],help="make the pod application type")
+    parser.add_argument("year",help="year",type=int)
+    parser.add_argument("doy",help="doy",type=int)
+    parser.add_argument("count",help="days calculate",type=int)
+    parser.add_argument("pod_type",choices=['scheduler','tool'],help="make the pod application type")
+    #parser.add_argument('--verbose', '-v', help='system of satellites',type=str) 
     args = parser.parse_args()
 
+    year=args.year
+    doy=args.doy
+    count=args.count
     pod_type=args.pod_type
+    #satsys=args.verbose
 
     if pod_type == "scheduler":
         scheduler_main()
-    elif pod_type == "daily":
-        year=args.year
-        doy=args.doy
-        count=args.count
-        pod_daily(year,doy,count,'daily')
-    elif pod_type == "igu":
-        scheduler_igu()
-    elif pod_type == "igr":
-        scheduler_igr()
-    elif pod_type == "igu_cpr":
-        scheduler_igu_compare()
-    elif pod_type == "igu_upload":
-        scheduler_igu_upload()
-
+    elif pod_type == "tool":
+        pod_tool(year,doy,count,'tool')
 
     
 
