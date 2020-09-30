@@ -682,6 +682,7 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_oi(),"oi (the first loop)")
         self.dif_orb(1)
         FP.delete_bad_sat(1)
+        FP.filter_res(1)
         self.backup_applog(1)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the second loop)")
@@ -689,6 +690,7 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_oi(),"oi(the second loop)")
         self.dif_orb(2)
         FP.delete_bad_sat(2)
+        FP.filter_res(2)
         self.backup_applog(2)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the third loop)")

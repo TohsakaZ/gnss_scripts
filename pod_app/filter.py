@@ -84,7 +84,7 @@ class filter_pod():
         set(epoch)
         COUNT=[]
         lei=[]
-        epoch_list=pd.date_range('2020-05-16 00:00:00', '2020-05-16 23:55:00', freq= '5min')
+        epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 00:00:00', f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 23:55:00', freq= '5min')
         for i in range(288):
             COUNT.append(epoch.count(str(epoch_list[i])))
             lei.append(one_epoch())
@@ -123,8 +123,11 @@ class filter_pod():
         #        print ('pc for sta : ',this_epoch,lei[i].sat[index_max_pc],lei[i].sta[index_max_pc],max_pc)
         #    if max_sta_lc == lei[i].sta[index_max_lc]:
         #        print ('lc for sta : ',this_epoch,lei[i].sat[index_max_lc],lei[i].sta[index_max_lc],max_lc)
-        remove_sta(max_sta_lc)
-        remove_sta(max_sta_pc)
+
+        find_max_cons(bad_sta_pc,'sat')
+        find_max_cons(bad_sta_lc,'sta')
+        find_max_cons(bad_sat_pc,'sat')
+        find_max_cons(bad_sat_lc,'sat')
 
     def filter_brd(self):
         orbfit_file=f"{self.work_dir}/orbfit{self.t.year():04}{self.t.doy():03}"
@@ -362,9 +365,9 @@ def remove_sat(sat):
         os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
 
 def remove_sta(sta):
-    os.system(f"sed -i 's\{sta.upper()}\   \g' pod_fix.xml")
-    os.system(f"sed -i 's\{sta.upper()}\   \g' ambfix.xml")
-    os.system(f"sed -i 's\{sta.upper()}\   \g' pod_1.xml")
+    os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
+    os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
+    os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
     #os.system(f"sed -i 's\{sta.upper()}\   \g' oi.xml")
     #os.system(f"sed -i 's\{sta.upper()}\   \g' orbdif.xml")
 
@@ -384,10 +387,23 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc):
     set(bad_sat_lc)
     set(bad_sta_pc)
     set(bad_sta_lc)
-    logger.info (f'Filter_res: pc for station  :{max_sat_pc},{bad_sat_pc.count(max_sat_pc)} times!')
-    logger.info (f'Filter_res: pc for station  :{max_sta_pc},{bad_sta_pc.count(max_sta_pc)} times!')
-    logger.info (f'Filter_res: lc for satllite :{max_sat_lc},{bad_sat_lc.count(max_sat_lc)} times!')
-    logger.info (f'Filter_res: lc for satllite :{max_sta_lc},{bad_sta_lc.count(max_sta_lc)} times!')
+    #logger.info (f'Filter_res: find_max_freq: pc for satllite: {max_sat_pc} , {bad_sat_pc.count(max_sat_pc)} times!')
+    #logger.info (f'Filter_res: find_max_freq: pc for station : {max_sta_pc}, {bad_sta_pc.count(max_sta_pc)} times!')
+    #logger.info (f'Filter_res: find_max_freq: lc for satllite: {max_sat_lc} , {bad_sat_lc.count(max_sat_lc)} times!')
+    #logger.info (f'Filter_res: find_max_freq: lc for station : {max_sta_lc}, {bad_sta_lc.count(max_sta_lc)} times!')
+    if bad_sat_pc.count(max_sat_pc) >= 20:
+        remove_sat(max_sat_pc)
+        logger.info (f'Filter_res: find_max_freq: remove satllite: {max_sat_pc} for pc {bad_sat_pc.count(max_sat_pc)} times!')
+    if bad_sat_lc.count(max_sat_lc) >= 20:
+        remove_sat(max_sat_lc)
+        logger.info (f'Filter_res: find_max_freq: remove satllite: {max_sat_lc} for lc {bad_sat_lc.count(max_sat_lc)} times!')
+    if bad_sta_lc.count(max_sta_lc) >= 20:     
+        remove_sta(max_sta_lc)
+        logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_lc} for lc {bad_sta_lc.count(max_sta_lc)} times!')
+    if bad_sta_pc.count(max_sta_pc) >= 20:         
+        remove_sta(max_sta_pc)
+        logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_pc} for pc {bad_sta_pc.count(max_sta_pc)} times!')
+    
     return max_sat_pc,max_sta_pc,max_sat_lc,max_sta_lc
 
 def sum_index(count):
@@ -404,3 +420,28 @@ def sum_index(count):
             count_end[i]=count_end[i-1]+count[i]
             count_start[i]=count_end[i-1]
     return count_start,count_end
+
+def find_max_cons(bad_sta_pc,tar_type):
+    dict1={}
+    for i in set(bad_sta_pc):
+        dict1[i]=1
+    
+    for i in range(len(bad_sta_pc)):
+        count = 1
+        for j in range(i+1,len(bad_sta_pc)):
+            if bad_sta_pc[i] == bad_sta_pc[j]:
+                count += 1
+                if dict1.get(bad_sta_pc[i]) <= count:
+                    dict1[bad_sta_pc[i]]=count
+            else:
+                break
+
+    value=max(dict1, key=dict1.get)
+    num=dict1[value]
+    #logger.info(f"Filter_res: find_max_consecutive: {value} presents consecutively {num} times!")
+    if num >= 10:
+        if tar_type == 'sat':
+            remove_sat(value)
+        else:
+            remove_sta(value)
+        logger.info(f"Filter_res: find_max_consecutive: remove {value} for res too big consecutively {num} times!")
