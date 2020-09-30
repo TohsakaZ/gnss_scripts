@@ -402,7 +402,7 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc):
         logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_lc} for lc {bad_sta_lc.count(max_sta_lc)} times!')
     if bad_sta_pc.count(max_sta_pc) >= 20:         
         remove_sta(max_sta_pc)
-        logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_pc} for pc {bad_sta_pc.count(max_sta_pc)} times!')
+        logger.info (f'Filter_res: find_max_freq: remove station : {max_sta_pc} for pc {bad_sta_pc.count(max_sta_pc)} times!')
     
     return max_sat_pc,max_sta_pc,max_sat_lc,max_sta_lc
 
@@ -445,3 +445,4 @@ def find_max_cons(bad_sta_pc,tar_type):
         else:
             remove_sta(value)
         logger.info(f"Filter_res: find_max_consecutive: remove {value} for res too big consecutively {num} times!")
+
