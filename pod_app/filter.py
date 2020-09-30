@@ -357,7 +357,7 @@ def remove_sat(sat):
         os.system(f"sed -i 's\{sat} \   \g' pod_1.xml")
         os.system(f"sed -i 's\{sat} \   \g' oi.xml")
         os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
-    else:
+    elif sat != 'G08':
         os.system(f"sed -i 's\{sat}\   \g' pod_fix.xml")
         os.system(f"sed -i 's\{sat}\   \g' ambfix.xml")
         os.system(f"sed -i 's\{sat}\   \g' pod_1.xml")
