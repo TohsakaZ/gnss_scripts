@@ -9,7 +9,7 @@ parser.add_argument("src",metavar="source_file",help="the source file path")
 parser.add_argument("dst",metavar="target_directory",help="the target path")
 args = parser.parse_args()
 
-host = "172.16.2.2"
+host = "172.18.120.0"
 username = "zhenghongjie"
 password = "zhenghongjie"
 

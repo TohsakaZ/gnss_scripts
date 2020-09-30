@@ -32,6 +32,11 @@
     <band>  1  2  5</band>
  </gps>
  
+  <glo sigma_C="0.6" sigma_L="0.01" >
+    <freq>  1  2 </freq>
+    <band>  1  2 </band>
+ </glo>
+
  <gal sigma_C="0.6" sigma_L="0.01" >
     <freq>  1  2  3</freq>
     <band>  1  5  7</band>
