@@ -45,7 +45,7 @@ class gnss_pod():
         #data
         self.nav_dir = config.nav_dir(self.t)
         self.dcb_dir = config.dcb_dir(self.t-31)
-        self.snx_dir = config.snx_dir(self.t-7)
+        self.snx_dir = config.snx_dir(self.t-14)
         self.obs_dir = config.obs_dir(self.t)
         self.sp3_dir = config.sp3_dir(self.t)
         self.slr_dir = config.slr_dir()
@@ -103,7 +103,7 @@ class gnss_pod():
             "nav_post2":nav_file(time_post2day,self.config),
             "nav_post3":nav_file(time_post3day,self.config),
             #"snx": snx_file(self.t, self.config),
-            "snx": snx_file(self.t-7, self.config),
+            "snx": snx_file(self.t-14, self.config),
             "sp3": sp3_file(self.t,self.config,self.sp3_ac,self.time_length),
             "sp3_pre": sp3_file(time_preday,self.config,self.sp3_ac,self.time_length),
             "sp3_post1": sp3_file(time_post1day,self.config,self.sp3_ac,self.time_length),
@@ -681,7 +681,7 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_editres_1(),"editres (the first loop)")
         self.run_great(self.cmd.cmd_oi(),"oi (the first loop)")
         self.dif_orb(1)
-        FP.delete_bad_sat(1)
+        #FP.delete_bad_sat(1)
         FP.filter_res(1)
         self.backup_applog(1)
         
@@ -689,14 +689,15 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_editres_2(),"editres (the second loop)")
         self.run_great(self.cmd.cmd_oi(),"oi(the second loop)")
         self.dif_orb(2)
-        FP.delete_bad_sat(2)
+        #FP.delete_bad_sat(2)
         FP.filter_res(2)
         self.backup_applog(2)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the third loop)")
         self.run_great(self.cmd.cmd_oi(),"oi (the third loop)")
         self.dif_orb(3)
-        FP.delete_bad_sat(3)
+        FP.filter_res(3)
+        #FP.delete_bad_sat(3)
         self.backup_applog(3)
         
     def run_pod_fix(self):
@@ -764,27 +765,27 @@ class gnss_pod():
                 copyfile('orbdif',f'{backup_dir}/orbdif_fix')
                 copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
 
-                if 'G' in self.satsys:
-                    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GPS </sys>#' orbdif.xml")
-                    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_G </orbdif>#' orbdif.xml")
-                    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GPS")
-                    copyfile('orbdif_G',f"{backup_dir}/orbdif_G")
-                if 'C' in self.satsys:
-                    os.system(f"sed -i 's#<sys>.*</sys>#<sys> BDS </sys>#' orbdif.xml")
-                    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_C </orbdif>#' orbdif.xml")
-                    self.run_great(self.cmd.cmd_orbdif(),"orbdif of BDS")
-                    copyfile('orbdif_C',f"{backup_dir}/orbdif_C")
-                if 'E' in self.satsys:
-                    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GAL </sys>#' orbdif.xml")
-                    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_E </orbdif>#' orbdif.xml")
-                    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GAL")
-                    copyfile('orbdif_E',f"{backup_dir}/orbdif_E")
-                if 'R' in self.satsys:
-                    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GLO </sys>#' orbdif.xml")
-                    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_R </orbdif>#' orbdif.xml")
-                    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GLO")
-                    copyfile('orbdif_R',f"{backup_dir}/orbdif_R")
-                    #copyfile(f'GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3',f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
+                #if 'G' in self.satsys:
+                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GPS </sys>#' orbdif.xml")
+                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_G </orbdif>#' orbdif.xml")
+                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GPS")
+                #    copyfile('orbdif_G',f"{backup_dir}/orbdif_G")
+                #if 'C' in self.satsys:
+                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> BDS </sys>#' orbdif.xml")
+                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_C </orbdif>#' orbdif.xml")
+                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of BDS")
+                #    copyfile('orbdif_C',f"{backup_dir}/orbdif_C")
+                #if 'E' in self.satsys:
+                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GAL </sys>#' orbdif.xml")
+                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_E </orbdif>#' orbdif.xml")
+                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GAL")
+                #    copyfile('orbdif_E',f"{backup_dir}/orbdif_E")
+                #if 'R' in self.satsys:
+                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GLO </sys>#' orbdif.xml")
+                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_R </orbdif>#' orbdif.xml")
+                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GLO")
+                #    copyfile('orbdif_R',f"{backup_dir}/orbdif_R")
+                #    #copyfile(f'GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3',f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
             else:
                 copyfile('orbdif',f'{backup_dir}/orbdif_{loop}')  
                 copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_{loop}')           

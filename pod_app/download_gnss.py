@@ -246,7 +246,7 @@ def download_main(year,doy,pod_type):
     gnss_files['sp3_pre']=sp3_file(t_pre,config,sp3_ac,1)
     gnss_files['sp3_post']=sp3_file(t_post,config,sp3_ac,1)
     gnss_files['sp3_early']=sp3_file(t_preweek,config,'cod',3)
-    gnss_files['snx']=snx_file(t-7,config)
+    gnss_files['snx']=snx_file(t-14,config)
     gnss_files['dcb']=dcb_file(t_premon,config)
     gnss_files['obs']=obs_file(t,site_list,config,source="mgex")
     gnss_files['slr']=slr_file(t,config)
@@ -261,7 +261,6 @@ def download_main(year,doy,pod_type):
     gnss_files['sp3_post'].download()
     gnss_files['snx'].download()
     gnss_files['dcb'].download()
-    gnss_files['obs'].download()
     gnss_files['slr'].download(overwrite=True)
     if pod_type == 'scheduler':
         logger.info(f"Begin download sp3 files of {t.year()} {t.doy()}......")
