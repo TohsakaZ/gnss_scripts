@@ -45,7 +45,7 @@ class gnss_pod():
         #data
         self.nav_dir = config.nav_dir(self.t)
         self.dcb_dir = config.dcb_dir(self.t-31)
-        self.snx_dir = config.snx_dir(self.t-14)
+        self.snx_dir = config.snx_dir(self.t-21)
         self.obs_dir = config.obs_dir(self.t)
         self.sp3_dir = config.sp3_dir(self.t)
         self.slr_dir = config.slr_dir()
@@ -103,7 +103,7 @@ class gnss_pod():
             "nav_post2":nav_file(time_post2day,self.config),
             "nav_post3":nav_file(time_post3day,self.config),
             #"snx": snx_file(self.t, self.config),
-            "snx": snx_file(self.t-14, self.config),
+            "snx": snx_file(self.t-21, self.config),
             "sp3": sp3_file(self.t,self.config,self.sp3_ac,self.time_length),
             "sp3_pre": sp3_file(time_preday,self.config,self.sp3_ac,self.time_length),
             "sp3_post1": sp3_file(time_post1day,self.config,self.sp3_ac,self.time_length),
