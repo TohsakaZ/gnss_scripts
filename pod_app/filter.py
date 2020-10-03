@@ -368,8 +368,13 @@ def remove_sta(sta):
     os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
     os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
     os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
-    #os.system(f"sed -i 's\{sta.upper()}\   \g' oi.xml")
-    #os.system(f"sed -i 's\{sta.upper()}\   \g' orbdif.xml")
+
+    os.system(f"sed -i '/{sta.upper()}/d' pod_fix.xml")
+    os.system(f"sed -i '/{sta.upper()}/d' ambfix.xml")
+    os.system(f"sed -i '/{sta.upper()}/d' pod_1.xml")
+    os.system(f"sed -i '/{sta.lower()}/d' pod_fix.xml")
+    os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
+    os.system(f"sed -i '/{sta.lower()}/d' pod_1.xml")
 
 def find_max_res(epoch_res):
     max_lc=max(epoch_res.lc)
@@ -399,7 +404,7 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc):
         logger.info (f'Filter_res: find_max_freq: remove satllite: {max_sat_lc} for lc {bad_sat_lc.count(max_sat_lc)} times!')
     if bad_sta_lc.count(max_sta_lc) >= 20:     
         remove_sta(max_sta_lc)
-        logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_lc} for lc {bad_sta_lc.count(max_sta_lc)} times!')
+        logger.info (f'Filter_res: find_max_freq: remove station:  {max_sta_lc} for lc {bad_sta_lc.count(max_sta_lc)} times!')
     if bad_sta_pc.count(max_sta_pc) >= 20:         
         remove_sta(max_sta_pc)
         logger.info (f'Filter_res: find_max_freq: remove station : {max_sta_pc} for pc {bad_sta_pc.count(max_sta_pc)} times!')
