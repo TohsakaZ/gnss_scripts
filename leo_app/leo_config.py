@@ -179,13 +179,13 @@ def read_config(config_file,t):
     return config_info
 
 if __name__ == "__main__":
-    fname='/home/wangqingyun/project/iGMAS/leo_sysdata/leo_config_cs.ini'
+    fname='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
     t=gnss_time(2020,70)
     config=data_config(fname)
     LEO_Config=leo_config(t,config)
     LEO_Config.read_upd_cf(fname)
     #print (LEO_Config.work_dir)
-    cf="/home/wangqingyun/project/iGMAS/leo_sysdata/leo_config_cs.ini"
+    cf="/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini"
     t_com=gnss_time(2020,1)
     info_com=read_config(cf,t_com)
     print (info_com['product'])

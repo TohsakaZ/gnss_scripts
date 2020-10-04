@@ -12,7 +12,7 @@ from apscheduler.executors.pool import ProcessPoolExecutor
 from apscheduler.events import EVENT_JOB_ERROR
 from leo_app.upload_test import upload_main
 
-cf='/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs.ini'
+cf='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
 
 def clear_cache(control=15):
     t=gnss_time(2020,1)
@@ -70,7 +70,7 @@ excutors = {
 
 def scheduler_main():
     scheduler = BlockingScheduler(jobstores=jobstores,excutors=excutors)
-    scheduler.add_job(run_scheduler,id='leopod_scheduler',trigger='cron',hour='12',minute='30',max_instances=3)
+    scheduler.add_job(run_scheduler,id='leopod_scheduler',trigger='cron',hour='4',minute='30',max_instances=3)
     try:
         scheduler.add_listener(error_listener,EVENT_JOB_ERROR)
         scheduler.start()

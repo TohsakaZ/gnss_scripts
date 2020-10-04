@@ -317,29 +317,29 @@ class gnss_leo():
             os.makedirs(f"{self.work_dir}/tmp")
         if not os.path.exists(f"{self.work_dir}/save_panda"):
             os.makedirs(f"{self.work_dir}/save_panda")
-
-        #presrif
+        os.system("rm -f att*")
+        # presrif
         self.run_leo(self.command.cmd_presrif(self.t),"presrif")
         os.system("sed -i '/G04/d' cf_net")
         os.system(f"sed -i 's/{self.rec[0].upper()}         G.*/& {self.leosys.upper()}/g' cf_net")
         os.system("rm P1P2*.DCB")
-        #sp3orb
+        # sp3orb
         self.run_leo(self.command.cmd_sp3orb_p(self.t),"sp3orb_panda")
         os.system(f"mv orb_{self.t.year():04}{self.t.doy():03}_gns orb_{self.t.year():04}{self.t.doy():03}_gps")
         os.system(f"csh {self.bin_panda}/sh_cf_net")
 
-        #Gspp
+        # Gspp
         for i in range(len(self.rec)):
             obs_leo=f"{self.rec[i]}{self.t.doy():03}0.{self.t.str_yr()}o"
             self.run_leo(self.command.cmd_Gspp(obs_leo,self.t),"Gspp")
         pos=f'{self.rec[0]}{self.t.doy():03}0.{self.t.str_yr()}o.pos'
 
-        #extkin
+        # extkin
         self.run_leo(self.command.cmd_extkin(pos),"extkin")
         kin=f"kin_{self.t.year():04}{self.t.doy():03}_{self.leosys}"
         os.system(f"sed -i 's/\%c .*/\%c L {self.leosys.upper()}/g' {kin}")  
 
-        #tb
+        # tb
         if not os.path.exists('log'):
             os.makedirs('log')
         os.system("rm -f log/*.log")    
@@ -348,7 +348,7 @@ class gnss_leo():
         if(self.rec[0][:-1] == 'jas'):
             os.system('sed -i "s/-check_pc no/-check_pc yes 10000/" sh_tb_01')
         os.system("chmod 777 sh_tb")
-        temp=f"{self.bin_panda}/turboedit"
+        # temp=f"{self.bin_panda}/turboedit"
         # os.system(f"sed -i 's#turboedit {self.rec[0]}#{self.bin_panda}/turboedit {self.rec[0]}#g' sh_tb_01")
         
         if not os.path.exists('log_save'):
@@ -361,7 +361,7 @@ class gnss_leo():
         os.system("cp log/*.log log_tb")
         os.system("cp log/*.log log_save")
 
-        #Kinematic orbit determination
+        # Kinematic orbit determination
         if os.path.exists(f"rec_{self.t.year():04}{self.t.doy():03}"):
             os.system(f"mv rec_{self.t.year():04}{self.t.doy():03} rec_{self.t.year():04}{self.t.doy():03}_pre")
         self.run_leo(self.command.cmd_lsq_p(),"lsq_panda")
@@ -378,7 +378,7 @@ class gnss_leo():
 
         os.system(f'cp rec_{self.t.year():04}{self.t.doy():03} rec_{self.t.year():04}{self.t.doy():03}_save')
  
-        #Dynamic orbit determination
+        # Dynamic orbit determination
         os.system("sed -i 's/K1 CLK/D  CLK/' cf_net")
         os.system("sed -i 's/Observation interval.*/Observation interval      =  10.0      ! seconds/g' cf_net")
         if self.time_length==3 or self.time_length==1:
@@ -400,16 +400,16 @@ class gnss_leo():
         tmp_sec=int(tmp_str[4])
         t_tmp=gnss_time(self.t.year(),self.t.doy()+tmp_day)
         if self.time_length==3:
-            #This is for processing 70 hours data.
+            # This is for processing 70 hours data.
             seslen=237600
             seslen=seslen-sod-3600
             os.system(f"sed -i 's#session length =.*#session length = {self.t.year():04}  {t_tmp.month():02}  {t_tmp.day():02} {tmp_hour}  33  {seslen} [GPST] ! year mo dd hh mi session_length(sec)#g' cf_net")
         elif self.time_length==1:
-            #This is for processing 30 hours data.
+            # This is for processing 30 hours data.
             seslen=108000
             os.system(f"sed -i 's#session length =.*#session length = {self.t.year():04}  {t_tmp.month():02}  {t_tmp.day():02} 21  0  {seslen} [GPST] ! year mo dd hh mi session_length(sec)#g' cf_net")
         else:
-            #This is for processing 24 hours data.
+            # This is for processing 24 hours data.
             pass
     
         os.system("cp cf_net cf_orbdif")
@@ -429,15 +429,25 @@ class gnss_leo():
         
         logger.info("Begin dynamic......")
         os.system(f"bash sh_dynamic {self.bin_panda}")
-        #print (self.command.cmd_orbsp3(self.t))
-        #self.run_leo(self.command.cmd_orbsp3(self.t),"orb2sp3")
-        logger.info("Dynamic orbit determination finished!")
+        # print (self.command.cmd_orbsp3(self.t))
+        # self.run_leo(self.command.cmd_orbsp3(self.t),"orb2sp3")
+        # os.system(f'cp {self.bin_script}/leo_app/rd_pod_leo.sh rd_pod_leo.sh')
+        # os.system(f'cp {self.bin_script}/leo_app/leo_names leo_names')
+        # os.system(f"bash rd_pod_leo.sh {self.t.year()} {self.t.doy()} 1 {self.leosys} grm 30")
+        logger.info("orbit determination finished!")
+        os.system(f'cp {self.bin_script}/leo_app/sh_sp3orb sh_sp3orb')
+        os.system(f"csh sh_sp3orb {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo {self.leosys}")
+        logger.info("leo orbit product copy completed")
+        os.system(f'cp {self.bin_script}/leo_app/sh_slromc sh_slromc')
+        os.system(f"csh sh_slromc {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo {self.leosys}")
+        os.system(f'cp {self.bin_script}/leo_app/sh_slromc sh_overlap')
+        os.system(f"csh sh_slromc {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo D {self.leosys}")
         
 if __name__ == "__main__":
     t=gnss_time(2019,241)
-    fname='/home/wangqingyun/project/iGMAS/leo_sysdata/leo_config_cs.ini'
+    fname='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
     command=cmd_leo()
-    config=data_config('/home/wangqingyun/project/iGMAS/leo_sysdata/leo_config_cs.ini')
+    config=data_config('/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini')
     LEO=leo_config(t,config)
     LEO.read_upd_cf(fname)
     leo=gnss_leo(t,config,command,LEO)

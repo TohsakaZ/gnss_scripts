@@ -1,0 +1,77 @@
+#!/bin/csh
+# purpose: compare overlap arc from kinematic orbit determination
+#
+# created: kkzhang, June 2017,SGG
+
+if ($#argv < 2) then
+more << EOF
+
+ Usage $0 yyyy doy ndays workdir podmode satellitetype
+  
+ Example: $0 2015 1 5 /data/zhangkeke/kkzhang/leo/TG02/30h D swarm-a
+
+EOF
+   exit
+endif 
+
+@ yyyy = $1
+@ doy = $2
+@ count = $3
+set workdir = $4
+set podmode = $5
+if ( $6 == "swarm-a") then
+set sattype = "swarm-a"
+set prefix = "swaa"
+else if ($6 == "swarm-b") then
+set sattype = "swarm-b"
+set prefix = "swab"
+else if ($6 == "swarm-c") then
+set sattype = "swarm-c"
+set prefix = "swac"
+else if ($6 == "grace-c") then
+set sattype = "grace-c"
+set prefix = "grac"
+else if ($6 == "grace-d") then
+set sattype = "grace-d"
+set prefix = "grad"
+endif
+cd $workdir
+set bindir = /home/iGMAS/software/PANDA/bin
+
+while($count)
+  echo $yyyy $doy
+  @ doy1 = $doy + 1
+  @ doy2 = $doy - 1
+  set cdoy = `echo $doy | awk '{printf("%3.3d\n",$1)}'`
+  set cdoy1 = `echo $doy1 | awk '{printf("%3.3d\n",$1)}'`
+  set cdoy2 = `echo $doy2 | awk '{printf("%3.3d\n",$1)}'`
+  set date = `$bindir/jday $doy2 $yyyy`
+  set date0 = `$bindir/jday $doy $yyyy`
+  echo $date
+  set mm_n = `echo $date | cut -b 1-2`
+  set mm_n0 = `echo $date0 | cut -b 1-2`
+  set dd_n = `echo $date | cut -b 3-4`
+  set dd_n0 = `echo $date0 | cut -b 3-4`
+  set mm_n = `printf "%2s" "$mm_n"`
+  set mm_n0 = `printf "%2s" "$mm_n0"`
+  set dd_n = `printf "%2s" "$dd_n"`
+  set dd_n0 = `printf "%2s" "$dd_n0"`
+  if ( -e $workdir/$yyyy$cdoy/$sattype) then
+	cd $workdir/$yyyy$cdoy/$sattype
+  else
+	@ doy ++
+	@ count --
+	continue
+  endif
+  if (! -e /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy) mkdir -p /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy
+  cp save_panda/orbfit_a2 /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy/orbfit_$yyyy$cdoy'_'$sattype
+  cp -f cf_net cf_overlap
+  sed -i "s/session length =.*/session length = $yyyy  $mm_n0  $dd_n0  21  30  18000 [GPST] ! year mo dd hh mi session_length(sec)/g" cf_overlap
+  sed -i 's/K1 CLK/D  CLK/' cf_net
+  $bindir/orb2sp3 $workdir/$yyyy$cdoy2/$sattype/orb_$yyyy$cdoy2"_"$sattype -sp3 $workdir/$yyyy$cdoy2/$sattype/$prefix$cdoy2'_out_AR.sp3' -ctrl $workdir/$yyyy$cdoy2/$sattype/cf_net   
+  $bindir/orbfit orb_$yyyy$cdoy"_"$sattype -sp3 $workdir/$yyyy$cdoy2/$sattype/$prefix$cdoy2'_out_AR.sp3' -ctrl cf_overlap -nofit > overlap_$yyyy$cdoy'_leo_AR.log'
+  cp overlap_$yyyy$cdoy'_leo_AR.log' /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy/overlap_$yyyy$cdoy'_'$sattype
+  @ doy ++
+  @ count --
+
+end
