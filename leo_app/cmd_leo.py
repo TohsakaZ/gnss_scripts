@@ -3,7 +3,7 @@ import os
 from leo_app.leo_config import read_config
 from utils.gnss_time import gnss_time
 
-cf='/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs.ini'
+cf='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
 t_com=gnss_time(2020,1)
 info_com=read_config(cf,t_com)
 

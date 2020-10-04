@@ -12,12 +12,12 @@ from leo_app.leo_config import leo_config,read_config
 from leo_app.download_leo import download_main
 
 logger = logging.getLogger("main")
-config_file='/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs.ini'
-config_list={'swarm-a':'/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs_swaa.ini',
-             'swarm-b':'/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs_swab.ini',
-             'swarm-c':'/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs_swac.ini',
-             'grace-c':'/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs_grac.ini',
-             'grace-d':'/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs_grad.ini'}
+config_file='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
+config_list={'swarm-a':'/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs_swaa.ini',
+             'swarm-b':'/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs_swab.ini',
+             'swarm-c':'/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs_swac.ini',
+             'grace-c':'/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs_grac.ini',
+             'grace-d':'/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs_grad.ini'}
 
 def copy_product(t,sat):
     # info=read_config(config_file,t)
@@ -56,16 +56,13 @@ def leo_main(year,doy_beg,count,sat):
         if not os.path.exists(leo.work_dir):
             os.makedirs(leo.work_dir)
         os.chdir(leo.work_dir)
-        try:
-            leo.copy_all_file()
-            leo.run_pandapart()
-            copy_product(t,sat)
-            os.system(f"csh /home/zhenghongjie/iGMAS/project/leo/sh_slromc {year} {doy_beg} 1 /home/zhenghongjie/iGMAS/project/leo {sat}")
-            os.system(f"csh /home/zhenghongjie/iGMAS/project/leo/sh_overlap_orbfit {year} {doy_beg-1} 1 /home/zhenghongjie/iGMAS/project/leo D {sat}")
-            os.system(f"csh /home/zhenghongjie/iGMAS/project/leo/sh_orbit {year} {doy_beg} 1 /home/zhenghongjie/iGMAS/project/leo {sat}")
-        except:
-            logger.error(f"process the {i+count}th day of {sat} error")
-            continue
+        # try:
+        leo.copy_all_file()
+        leo.run_pandapart()
+        # copy_product(t,sat)
+        # except:
+            # logger.error(f"process the {i+count}th day of {sat} error")
+            # continue
 
 def leo_tool(year,doy,count,sat):
     t=gnss_time(year,doy)
@@ -81,19 +78,19 @@ def leo_tool(year,doy,count,sat):
     conf.read(config_list[sat])
 
     # for sat in leosys:
-    try:
+    # try:
         # conf.set("start","leosys",sat)
         # conf.write(open(config_file, "w"))
-        set_leo_log(t,sat)
-        logger.info(f'Processing {sat}......')
-        leo_main(year,doy,count,sat)
-    except:
-        print(sat,":some error happens, maybe lack of att file")
+    set_leo_log(t,sat)
+    logger.info(f'Processing {sat}......')
+    leo_main(year,doy,count,sat)
+    # except:
+        # print(sat,":some error happens, maybe lack of att file")
         # continue
     
-    conf.set("start","leosys",'swarm-a swarm-b swarm-c grace-c grace-d')
+    # conf.set("start","leosys",'swarm-a swarm-b swarm-c grace-c grace-d')
     # conf.set("start","leosys",'grace-d')
-    conf.write(open(config_file, "w"))
+    # conf.write(open(config_file, "w"))
 
 def set_leo_log(t,sat):
     # info=read_config(config_file,t)
