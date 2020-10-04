@@ -183,15 +183,15 @@ class gnss_upd():
             "sp3_post": sp3_file(time_post, self.config, AC=self.AC),
             "clk": clk_file(self.t, self.config, AC=self.AC,Interval=self.config.clk_interval()),
         } 
-        if self.config.EWL_option():
-            self.gnss_files["dcb"]=dcb_triple_file(time_premon, self.config)
+        #if self.config.EWL_option():
+        #   self.gnss_files["dcb"]=dcb_triple_file(time_premon, self.config)
 
         gmt = time.gmtime()
         time_now = gnss_time(gmt.tm_year,gmt.tm_yday)
         if (time_now.mjd - self.t.mjd) > 40:
             self.gnss_files["dcb"] = dcb_file(self.t,self.config)
-            if self.config.EWL_option():
-                self.gnss_files["dcb"]=dcb_triple_file(self.t, self.config)
+            #if self.config.EWL_option():
+            #   self.gnss_files["dcb"]=dcb_triple_file(self.t, self.config)
             self.gnss_files["snx"] = snx_file(self.t,self.config)
 
 
@@ -436,7 +436,7 @@ class gnss_upd():
         parameters.text = "\n"
         parameters.clear()
         process = root.find("process")
-        if self.config.EWL_option():
+        if self.config.EWL_option() and "R" not in self.satsys: 
             process.set("frequency","3")
             ifcb = inputs.find("ifcb")
             ifcb.text = self.ifcb_outfile
@@ -814,7 +814,7 @@ class gnss_upd():
                     logger.exception(f"Ambupd Thread Process fail! ")
 
         if not normal_end:
-            raise RuntimeError("Some Ambupd Thread Fail! Checkt the Log File!")
+            raise RuntimeError("Some Ambupd Thread Fail! Check the Log File!")
                 
        
 
@@ -839,7 +839,7 @@ class gnss_upd():
         ## DATA
         
         self.prepare_data()
-        #os.chdir(self.config.work_dir())
+        """
         if self.config.obs_comb()=="IF":
             if self.config.WL_option():
                 
@@ -864,32 +864,28 @@ class gnss_upd():
 
                 self.write_ewlxmlfile()
                 self.run_ewl()
+        """
+        self.write_ambupd_xml()
+        self.run_tb_all()
+        if self.config.EWL_option() and "R" not in self.satsys: 
+            self.write_ifcb_xmlfile()
+            self.run_ifcb()
+
+        self.run_ambupd()
         
-        
-        if self.config.obs_comb()=="UDUC":
+        if self.config.EWL_option() and "R" not in self.satsys:
             
-            self.write_ambupd_xml()
-            self.run_tb_all()
+            self.write_ewlxmlfile()
+            self.run_ewl()
 
-            if self.config.EWL_option() and "R" not in self.satsys: 
-                self.write_ifcb_xmlfile()
-                self.run_ifcb()
+        if self.config.WL_option():
 
-            self.run_ambupd()
-            
-            if self.config.EWL_option() and "R" not in self.satsys:
-                
-                self.write_ewlxmlfile()
-                self.run_ewl()
+            self.write_wlupd_xml()
+            self.run_wl()
 
-            if self.config.WL_option():
-
-                self.write_wlupd_xml()
-                self.run_wl()
-
-                if self.config.NL_option():
-                    self.write_nlupd_xml()
-                    self.run_nl()
+            if self.config.NL_option():
+                self.write_nlupd_xml()
+                self.run_nl()
 
         self.back_up()
 
