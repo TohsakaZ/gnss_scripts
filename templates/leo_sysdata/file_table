@@ -54,21 +54,21 @@
 
 +Source Files
 #/data/maor/NTSC/BDWHU/work/2012/310_gps
- rnxn       /home/zhenghongjie/iGMAS/gnss_data/nav/-YYYY-/-DDD-/3d/brdm-DDD-0.-YY-p
- rnxg       /home/zhenghongjie/iGMAS/gnss_data/nav/-YYYY-/-DDD-/3d/brdm-DDD-0.-YY-p
- rnxc       /home/zhenghongjie/iGMAS/gnss_data/nav/-YYYY-/-DDD-/3d/brdm-DDD-0.-YY-p
- clk        /home/zhenghongjie/iGMAS/gnss_data/clk/-YYYY-/-DDD-/-CEN--WWWWD-.clk
- sp3        /home/zhenghongjie/iGMAS/gnss_data/sp3/-YYYY-/-DDD-/-CEN--WWWWD-.sp3
- dcb_p1p2   /home/zhenghongjie/iGMAS/gnss_data/dcb/-YYYY-/-MM-/P1P2-YY--MM-.DCB
- dcb_p1c1   /home/zhenghongjie/iGMAS/gnss_data/dcb/-YYYY-/-MM-/P1C1-YY--MM-.DCB
- dcb_p2c2   /home/zhenghongjie/iGMAS/gnss_data/dcb/-YYYY-/-MM-/P2C2-YY--MM-.DCB
+ rnxn       /home/iGMAS/gnss_data/nav/-YYYY-/-DDD-/3d/brdm-DDD-0.-YY-p
+ rnxg       /home/iGMAS/gnss_data/nav/-YYYY-/-DDD-/3d/brdm-DDD-0.-YY-p
+ rnxc       /home/iGMAS/gnss_data/nav/-YYYY-/-DDD-/3d/brdm-DDD-0.-YY-p
+ clk        /home/iGMAS/gnss_data/clk/-YYYY-/-DDD-/-CEN--WWWWD-.clk
+ sp3        /home/iGMAS/gnss_data/sp3/-YYYY-/-DDD-/-CEN--WWWWD-.sp3
+ dcb_p1p2   /home/iGMAS/gnss_data/dc/-YYYY-/-MM-/P1P2-YY--MM-.DCB
+ dcb_p1c1   /home/iGMAS/gnss_data/dc/-YYYY-/-MM-/P1C1-YY--MM-.DCB
+ dcb_p2c2   /home/iGMAS/gnss_data/dc/-YYYY-/-MM-/P2C2-YY--MM-.DCB
  xxx        /
 -Source Files
 
 #
 ## fixed
 +System Files
- path_src  /home/zhenghongjie/iGMAS/leo_sysdata ! directory where your system data files are
+ path_src  /home/iGMAS/Scripts/templates/leo_sysdata ! directory where your system data files are
                                                 ! default is defined by the environment variales SYSTEM_DATA
  oceanload                                      ! ocean tide loading coefficients
  ocean_tide.                                    ! ocean tide for perturbution
@@ -80,6 +80,5 @@
  RECEIVER.txt
  leap_seconds
  leo_pannels
- EGM
 -System Files
 
