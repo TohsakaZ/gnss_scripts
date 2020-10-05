@@ -45,7 +45,7 @@ class gnss_pod():
         #data
         self.nav_dir = config.nav_dir(self.t)
         self.dcb_dir = config.dcb_dir(self.t-31)
-        self.snx_dir = config.snx_dir(self.t-21)
+        self.snx_dir = config.snx_dir(self.t-31)
         self.obs_dir = config.obs_dir(self.t)
         self.sp3_dir = config.sp3_dir(self.t)
         self.slr_dir = config.slr_dir()
@@ -103,7 +103,7 @@ class gnss_pod():
             "nav_post2":nav_file(time_post2day,self.config),
             "nav_post3":nav_file(time_post3day,self.config),
             #"snx": snx_file(self.t, self.config),
-            "snx": snx_file(self.t-21, self.config),
+            "snx": snx_file(self.t-31, self.config),
             "sp3": sp3_file(self.t,self.config,self.sp3_ac,self.time_length),
             "sp3_pre": sp3_file(time_preday,self.config,self.sp3_ac,self.time_length),
             "sp3_post1": sp3_file(time_post1day,self.config,self.sp3_ac,self.time_length),
@@ -681,7 +681,7 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_editres_1(),"editres (the first loop)")
         self.run_great(self.cmd.cmd_oi(),"oi (the first loop)")
         self.dif_orb(1)
-        #FP.delete_bad_sat(1)
+        FP.delete_bad_sat(1)
         FP.filter_res(1)
         self.backup_applog(1)
         
@@ -689,7 +689,7 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_editres_2(),"editres (the second loop)")
         self.run_great(self.cmd.cmd_oi(),"oi(the second loop)")
         self.dif_orb(2)
-        #FP.delete_bad_sat(2)
+        FP.delete_bad_sat(2)
         FP.filter_res(2)
         self.backup_applog(2)
         
@@ -697,7 +697,7 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_oi(),"oi (the third loop)")
         self.dif_orb(3)
         FP.filter_res(3)
-        #FP.delete_bad_sat(3)
+        FP.delete_bad_sat(3)
         self.backup_applog(3)
         
     def run_pod_fix(self):
