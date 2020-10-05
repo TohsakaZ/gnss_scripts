@@ -15,7 +15,7 @@ from leo_app.leo import get_rec
 
 logger = logging.getLogger("main")
 cddis='cddis.gsfc.nasa.gov'
-cf='/home/zhenghongjie/iGMAS/leo_sysdata/leo_config_cs.ini'
+cf='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
 t_com=gnss_time(2020,1)
 info_com=read_config(cf,t_com)
 
@@ -77,7 +77,7 @@ def gnss_download(year,doy,count):
     conf.write(open(fname, "w"))
 
     #Download gnss sp3, nav, dcb, clk
-    os.system(f"/home/zhenghongjie/iGMAS/Scripts/igmas_virtual_py/bin/python {info_com['script_dir']}/manage_download.py {fname}")
+    os.system(f"python {info_com['script_dir']}/manage_download.py -c {fname} tool")
     for i in range(count):
         if i != 0:
             t.add(1)

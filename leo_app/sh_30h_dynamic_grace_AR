@@ -1,0 +1,314 @@
+#!/bin/csh
+##
+## Purpose: PANDA leo satellites dynamic orbit 
+##
+## Originally written by Keke Zhang on 12/11/2016 @ SGG
+##
+#
+##===============================BEGIN PROGRAM=====================================##
+if ($#argv < 2) then
+more << EOF
+
+ Usage $0 yyyy doy seslen satsys ndays satellite dragmodel ARmode
+  
+ Example: $0 2015 001
+          $0 2015 001 43200 G
+          $0 2015 001 86400 GR 10
+          $0 2015 001 86400 G  1   A(B/C) D9 F
+ Note: dragmodel ---- D9=DTM94, D2=DTM2013, M0=MSISE00
+       ARmode    ---- F=float, AR= ambiguity resolution
+
+EOF
+   exit
+endif
+
+@ yyyy = $1
+set yy = `echo $yyyy | awk '{printf("%2.2d",$1-int($1/100)*100)}'`
+@ doy  = $2
+@ seslen = 86400
+if ($#argv >= 3) then
+   set seslen = $3
+endif
+set satsys = "G"
+if ($#argv >= 4) then
+   set satsys = $4
+endif
+@ count = 1
+if ($#argv >= 5) then
+   @ count = $5
+endif
+set sat = grace-c
+if ($#argv >= 6) then
+  # set sat = ` echo $6 | tr 'a-z' 'A-Z'`
+  set sat = $6
+endif
+if ($sat == 'grace-c') then
+  set sat_long = 'grace-c' 
+  set sat_short = 'grac'
+else if ($sat == 'grace-d') then
+  set sat_long = 'grace-d' 
+  set sat_short = 'grad'
+else if ($sat == 'swarm-a') then
+  set sat_long = 'swarm-a' 
+  set sat_short = 'swaa'
+else if ($sat == 'swarm-b') then
+  set sat_long = 'swarm-b' 
+  set sat_short = 'swab'
+else if ($sat == 'swarm-c') then
+  set sat_long = 'swarm-c' 
+  set sat_short = 'swac'
+endif
+echo $sat_long $sat_short
+
+set drag = MSISE00
+if ($#argv >= 7) then
+   if($7 == 'D9') then
+     set drag = 'DTM94'
+   else if($7 == 'D2') then
+     set drag = 'DTM2013'
+   else if($7 == 'M0') then
+     set drag = 'MSISE00'
+   endif
+endif
+
+set mode = 'AR'
+if ($#argv >= 8) then
+   set mode = $8
+endif
+
+set PROJ = /home/iGMAS/gnss_data
+set TEMP = /project/zhangkeke/kkzhang/leo
+set bindir = /home/iGMAS/software/PANDA/bin_wjq
+
+while ($count)
+   set cdoy   = `echo $doy | awk '{printf("%3.3d\n",$1)}'`
+   set obsdir = $PROJ/obs/$yyyy/$cdoy/3day
+   set proddir = $PROJ/sp3/$yyyy
+   set navdir = $PROJ/nav/3day
+   set workdir = /home/iGMAS/project/leo/$yyyy$cdoy/$sat
+
+   if (! -d $workdir) mkdir -p $workdir
+   cd $workdir
+   # copy template file into working directory
+   echo "\n PPP processing for Year: $yyyy, DOY: $cdoy ..."
+   # if (! -e $TEMP/cf_leo || ! -e $TEMP/file_table_3day) then
+      # echo "\n *** ERROR($0): at least one of the two files (cf file-table) not found in $TEMP"
+      # exit
+   # endif
+   if (! -d tmp) /bin/mkdir -p tmp
+   if (! -e cf) then
+      if($drag == 'MSISE00') then
+         cp -f /dat01/chenzichao/chenzichao/GRACE-FO_AR/ZD/cf_leo cf
+      else
+         cp -f /dat01/chenzichao/chenzichao/GRACE-FO_AR/ZD/cf_leo cf
+      endif
+   endif 
+   if (! -e file_table) cp /dat01/chenzichao/chenzichao/GRACE-FO_AR/ZD/file_table_3day file_table
+   if (! -e site_list) then
+      echo " $sat_short" >! site_list
+   endif
+   if ($drag == 'DTM2013') cp -rf /project/zhangkeke/sys_data/data $workdir
+
+   set date = `$bindir/jday $doy $yyyy`
+   set mm = `echo $date | cut -b 1-2`
+   set mm_n = `echo $date | cut -b 1-2`
+   set dd_n = `echo $date | cut -b 3-4`
+   set mm_n = `printf "%2s" "$mm_n"`
+   set dd_n = `printf "%2s" "$dd_n"`
+   @ doy0 = $doy - 1 
+   @ doy1 = $doy + 1
+   @ doy2 = $doy + 2   
+   @ doy3 = $doy + 3
+   set cdoy1   = `echo $doy1 | awk '{printf("%3.3d\n",$1)}'` 
+   set cdoy2   = `echo $doy2 | awk '{printf("%3.3d\n",$1)}'`
+   set WEEKD  = `$bindir/mjday $doy $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEK   = `echo $WEEKD | awk '{print substr($1,1,4)}'`
+   set WEEKD0 = `$bindir/mjday $doy0 $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEKD1 = `$bindir/mjday $doy1 $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEKD2 = `$bindir/mjday $doy2 $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEKD3 = `$bindir/mjday $doy3 $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEK1  = `echo $WEEKD1 | awk '{print substr($1,1,4)}'`
+   set WEEK2  = `echo $WEEKD2 | awk '{print substr($1,1,4)}'`
+   set mjday = `$bindir/mjday $doy $yyyy`
+   set attfile = att_$yy$cdoy'_'$sat_long
+   set kinfile = kin_$yyyy$cdoy"_"$sat_long
+   set leosp3 = $PROJ/leosp3/$yyyy/$sat_short$cdoy1'0.sp3'
+
+   # if(! -e P1P2$yy$mm'.DCB') cp $proddir/P1P2$yy$mm'.DCB' $workdir
+   # if(! -e P1C1$yy$mm'.DCB') cp $proddir/P1C1$yy$mm'.DCB' $workdir
+   # if(! -e P2C2$yy$mm'_RINEX.DCB') cp $proddir/P2C2$yy$mm'_RINEX.DCB' P2C2$yy$mm'_RINEX.DCB'
+   # if(! -e igs_absolute_14.atx) cp -f $TEMP/igs_absolute_14.atx igs_absolute_14.atx
+   # if(! -e RECEIVER.txt) cp -f $TEMP/RECEIVER.txt RECEIVER.txt
+   # if(! -e sat_parameters_new) cp -f $TEMP/sat_parameters_new sat_parameters_new
+   # if(! -e geomag_kp) cp -f $TEMP/geomag_kp geomag_kp
+   # if(! -e geomag_ap) cp -f $TEMP/geomag_ap_2014_2019 geomag_ap
+   # if(! -e solar_flux) cp -f $TEMP/solar_flux solar_flux
+   # if(! -e solar_flux_MSISE) cp -f $TEMP/solar_flux_MSISE_2014_2019 solar_flux_MSISE
+   # if(! -e leo_pannels) cp $TEMP/leo_pannels leo_pannels
+   # if(! -e brdc$cdoy'0.'$yy'n') cp -f $navdir/brdc$cdoy'0.'$yy'n' brdc$cdoy'0.'$yy'n'
+   if(! -e $attfile ) cp -f $PROJ/leoatt/3day/$attfile $attfile
+   # if(! -e upd_wl) cp -f $proddir/upd_wl$yyyy$cdoy upd_wl
+   # foreach site (`cat site_list`)
+      # set obsfil = $obsdir/$site$cdoy"0."$yy"o"
+      # if (! -e $obsfil) sed -i "/$site/d" site_list
+   # end
+   # run presrif  
+   $bindir/presrif cf -time $yyyy $doy 20  0 $seslen -intv 10 -list site_list -rnxo -scan -copy -sysids $satsys -clk fin grm -tb >! tmp/c_presrif
+   if ($status != 0) then
+      echo "\n *** ERROR($0) in presrif, please check c_presrif!"
+      exit
+   endif
+   sed -i 's/GRAC         G.*/& GRACE-C/g' cf_net
+   sed -i 's/GRAD         G.*/& GRACE-D/g' cf_net
+   sed -i 's/SWAA         G.*/& SWARM-A/g' cf_net
+   sed -i 's/SWAB         G.*/& SWARM-B/g' cf_net
+   sed -i 's/SWAC         G.*/& SWARM-C/g' cf_net
+   rm -f P1P2$yy$mm'.DCB'
+   $bindir/sp3orb $proddir/$cdoy/grm{$WEEKD}.sp3 $proddir/$cdoy1/grm{$WEEKD1}.sp3 $proddir/$cdoy2/grm{$WEEKD2}.sp3 -ctrl cf_net -orb orb_$yyyy$cdoy"_gps" >! tmp/c_sp3orb
+   if ($status != 0) then
+      echo "\n *** ERROR($0) in sp3orb, please check c_sp3orb!"
+      exit
+   endif   
+   # cp -f $proddir/cod{$WEEKD}.clk_3day ./clk_$yyyy$cdoy
+
+   set satlst = `grep 'satellite without orbit :' tmp/c_sp3orb | awk '{print $6}'`
+   foreach csat ($satlst)
+      sed -i "s/ $csat REF/X$csat REF/" cf_net
+   end
+   set satlst = `grep 'satellite in ctrl-file does not in sp3-file' tmp/c_sp3orb | awk '{print $9}'`
+   foreach csat ($satlst)
+      sed -i "s/ $csat REF/X$csat REF/" cf_net
+   end
+   # exclude bad satellites
+   set exclsat = `grep "***WARNING(elevation): no ephemeris for PRN, dt(hours)" tmp/c_presrif | uniq | awk '{print $7}'`
+   sed -i "s/^ $exclsat REF/X$exclsat REF/" cf_net
+   rm -f $kinfile 
+   rm -f *.pos
+   if(! -e $kinfile) then
+     foreach site (`cat site_list`) 
+      set obsfil = $site$cdoy"0."$yy"o"
+      set sppname = $obsfil".pos"
+      if(-e $sppname)  then
+        $bindir/extkin $sppname -ctrl cf_net -vel >! tmp/c_extkin
+      continue
+      endif
+      # spp $obsdir/$obsfil -rnxn $navdir/brdc$cdoy"0."$yy"n" -solv $sppname -tstart $yyyy $doy 21 -seslength 108000 -obstype PC -intv 10 -elev 0 >! tmp/c_spp 
+      $bindir/Gspp $obsdir/$obsfil $satsys $navdir/brdc$cdoy"0."$yy"n" >! tmp/c_spp
+      $bindir/extkin $sppname -ctrl cf_net -vel >! tmp/c_extkin
+     end
+   endif
+   # run turboedit
+   if (! -d log) mkdir -p log
+#   rm -f log/*.log
+   set log_save = log/$sat_short$cdoy'0.'$yy'o.log_save'
+   if (-e $log_save) then
+     cp -f $log_save log/$sat_short$cdoy'0.'$yy'o.log'  
+   else
+     rm -f log/*.log
+     sed -i "s/-short 300/-short 300 -namb 50 -kin $kinfile/" sh_tb_01
+	 sed -i "s/turboedit/$bindir\/turboedit/" sh_tb_01
+#     sed -i "s/-check_pc no/-check_pc yes/" sh_tb_01
+     chmod 777 sh_tb_01
+     csh sh_tb_01
+   endif
+   #  Kinematic orbit determination
+   @ kter = 3
+   while($kter)
+     $bindir/lsq cf_net -outneq yes -ambcon no >! tmp/c_lsq_k
+     $bindir/extkin res_$yyyy$cdoy -ctrl cf_net -vel >! tmp/c_extkin 
+     $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_1
+     @ kter --
+   end
+  sed -i 's/K1 CLK/D  CLK/' cf_net
+#  sed -i "s/session length =.*/session length = $yyyy  $mm_n  $dd_n  20  30  109800   [GPST] ! year mo dd hh mi session_length(sec)/g" cf_net
+  sed -i "s/session length =.*/session length = $yyyy  $mm_n  $dd_n  21  0  108000   [GPST] ! year mo dd hh mi session_length(sec)/g" cf_net 
+  # sed -i 's/Observation interval      =  10.0      ! seconds/Observation interval      =  30.0      ! seconds/' cf_net
+   
+#  Dynamic POD  
+   $bindir/sp3orb $kinfile -ctrl cf_net >! tmp/c_sp3grace
+   $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_preoi1
+#   cp -f $kinfile'_spp' $kinfile
+#   orbfit orb_$yyyy$cdoy'_'$sat_long -sp3 $kinfile -ctrl cf_net -ics ics_$yyyy$cdoy'_'$sat_long >! tmp/c_orbfit1
+#   oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_preoi2
+#   orbfit orb_$yyyy$cdoy'_'$sat_long -sp3 $kinfile -ctrl cf_net -ics ics_$yyyy$cdoy'_'$sat_long >! tmp/c_orbfit2
+#   oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_preoi3  
+#   orb2sp3 orb_$yyyy$cdoy'_'$sat_long -sp3 $kinfile'_orbfit' -ctrl cf_net -intv 10
+   @ iter = 3
+   while($iter)
+    $bindir/lsq cf_net -outneq yes -ambcon no >! tmp/c_lsq_1
+    $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi1
+    $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_1
+    $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3 $leosp3 -ctrl cf_net -nofit -trans STRD >! orbfit_F_oi1.log
+    @ iter -- 
+   end
+#   rm -f log/*.log
+#   sed -i "s/72000.   115200. -intv/    75600.   108000.   -intv/" sh_tb_01
+#   csh sh_tb_01
+
+   $bindir/lsq cf_net -outneq yes -ambcon no >! tmp/c_lsq_1
+   $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi1
+   $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3 $leosp3 -ctrl cf_net -nofit -trans STRD >! orbfit_F_oi1.log
+   $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_1
+   $bindir/edtres res_$yyyy$cdoy -sum sum_$yyyy$cdoy -jump 100 -bad 100 -nshort 120 >! tmp/c_edtres_1 
+
+   $bindir/lsq cf_net -outneq yes -ambcon no >! tmp/c_lsq_2
+   $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi2
+   $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3 $leosp3 -ctrl cf_net -nofit -trans STRD >! orbfit_F_oi2.log
+   $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_2
+   $bindir/edtres res_$yyyy$cdoy -sum sum_$yyyy$cdoy -jump 80 -bad 80 -nshort 120 >! tmp/c_edtres_2
+   
+   
+   @ iter = 3
+   while($iter)
+    $bindir/lsq cf_net -outneq yes -ambcon no >! tmp/c_lsq_3
+    $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi3
+    $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3 $leosp3 -ctrl cf_net -nofit -trans STRD >! orbfit_F_oi3.log    
+    $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_3
+    $bindir/edtres res_$yyyy$cdoy -sum sum_$yyyy$cdoy -jump 50 -bad 50 -nshort 120 >! tmp/c_edtres_3
+    @ iter --    
+   end
+   
+   $bindir/lsq cf_net -outneq yes -ambcon no >! tmp/c_lsq_3
+   $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi3
+   $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3 $leosp3 -ctrl cf_net -nofit -trans STRD >! orbfit_F_oi4.log    
+   $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_3
+   $bindir/edtres res_$yyyy$cdoy -sum sum_$yyyy$cdoy -noedit >! tmp/c_edtres_3
+   
+   if($mode == 'AR') then
+      cp -f ics_$yyyy$cdoy"_"$sat_long ics_$yyyy$cdoy"_"$sat_long"_F"
+      cp -f orb_$yyyy$cdoy"_"$sat_long orb_$yyyy$cdoy"_"$sat_long'_F'
+      cp -f res_$yyyy$cdoy res_$yyyy$cdoy'_F'
+      cp -f rec_$yyyy$cdoy rec_$yyyy$cdoy'_F'
+      cp -f sum_$yyyy$cdoy sum_$yyyy$cdoy'_F'
+	  
+	  grep WL clk_$yyyy$cdoy > wl_tmp
+	  sh bash_derive_wlupd wl_tmp
+	  sed -i '/Apply IRC/{s/NO/YES/}' cf_net
+  
+ 
+      $bindir/ambfix cf_net >! tmp/c_ambfix
+      $bindir/lsq cf_net -outneq yes -ambcon yes >! tmp/c_lsq_3
+      $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi3
+      $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3 $leosp3 -ctrl cf_net -nofit -trans STRD >! orbfit_F_oiAR1.log
+      $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_3
+
+
+      $bindir/ambfix cf_net >! tmp/c_ambfix
+      $bindir/lsq cf_net -outneq yes -ambcon yes >! tmp/c_lsq_3
+      $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi3
+      $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3  $leosp3 -ctrl cf_net -nofit -trans STRD >! orbfit_F_oiAR2.log
+      $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_3
+
+
+      $bindir/ambfix cf_net >! tmp/c_ambfix
+      $bindir/lsq cf_net -outneq yes -ambcon yes >! tmp/c_lsq_3
+      $bindir/oi cf_net ics_$yyyy$cdoy"_"$sat_long >! tmp/c_oi3
+      $bindir/orbfit orb_$yyyy$cdoy"_"$sat_long -sp3  $leosp3  -ctrl cf_net -nofit -trans STRD >! orbfit_F_oiAR3.log
+      $bindir/extclk res_$yyyy$cdoy -out rec_$yyyy$cdoy -type AR >! tmp/c_extclk_AR_3
+      $bindir/edtres res_$yyyy$cdoy -sum sum_$yyyy$cdoy -noedit >! tmp/c_edtres_AR 
+   endif
+   @ count --
+   @ doy ++
+end
+#
+##================================END PROGRAM======================================##

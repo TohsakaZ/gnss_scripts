@@ -23,7 +23,7 @@ def upload_main(year,doy_beg,count):
         cdoy='%03d' % (doy_beg+i)
         cdoy1='%03d' % (doy_beg+i-1)
         cdoy2='%03d' % (doy_beg+i+1)
-        dir1="/home/zhenghongjie/iGMAS/gnss_product/leo/"+str(year)
+        dir1="/home/iGMAS/gnss_product/leo/orbfit/"+str(year)+"/"+cdoy
         os.chdir(dir1)
         sat_list=['swarm-a','swarm-b','swarm-c','grace-c','grace-d']
         for sat in sat_list:
@@ -34,9 +34,9 @@ def upload_main(year,doy_beg,count):
             username="zhenghongjie"
             password=username
             dst="/data/iGMAS/gnss_product/leo_orbit/"+str(year)+"/"
-            upload(src_f1,"172.16.2.2",username,password,dst)
+            upload(src_f1,"172.18.120.0",username,password,dst)
         
-        dir2="/home/zhenghongjie/iGMAS/gnss_product/leo/leo_orbit/"+str(year)+"/"+cdoy2
+        dir2="/home/iGMAS/gnss_product/leo/orbit/"+str(year)+"/"+cdoy2
         os.chdir(dir2)
         orbfile1="SGGSWAA"+str(year)+cdoy2+"0.SP3.gz"
         orbfile2="SGGSWAB"+str(year)+cdoy2+"0.SP3.gz"
@@ -47,9 +47,7 @@ def upload_main(year,doy_beg,count):
         username="zhenghongjie"
         password=username
         dst="/data/iGMAS/gnss_product/products/leo_orbit/"+str(year)+"/"+cdoy2+"/"
-        upload(src_f2,"172.16.2.2",username,password,dst)
-        print(orbfile1)
-        print(slr_file)
+        upload(src_f2,"172.18.120.0",username,password,dst)
     # except:
         # logger.error(f"process the {i+count}th day of {sat} error")
         # continue

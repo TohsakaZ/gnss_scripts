@@ -1,0 +1,64 @@
+#!/bin/csh
+set workdir = $4
+set yyyy = $1
+set doy = $2
+set count = $3
+set sat = $5
+if ($sat == 'grace-c') then
+  set longname = 'gracefo1'
+  set prefix = 'gracec'
+else if ($sat == 'grace-d') then
+  set longname = 'gracefo2'
+  set prefix = 'graced'
+else if ($sat == 'swarm-a') then
+  set longname = 'swarma'
+  set prefix = 'swarma'
+else if ($sat == 'swarm-b') then
+  set longname = 'swarmb'
+  set prefix = 'swarmb'
+else if ($sat == 'swarm-c') then
+  set longname = 'swarmc'
+  set prefix = 'swarmc'
+endif
+set tmpdir = /home/iGMAS/gnss_data/download_leo/
+set sysdir = /home/iGMAS/Scripts/templates/leo_sysdata
+set bindir = /home/iGMAS/software/PANDA/bin
+cd $workdir
+ if(! -d SLR) mkdir SLR
+while ($count)
+	set cdoy   = `echo $doy | awk '{printf("%3.3d\n",$1)}'`
+  echo $cdoy
+	set date0 = `$bindir/jday $doy $yyyy`
+   set mm = `echo $date0 | cut -b 1-2`
+   set mm_n = `echo $date0 | cut -b 1-2`
+   set dd_n = `echo $date0 | cut -b 3-4`
+   set mm_n = `printf "%2s" "$mm_n"`
+   set dd_n = `printf "%2s" "$dd_n"`
+   # if ( ! -e $tmpdir/$longname'_'$yyyy$mm_n'.npt') then
+	wget -r -c -nc -np -nd ftp://cddis.gsfc.nasa.gov/pub/slr/data/npt_crd/$longname/$yyyy/$longname'_'$yyyy$mm_n'.npt' -P $tmpdir/
+	# endif
+  set fitdir = /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy
+  if (! -d $fitdir) mkdir -p $fitdir
+  if ( -e $workdir/$yyyy$cdoy/$sat) then
+    cd $workdir/$yyyy$cdoy/$sat
+  else
+    @ count --
+    @ doy ++
+  continue
+  endif
+  if(-e _slr) rm _slr
+  cp -f $sysdir/slrf2014 slrf2008
+  cp -f cf_net cf_slromc
+  sed -i 's/K1 CLK/D  CLK/' cf_slromc
+  sed -i "s/session length =.*/session length = $yyyy  $mm_n  $dd_n   21  30  104400  [GPST] ! year mo dd hh mi session_length(sec)/g" cf_slromc
+  sed -i '/G      S  CLK  9000.0 900.0/d' cf_slromc
+  if(! -d SLR) mkdir SLR
+  cp -f $sysdir/leap_seconds leap_seconds
+  cp $sysdir/LRA_corr.txt LRA_corr.txt
+  cp $tmpdir/$longname'_'$yyyy$mm_n'.npt' ../../SLR/$longname'_'$yyyy$mm_n'.npt'
+  rm _slr
+ $bindir/slromc cf_slromc >! c_slromc
+ cp omc_$yyyy$cdoy'_slr' $fitdir/slr_$yyyy$cdoy'_'$sat  
+  @ count --
+  @ doy ++
+end
