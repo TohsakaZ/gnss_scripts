@@ -791,7 +791,7 @@ class gnss_upd():
     def run_ifcb(self):
         os.chdir(self.config.work_dir())
         ## run ifcb   
-        run(f"{self.bin_dir}/great_updlsq -x {self.ifcb_xmlfile}",log_info=True,ipnode=self.ipnode)
+        run(f"{self.bin_dir}/great_updlsq -x {self.ifcb_xmlfile} > {self.ifcb_xmlfile}_stdout.log 2>&1",log_info=True,ipnode=self.ipnode)
 
 
     @process_logger_decorator(logger,"Process Ambupd data")
@@ -840,38 +840,39 @@ class gnss_upd():
         
         self.prepare_data()
         """
-        if self.config.obs_comb()=="IF":
-            if self.config.WL_option():
-                
-                self.write_wlupd_xml()
+        if self.config.WL_option():
+            
+            self.write_wlupd_xml()
+            self.run_tb(tb_type="12")
+            self.run_wl()
+            
+            if self.config.NL_option():
+                self.write_ambupd_xml()
+                self.run_ambupd()
+
+                self.write_nlupd_xml()
+                self.run_nl()
+
+        if self.config.EWL_option() and "R" not in self.satsys:
+            if not self.config.WL_option():
                 self.run_tb(tb_type="12")
-                self.run_wl()
-                
-                if self.config.NL_option():
-                    self.write_ambupd_xml()
-                    self.run_ambupd()
+            self.run_tb(tb_type="13")
 
-                    self.write_nlupd_xml()
-                    self.run_nl()
+            self.write_ifcb_xmlfile()
+            self.run_ifcb()
 
-            if self.config.EWL_option() and "R" not in self.satsys:
-                if not self.config.WL_option():
-                    self.run_tb(tb_type="12")
-                self.run_tb(tb_type="13")
-
-                self.write_ifcb_xmlfile()
-                self.run_ifcb()
-
-                self.write_ewlxmlfile()
-                self.run_ewl()
+            self.write_ewlxmlfile()
+            self.run_ewl()       
         """
         self.write_ambupd_xml()
         self.run_tb_all()
+        
         if self.config.EWL_option() and "R" not in self.satsys: 
             self.write_ifcb_xmlfile()
             self.run_ifcb()
 
-        self.run_ambupd()
+        if self.config.obs_comb()=="UDUC":
+            self.run_ambupd()
         
         if self.config.EWL_option() and "R" not in self.satsys:
             
@@ -884,6 +885,8 @@ class gnss_upd():
             self.run_wl()
 
             if self.config.NL_option():
+                if self.config.obs_comb()=="IF":
+                    self.run_ambupd()
                 self.write_nlupd_xml()
                 self.run_nl()
 
