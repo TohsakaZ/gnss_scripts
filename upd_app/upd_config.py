@@ -106,6 +106,10 @@ class upd_config(basic_project_config):
     def tb_bindir(self):
         return self.project_info["tb_bindir"]
 
+    @decorator_config
+    def obs_comb(self):
+        return self.project_info.get("obs_comb","IF")
+
     @staticmethod
     def write_example():
         cf = configparser.ConfigParser()
@@ -129,7 +133,8 @@ class upd_config(basic_project_config):
                 "work_dir": main_dir,
                 "sys_dir" :main_dir,
                 "product_dir": main_dir,
-                "bin_dir" : main_dir 
+                "bin_dir" : main_dir,
+                "obs_comb":"IF"
         }
         with open("exzmaple.ini","w") as myfile:
             cf.write(myfile)

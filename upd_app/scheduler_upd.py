@@ -20,12 +20,12 @@ from apscheduler.jobstores.memory import MemoryJobStore
 from apscheduler.executors.pool import ProcessPoolExecutor
 from apscheduler.events import EVENT_JOB_ERROR
 
-configfile_dir = "/home/zhenghongjie/iGMAS/config/"
-scheduler_log_dir = "/home/zhenghongjie/iGMAS/log/upd_scheduler/"
+configfile_dir = "/home/iGMAS/Scripts/config/"
+scheduler_log_dir = "/home/iGMAS/log/upd_scheduler/"
 
 
 def delete_old_project(upd_cfg,logger,days=5):
-    os.chdir("/home/zhenghongjie/iGMAS/project/upd_scheduler/")
+    os.chdir("/home/iGMAS/project/upd_scheduler/")
     orb_projects = [ f for f in os.listdir("./") if os.path.isdir(f) and f.find("upd")!=-1 ]
     for pro in orb_projects:
         change_t = datetime.fromtimestamp(os.path.getctime(pro))
@@ -70,8 +70,8 @@ def upload_upd(t,cfg,limit_day):
             continue
         os.chdir(cfg.pdu_dir(t))
         update_files = [f for f in os.listdir("./") if os.path.isfile(f) and ("GREC" in f or "GEC" in  f) and (datetime.now() - datetime.fromtimestamp(os.path.getctime(f))).days <= limit_day]
-        dst_dir=f"/data/iGMAS/gnss_product/upd/{t.str_year()}/{t.str_doy()}"
-        upload(update_files,"172.16.2.2","zhenghongjie","zhenghongjie",dst_dir)
+        dst_dir=f"/home/iGMAS/gnss_product/upd/{t.str_year()}/{t.str_doy()}"
+        upload(update_files,"172.18.120.0","zhenghongjie","zhenghongjie",dst_dir)
 
 
 def error_listener(event):
