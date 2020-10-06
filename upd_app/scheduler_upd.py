@@ -20,7 +20,7 @@ from apscheduler.jobstores.memory import MemoryJobStore
 from apscheduler.executors.pool import ProcessPoolExecutor
 from apscheduler.events import EVENT_JOB_ERROR
 
-configfile_dir = "/home/iGMAS/Scripts/config/"
+configfile_dir = "/home/iGMAS/config/"
 scheduler_log_dir = "/home/iGMAS/log/upd_scheduler/"
 
 
