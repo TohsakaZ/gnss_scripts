@@ -1,49 +1,33 @@
 <config>
  <gen>
-   <beg>2020-07-22 00:00:00</beg>
-   <end>2020-07-22 23:55:00</end>
+   <beg> 2019-07-25 00:00:00 </beg>
+   <end> 2019-07-25 23:55:00 </end>
    <sys> GPS </sys>
-   <rec> ABMF   </rec> 
+   <rec> NNOR </rec> 
    <int> 30 </int>
-   <sat_rm>  </sat_rm>  
+   <sat_rm> G04 </sat_rm>  
  </gen>
 
  <inputs>
-   <rinexo> abmf2040.20o  </rinexo>
-   <rinexn>brdm2040.20p</rinexn>
-   <ambflag> ./log_tb/abmf2040.20o.log  </ambflag>
-   <ambflag13> ./log_tb/abmf2040.20o.log13   </ambflag13>
-   <biabern>P1C12007.DCB P1P22007.DCB P2C22007.DCB</biabern>
+   <rinexo> nnor2060.19o </rinexo>
+   <rinexn> brdm2060.19p </rinexn>
+   <ambflag> log_tb/nnor2060.19o.log  </ambflag>
+ <ambflag13> log_tb/nnor2060.19o.log13  </ambflag13>
+   <biabern> P1C11907.DCB  P1P21907.DCB  P2C21907.DCB </biabern>
  </inputs>
 
 <process obs_combination="IONO_FREE" />
 
-   <gps> 
-      <band> 1 2 5 </band> 
-      <freq> 1 2 3 </freq> 
-   </gps> 
-   <glo> 
-      <band> 1 2 </band> 
-      <freq> 1 2 </freq> 
-   </glo> 
-   <gal> 
-      <band> 1 5 7 </band> 
-      <freq> 1 2 3 </freq> 
-   </gal> 
-   <bds> 
-      <freq> 1 2 3 </freq> 
-      <band> 2 7 6 </band> 
-   </bds> 
-
  <outputs append="false" verb="2">
    <log> LOGRT.log </log>
-   <upd>ifcb_2020204</upd>
+   <upd> ifcb_2019206_G </upd>
    
  </outputs>
 
 
 <ambiguity>
-   <upd> IFCB </upd>  
+   <upd> IFCB </upd>  <!-- EWL EWL_epoch WL NL IFCB -->
  </ambiguity>
 
 </config>
+
