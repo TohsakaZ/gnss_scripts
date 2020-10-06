@@ -48,8 +48,10 @@ def merge_updwl(filelist,outputfile):
     if len(filelist) ==0:
         return
     with open(outputfile,"w") as myfile:
-        myfile.write("% UPD generated using upd_WL\n")
-
+        if outputfile[4] == "e":
+            myfile.write("% UPD generated using upd_EWL\n")
+        else:
+            myfile.write("% UPD generated using upd_WL\n")
         for  f in filelist:
             if not os.path.exists(f):
                 continue
