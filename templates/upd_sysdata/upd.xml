@@ -2,11 +2,17 @@
  <gen>
    <beg>2019-07-19 00:00:00</beg>
    <end>2019-07-19 23:55:30</end>
-   <sys></sys>
+   <sys>GPS</sys>
    <rec>
-   </rec> 
+ </rec> 
+ <!-->IISC KARR KAT1 KITG MIZU 
+MRO1 NNOR PERT PTVL SGOC 
+ULAB
+./obs/iisc2000.19o  ./obs/karr2000.19o  ./obs/kat12000.19o  ./obs/kitg2000.19o  ./obs/mizu2000.19o 
+ ./obs/mro12000.19o  ./obs/nnor2000.19o  ./obs/pert2000.19o  ./obs/ptvl2000.19o  ./obs/sgoc2000.19o 
+ ./obs/ulab2000.19o <-->
    <int> 30 </int>
-   <sat_rm> </sat_rm>  
+   <sat_rm> G04 </sat_rm>  
    <model> LSQ </model>
  </gen>
 
@@ -23,86 +29,60 @@
    <poleut1> poleut_great </poleut1>
    <leapsecond> leap_seconds  </leapsecond>
    <biabern>P1C11907.DCB P2C21907.DCB P1P21907.DCB</biabern>
-   <ifcb> /workfs/qinzeyang/projects/gnss_product/upd_gps_bias_correct/ifcb_2020204 </ifcb>
  </inputs>
 
 
- <gps sigma_C="0.6" sigma_L="0.01" >
-    <freq>  1  2  3</freq>
-    <band>  1  2  5</band>
- </gps>
- 
-  <glo sigma_C="0.6" sigma_L="0.01" >
-    <freq>  1  2 </freq>
-    <band>  1  2 </band>
- </glo>
-
- <gal sigma_C="0.6" sigma_L="0.01" >
-    <freq>  1  2  3</freq>
-    <band>  1  5  7</band>
- </gal>
- 
- <bds sigma_C="0.6" sigma_L="0.01" >
-    <freq>  1  2  3</freq>
-    <band>  2  7  6</band>
- </bds>
+<GPS sigma_C="0.6" sigma_L="0.01" />
+<GLO sigma_C="0.6" sigma_L="0.01" />
+<GAL sigma_C="0.6" sigma_L="0.01" />
+<BDS sigma_C="0.6" sigma_L="0.01" />
 
  <receiver>
 <rec ID="CAS1" X="-901776.134842699" Y="2409383.2320423" Z="-5816748.53693469" />
+<rec ID="DARW" X="-4091359.59625094" Y="4684606.43014579" Z="-1408579.15556046" />
+<rec ID="DAV1" X="486854.586719203" Y="2285099.17672502" Z="-5914955.71775098" />
+<rec ID="GMSD" X="-3607665.49922797" Y="4147867.90210957" Z="3223716.95428989" />
+<rec ID="HOB2" X="-3950072.22874429" Y="2522415.35949236" Z="-4311637.42548238" />
+<rec ID="IISC" X="1337935.83082934" Y="6070317.12601984" Z="1427877.28274394" />
+<rec ID="KARR" X="-2713833.24642164" Y="5303935.1053427" Z="-2269513.78023342" />
+<rec ID="KAT1" X="-4147413.80439689" Y="4581462.59089368" Z="-1573359.11071493" />
+<rec ID="KITG" X="1944879.65105113" Y="4556783.80178906" Z="4004205.95069624" />
+<rec ID="MIZU" X="-3857170.91300887" Y="3108692.9033083" Z="4004040.21689456" />
+<rec ID="MRO1" X="-2556630.01757506" Y="5097138.2761035" Z="-2848384.8091385" />
+<rec ID="NNOR" X="-2414152.35350664" Y="4907778.62716123" Z="-3270644.22674004" />
+<rec ID="PERT" X="-2368688.01324133" Y="4881316.68705633" Z="-3341794.99956698" />
+<rec ID="PTVL" X="-5950573.22884938" Y="1230677.64481144" Z="-1932016.92928734" />
+<rec ID="SGOC" X="1113279.70372829" Y="6233644.3163009" Z="760277.205250158" />
+<rec ID="ULAB" X="-1257408.97427573" Y="4099404.32258814" Z="4707992.56714966" />
 </receiver>
  
  
 <parameters>
-<STA ID="CAS1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" sigSION="9000"/>
+<STA ID="CAS1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="DARW" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="DAV1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="GMSD" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="HOB2" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="IISC" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="KARR" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="KAT1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="KITG" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="MIZU" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="MRO1" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="NNOR" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="PERT" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="PTVL" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="SGOC" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
+<STA ID="ULAB" sigCLK="9000" sigPOS="100_100_100" sigTropPd="0.015" sigZTD="0.201" />
 </parameters>
 
 <outputs append="false" verb="1">
    <log>LOGRT_ambupd_G.xml.log</log>
 </outputs>
 
-<process
-  frequency="2" 
-  phase="true"
-  tropo="true"
-  gradient="false"
-  tropo_model="saastamoinen"
-  tropo_mf="gmf"
-  grad_mf="TILTING"
-  obs_weight="PARTELE"
-  minimum_elev="7"
-  crd_constr="FIX"
-  lsq_mode   = "LSQ"
-  ion_model  = "SION"
-  slip_model = "turboedit"
-  obs_combination = "IONO_FREE"
-  turboedit_soft="./turboedit" 
-  sysbias_model="AUTO+CON" 
-  bds_code_bias_corr="true"
->
-<ifb_model> EST_REC_IFB </ifb_model>
-</process>
+<process crd_consbr="EST" grad_mf="TILTING" gradient="false" isleo="false" lsq_mode="LSQ" minimum_elev="7" obs_combination="IONO_FREE" obs_weight="PARTELE" phase="true" slip_model="turboedit" sysbias_model="AUTO+CON" tropo="true" tropo_mf="gmf" tropo_model="saastamoinen" turboedit_soft="/home/zhenghongjie/iGMAS/software/pod/bin/turboedit" ztd_model="PWC:120" />
 
-<!-- 可能GNUT本身的就是PC关掉+不设立统计阈值+gap关掉 -->
-<turboedit  lite_mode="false" >      
-<!--  <simulation   valid="false"  />          -->                                               <!-- whether simulation data -->
-<!--  <ephemeris    valid="true"   />      -->                                                   <!-- whether use ephemeris,  For PC check and elev check default true -->
-<!--  <check_pc     pc_limit="250"  valid="true"  />    -->                                      <!-- whether check range residuals, default setting, unit: m -->
-<!--  <check_lwlg   lw_limit="4"  lg_limit="1"  lg_rms_limit="2" valid="true" />   -->           <!-- whether check MW+GF combination, default setting, unit: cycle -->
-<!--  <check_sf     sf_limit="1"  valid="false" />     -->                                       <!-- check single frequency, unit: m , default settings -->
-<!--  <length_gap   gap_limit="600"    />       -->                                              <!-- ambiguity is inserted if data missing longer, unit:s, default 600s -->
-<!--  <length_short short_limit="300" />     -->                                                 <!-- data piece shorter considered as short piece, unit:s, default 1800s -->
-<!--  <check_net  min_percent="60"  min_mean_nprn="4"  max_mean_namb="3"  valid="true" />  -->   <!-- For Network Processing, PPP should Close -->
- <amb_output  valid="true"  />     <!-- 事后的静态与动态：都会储存到cycle_slip，判断是否会输出到log, 实时的话直接存储到lli-->
-<!--  <simulation  valid="false" />     --> <!-- 是否是仿真数据，用于静态 -->
- <ephemeris   valid="true"  />     <!-- 是否是使用广播星历 -->
- <check_pc   pc_limit="250" valid="true"  />
- <check_mw   mw_limit="4"   valid="true"  />
- <check_gf   gf_limit="1"   gf_rms_limit="2"   valid="true" />
- <check_sf   sf_limit="1"   valid="false" />                                                  
- <check_gap    gap_limit="20"    valid="true" />                                             <!-- unit: epoch, 可用于实时解，也可用于事后解 -->
- <check_short  short_limit="10"  valid="true" />                                             <!-- unit: epoch, 用于事后解 -->
- <check_statistics  min_percent="60"  min_mean_nprn="4"  max_mean_namb="3"  valid="true" />   <!-- 用于事后静态：网解 -->
-</turboedit>
+
 
 <ambiguity>         
    <fix_mode>  NO  </fix_mode>
