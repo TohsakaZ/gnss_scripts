@@ -560,6 +560,7 @@ class gnss_upd():
         copyfile(self.config.work_dir()+"/"+self.wl_outfile,self.config.pdu_dir(self.t)+"/"+self.wl_outfile,True)
         copyfile(self.config.work_dir()+"/"+self.nl_outfile,self.config.pdu_dir(self.t)+"/"+self.nl_outfile,True)
         if self.config.EWL_option() and "R" not in self.satsys:
+            copyfile(self.config.work_dir()+"/"+self.ifcb_outfile,self.config.pdu_dir(self.t)+"/"+self.ifcb_outfile,True)
             copyfile(self.config.work_dir()+"/"+self.ewl_outfile,self.config.pdu_dir(self.t)+"/"+self.ewl_outfile,True)
 
         if backup_alldir:
