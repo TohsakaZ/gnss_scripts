@@ -1,41 +1,48 @@
 <config>
  <gen>
-   <beg>2019-07-19 00:00:00</beg>
-   <end>2019-07-19 23:55:30</end>
-   <sys>GPS</sys>
-   <rec>CAS1 DARW DAV1 GMSD HOB2 
- </rec> 
- <!-->IISC KARR KAT1 KITG MIZU 
-MRO1 NNOR PERT PTVL SGOC 
-ULAB<-->
+   <beg> 2017-01-01 01:00:00 </beg>
+   <end> 2017-01-01 23:55:00 </end>
+   <sys> GLO </sys>
+   <rec> AUCK </rec> 
    <int> 30 </int>
-   <sat_rm> G04 </sat_rm>  
+   <sat_rm>  </sat_rm>  
  </gen>
 
  <inputs>
-   <rinexo>./obs/cas12000.19o ./obs/darw2000.19o ./obs/dav12000.19o ./obs/gmsd2000.19o ./obs/hob22000.19o 
-./obs/iisc2000.19o ./obs/karr2000.19o ./obs/kat12000.19o ./obs/kitg2000.19o ./obs/mizu2000.19o 
-./obs/mro12000.19o ./obs/nnor2000.19o ./obs/pert2000.19o ./obs/ptvl2000.19o ./obs/sgoc2000.19o 
-./obs/ulab2000.19o </rinexo>
-   <rinexn>brdm2000.19p</rinexn>
-   <ambflag>./log_tb/cas12000.19o.log ./log_tb/darw2000.19o.log ./log_tb/dav12000.19o.log ./log_tb/gmsd2000.19o.log ./log_tb/hob22000.19o.log 
-./log_tb/iisc2000.19o.log ./log_tb/karr2000.19o.log ./log_tb/kat12000.19o.log ./log_tb/kitg2000.19o.log ./log_tb/mizu2000.19o.log 
-./log_tb/mro12000.19o.log ./log_tb/nnor2000.19o.log ./log_tb/pert2000.19o.log ./log_tb/ptvl2000.19o.log ./log_tb/sgoc2000.19o.log 
-./log_tb/ulab2000.19o.log </ambflag>
-   <biabern>P1C11907.DCB P2C21907.DCB P1P21907.DCB</biabern>
+   <rinexo> auck0010.17o </rinexo>
+   <rinexn> ./gnss/brdm0010.17p </rinexn>
+   <ambflag>   ./log_tb/auck0010.17o.log   </ambflag>
+   <biabern> ./gnss/P1C11701.DCB  ./gnss/P1P21701.DCB  ./gnss/P2C21701.DCB </biabern>
+   <ifcb> ifcb </ifcb>
  </inputs>
 
-<process obs_combination="IONO_FREE" />
+<process obs_combination="IONO_FREE" bds_code_bias_corr="true"/>
 
+   <gps> 
+      <band> 1 2 5 </band> 
+      <freq> 1 2 3 </freq> 
+   </gps> 
+   <glo> 
+      <band> 1 2 </band> 
+      <freq> 1 2 </freq> 
+   </glo> 
+   <gal> 
+      <band> 1 5 7 </band> 
+      <freq> 1 2 3 </freq> 
+   </gal> 
+   <bds> 
+      <freq> 1 2 3 </freq> 
+      <band> 2 7 6 </band> 
+   </bds> 
  <outputs append="false" verb="2">
-   <log>LOGRT_upd_WL_G.xml.log</log>
-   <upd>upd_wl_2019200_G</upd>
+   <log> LOGRT.log </log>
+   <upd> upd_wl/ewl_2017001_R </upd>
    
  </outputs>
 
 
 <ambiguity>
-   <upd> WL </upd>
+   <upd> WL </upd>   <!-- WL/EWL -->
  </ambiguity>
 
 </config>
