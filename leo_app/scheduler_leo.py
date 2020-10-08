@@ -4,6 +4,7 @@ import os
 import time
 import logging
 from utils.gnss_time import gnss_time
+from utils.file_operation import create_dir
 from leo_app.leo_tool import leo_tool
 from leo_app.leo_config import read_config
 from apscheduler.schedulers.blocking import BlockingScheduler
@@ -69,8 +70,20 @@ excutors = {
 }
 
 def scheduler_main():
+    ## Setting Logger
+    logger = logging.getLogger("scheduler")
+    logger.setLevel(logging.DEBUG)
+    fh = logging.FileHandler(f"/home/iGMAS/log/leo/scheduler_leo.log",mode="a")
+    fh.setLevel(logging.INFO)
+    fh.setFormatter(logging.Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s %(message)s"))
+    logger.addHandler(fh)
+    # Setting apscheuler logger
+    logging.getLogger("apscheduler").setLevel(logging.DEBUG)
+    logging.getLogger("apscheduler").addHandler(fh)
+
+
     scheduler = BlockingScheduler(jobstores=jobstores,excutors=excutors)
-    scheduler.add_job(run_scheduler,id='leopod_scheduler',trigger='cron',hour='4',minute='30',max_instances=3)
+    scheduler.add_job(run_scheduler,id='leopod_scheduler',trigger='cron',hour='14',minute='30',max_instances=3)
     try:
         scheduler.add_listener(error_listener,EVENT_JOB_ERROR)
         scheduler.start()
