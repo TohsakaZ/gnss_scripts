@@ -23,13 +23,13 @@ def upload_main(year,doy_beg,count):
         cdoy='%03d' % (doy_beg+i)
         cdoy1='%03d' % (doy_beg+i-1)
         cdoy2='%03d' % (doy_beg+i+1)
-        dir1="/home/iGMAS/gnss_product/leo/orbfit/"+str(year)+"/"+cdoy
+        dir1="/home/iGMAS/gnss_product/leo/orbfit/"+str(year)+"/"+cdoy2
         os.chdir(dir1)
         sat_list=['swarm-a','swarm-b','swarm-c','grace-c','grace-d']
         for sat in sat_list:
-            slr_file="slr_"+str(year)+cdoy+"_"+sat
-            orbfit_file="orbfit_"+str(year)+cdoy+"_"+sat
-            overlap_file="overlap_"+str(year)+cdoy1+"_"+sat
+            slr_file="slr_"+str(year)+cdoy2+"_"+sat
+            orbfit_file="orbfit_"+str(year)+cdoy2+"_"+sat
+            overlap_file="overlap_"+str(year)+cdoy2+"_"+sat
             src_f1=[slr_file,orbfit_file,overlap_file]
             username="zhenghongjie"
             password=username
