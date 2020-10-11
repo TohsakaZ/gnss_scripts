@@ -59,15 +59,11 @@ class gnss_pod():
         #other information
         self.satsys = info['satsys']
         self.time_length = info['time_length']
-        self.ac = info['AC']
+        self.ac = info['ac_list']
         self.amb_mode=info['amb']
         self.syschar,self.syslist=sat_sys(self.satsys)
         self.site_list=read_sitelist(self.sys_dir+'/site_list')
         self.work_dir = f"{dir['project']}/{self.t.year():04}{self.t.doy():03}"
-        if self.pod_type=='scheduler':
-            self.sp3_ac='igr'
-        else:
-            self.sp3_ac='wum'
 
         self.gnss_files={"dcb":"",
                          #"dcb_premon":"",
@@ -95,20 +91,18 @@ class gnss_pod():
         time_premon = self.t - 31
 
         self.gnss_files = {
-            #"dcb": dcb_file(self.t, self.config),
             "dcb": dcb_file(time_premon, self.config),
             "nav": nav_file(self.t,self.config),
             "nav_pre":nav_file(time_preday,self.config),
             "nav_post1":nav_file(time_post1day,self.config),
             "nav_post2":nav_file(time_post2day,self.config),
             "nav_post3":nav_file(time_post3day,self.config),
-            #"snx": snx_file(self.t, self.config),
             "snx": snx_file(self.t-31, self.config),
-            "sp3": sp3_file(self.t,self.config,self.sp3_ac,self.time_length),
-            "sp3_pre": sp3_file(time_preday,self.config,self.sp3_ac,self.time_length),
-            "sp3_post1": sp3_file(time_post1day,self.config,self.sp3_ac,self.time_length),
-            "sp3_post2": sp3_file(time_post2day,self.config,self.sp3_ac,self.time_length),
-            "sp3_post3": sp3_file(time_post3day,self.config,self.sp3_ac,self.time_length),
+            "sp3": sp3_file(self.t,self.config,self.ac[0],self.time_length),
+            "sp3_pre": sp3_file(time_preday,self.config,self.ac[0],self.time_length),
+            "sp3_post1": sp3_file(time_post1day,self.config,self.ac[0],self.time_length),
+            "sp3_post2": sp3_file(time_post2day,self.config,self.ac[0],self.time_length),
+            "sp3_post3": sp3_file(time_post3day,self.config,self.ac[0],self.time_length),
             "obs":obs_file(self.t,self.site_list,self.config,self.time_length),
             "slr":slr_file(self.t,self.config)}
 
@@ -133,20 +127,26 @@ class gnss_pod():
         logger.info("Copy dcb files has finished!")
 
     def copy_sp3_file(self):
-        if self.pod_type=="tool":
-            if self.time_length==1:
-                copyfile (self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0],self.gnss_files['sp3_pre'].src_files[0])
-                copyfile (self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0],self.gnss_files['sp3'].src_files[0])
-                copyfile (self.gnss_files['sp3_post1'].save_dir[0]+'/'+self.gnss_files['sp3_post1'].src_files[0],self.gnss_files['sp3_post1'].src_files[0])
+        time_preday=self.t-1
+        time_post1day=self.t+1
+        for ac in self.ac:
+            self.gnss_files['sp3_pre']=sp3_file(time_preday,self.config,ac,self.time_length)
+            self.gnss_files['sp3']=sp3_file(self.t,self.config,ac,self.time_length)
+            self.gnss_files['sp3_post1']=sp3_file(time_post1day,self.config,ac,self.time_length)
+            if self.pod_type=="tool":
+                if self.time_length==1:
+                    copyfile (self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0],self.gnss_files['sp3_pre'].src_files[0])
+                    copyfile (self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0],self.gnss_files['sp3'].src_files[0])
+                    copyfile (self.gnss_files['sp3_post1'].save_dir[0]+'/'+self.gnss_files['sp3_post1'].src_files[0],self.gnss_files['sp3_post1'].src_files[0])
+                else:
+                    copyfile (self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0],self.gnss_files['sp3_pre'].src_files[0])
+                    copyfile (self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0],self.gnss_files['sp3'].src_files[0])
+                    copyfile (self.gnss_files['sp3_post1'].save_dir[0]+'/'+self.gnss_files['sp3_post1'].src_files[0],self.gnss_files['sp3_post1'].src_files[0])
+                    copyfile (self.gnss_files['sp3_post2'].save_dir[0]+'/'+self.gnss_files['sp3_post2'].src_files[0],self.gnss_files['sp3_post2'].src_files[0])
+                    copyfile (self.gnss_files['sp3_post3'].save_dir[0]+'/'+self.gnss_files['sp3_post3'].src_files[0],self.gnss_files['sp3_post3'].src_files[0])
             else:
                 copyfile (self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0],self.gnss_files['sp3_pre'].src_files[0])
                 copyfile (self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0],self.gnss_files['sp3'].src_files[0])
-                copyfile (self.gnss_files['sp3_post1'].save_dir[0]+'/'+self.gnss_files['sp3_post1'].src_files[0],self.gnss_files['sp3_post1'].src_files[0])
-                copyfile (self.gnss_files['sp3_post2'].save_dir[0]+'/'+self.gnss_files['sp3_post2'].src_files[0],self.gnss_files['sp3_post2'].src_files[0])
-                copyfile (self.gnss_files['sp3_post3'].save_dir[0]+'/'+self.gnss_files['sp3_post3'].src_files[0],self.gnss_files['sp3_post3'].src_files[0])
-        else:
-            copyfile (self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0],self.gnss_files['sp3_pre'].src_files[0])
-            copyfile (self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0],self.gnss_files['sp3'].src_files[0])
         logger.info("Copy sp3 files has finished!")
 
     def copy_nav_file(self):
@@ -667,7 +667,7 @@ class gnss_pod():
         logger.info (f"Running {fname} has used {great_dur}s")
 
     def run_pod_float(self):
-        FP=filter_pod(self.t,self.satsys,self.log_dir,self.obs_dir,self.work_dir)
+        FP=filter_pod(self.t,self.log_dir,self.obs_dir,self.work_dir)
 
         self.run_great(self.cmd.cmd_preedit(),"preedit")
         self.run_great(self.cmd.cmd_oi(),"oi")
@@ -765,11 +765,11 @@ class gnss_pod():
                 copyfile('orbdif',f'{backup_dir}/orbdif_fix')
                 copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
 
-                #if 'G' in self.satsys:
-                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GPS </sys>#' orbdif.xml")
-                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_G </orbdif>#' orbdif.xml")
-                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GPS")
-                #    copyfile('orbdif_G',f"{backup_dir}/orbdif_G")
+                for i in range(1,len(self.ac)):
+                    os.system(f"sed -i 's#{self.ac[i-1]}#{self.ac[i]}#g' orbdif.xml")
+                    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_{self.ac[i]} </orbdif>#' orbdif.xml")
+                    self.run_great(self.cmd.cmd_orbdif(),"orbdif of {self.ac[i]}")
+                    copyfile(f'orbdif_{self.ac[i]}',f"{backup_dir}/orbdif_{self.ac[i]}")
                 #if 'C' in self.satsys:
                 #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> BDS </sys>#' orbdif.xml")
                 #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_C </orbdif>#' orbdif.xml")

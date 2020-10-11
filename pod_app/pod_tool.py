@@ -13,6 +13,7 @@ from pod_app.panda_log import tb_main
 from pod_app.pod_config import read_config
 from pod_app.download_gnss import download_main
 from utils.file_operation import copyfile
+from utils.transport import upload
 
 logger = logging.getLogger("main")
 
@@ -86,7 +87,7 @@ def pod_tool(year,doy_beg,count,pod_type):
     time_process=time_finish-time_start
     logger.info(f"Pod scheduler finished, processing uesd {time_process}s.")
 
-def copy_product(year,doy,pod_type,control=14):   
+def copy_product(year,doy,pod_type,control=16):   
     t=gnss_time(year,doy)
     t_pre=t-control
 
@@ -104,14 +105,40 @@ def copy_product(year,doy,pod_type,control=14):
         copyfile(f"{src_dir[:-7]}/slr_{t.year():04}{t.doy():03}",f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
         copyfile(f"{src_dir[:-7]}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3",f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
         copyfile(f"{src_dir}/orbdif_fix",f"{pdu_dir}/orbdif_fix")
+        copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
+        copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod")
 
-    for sat in info['satsys']:
-        copyfile(f"{src_dir}/orbdif_{sat}",f"{pdu_dir}/orbdif_{sat}")
+    #for sat in info['satsys']:
+    #    copyfile(f"{src_dir}/orbdif_{sat}",f"{pdu_dir}/orbdif_{sat}")
         
     if pod_type == 'scheduler':
-        copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_fix")    
-        for sat in info['satsys']:
-            copyfile(f"{src_dir2}/orbdif_{sat}",f"{pdu_dir2}/orbdif_{sat}")
+        copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_fix")   
+        copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
+        copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod") 
+        #for sat in info['satsys']:
+        #    copyfile(f"{src_dir2}/orbdif_{sat}",f"{pdu_dir2}/orbdif_{sat}")
+
+def upload_test(year,doy):
+    t=gnss_time(year,doy)
+    t_pre=t-16
+
+    host = "172.18.120.0"
+    username = "zhenghongjie"
+    password = "zhenghongjie"
+    pdu=[]
+    slr=[]
+    overlap=[]
+
+    pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
+    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}{t_pre.doy():03}"
+    dst_dir=f"http://172.18.120.0/products/download/directory/products/gnss_orbit/rapid/{t.gwk()}"
+
+    pdu.append(f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
+    slr.append(f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
+    overlap.append(f"{pdu_dir}/orbdif_fix")
+    overlap.append(f"{pdu_dir2}/orbdif_fix")
+
+    upload(pdu,host,username,password,dst_dir)
 
 if __name__ == "__main__":
     pass

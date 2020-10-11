@@ -150,8 +150,8 @@ def run_check(t,count):
         check.check_snx()
         check.check_sp3()
 
-def glo_id(obs_file):
-    out_file=f"{dir['sys']}/GLO_ID"
+def glo_id(obs_file,sys_path=dir['sys']):
+    out_file=f"{sys_path}/GLO_ID"
     cmd=f"grep -oP 'R10.*R11'  {obs_file} > {out_file}"
     os.system(cmd)
     with open(out_file, 'r') as f1:
@@ -163,18 +163,18 @@ def glo_id(obs_file):
 
     #edit sat_parameters_new
     if id[1]=='-7':
-        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {dir['sys']}/sat_parameters_new")
-        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {dir['sys']}/sat_parameters_new")
+        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {sys_path}/sat_parameters_new")
+        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {sys_path}/sat_parameters_new")
     elif id[1]=='-5':
-        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {dir['sys']}/sat_parameters_new")
-        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {dir['sys']}/sat_parameters_new")
+        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {sys_path}/sat_parameters_new")
+        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {sys_path}/sat_parameters_new")
     logger.info(f"ID of glonass is {id[1]}, edit sat_parameters_new finished!")
 
 def trimcor_obs(year,doy,count):
     t=gnss_time(year,doy)
     trimcor_path=dir['bin_pod']
     
-    FP=filter_pod(t,info,dir)
+    FP=filter_pod(t,dir)
     FP.get_rinex_version()
 
     for i in range(count):
@@ -213,12 +213,11 @@ def trimcor_obs(year,doy,count):
 def download_main(year,doy,pod_type):
     if pod_type == 'tool':
         t=gnss_time(year,doy)
-        sp3_ac='wum'
     elif pod_type == 'scheduler':
         gmt = time.gmtime()
         control=1
         t=gnss_time(gmt.tm_year,gmt.tm_yday-control)
-        sp3_ac='igr'
+
     t_pre=t-1
     t_premon=t-31
     t_post=t+1
@@ -242,10 +241,6 @@ def download_main(year,doy,pod_type):
     gnss_files['nav']=nav_file(t,config)
     gnss_files['nav_pre']=nav_file(t_pre,config)
     gnss_files['nav_post']=nav_file(t_post,config)
-    gnss_files['sp3']=sp3_file(t,config,sp3_ac,1)
-    gnss_files['sp3_pre']=sp3_file(t_pre,config,sp3_ac,1)
-    gnss_files['sp3_post']=sp3_file(t_post,config,sp3_ac,1)
-    gnss_files['sp3_early']=sp3_file(t_preweek,config,'cod',3)
     gnss_files['snx']=snx_file(t-31,config)
     gnss_files['dcb']=dcb_file(t_premon,config)
     gnss_files['obs']=obs_file(t,site_list,config,source="mgex")
@@ -256,15 +251,22 @@ def download_main(year,doy,pod_type):
     gnss_files['nav'].download()
     gnss_files['nav_pre'].download()
     gnss_files['nav_post'].download()
-    gnss_files['sp3'].download()
-    gnss_files['sp3_pre'].download()
-    gnss_files['sp3_post'].download()
     gnss_files['snx'].download()
     gnss_files['dcb'].download()
     gnss_files['slr'].download(overwrite=True)
-    if pod_type == 'scheduler':
-        logger.info(f"Begin download sp3 files of {t.year()} {t.doy()}......")
-        gnss_files['sp3_early'].download()
+    
+    for sp3_ac in info['ac_list']:
+        logger.info(f"Begin download sp3 files of {t.year()} {t.doy()} from {sp3_ac}......")
+        gnss_files['sp3']=sp3_file(t,config,sp3_ac,1)
+        gnss_files['sp3_pre']=sp3_file(t_pre,config,sp3_ac,1)
+        gnss_files['sp3_post']=sp3_file(t_post,config,sp3_ac,1)
+        gnss_files['sp3_early']=sp3_file(t_preweek,config,sp3_ac,3)
+        if pod_type == 'tool':
+            gnss_files['sp3'].download()
+            gnss_files['sp3_pre'].download()
+            gnss_files['sp3_post'].download()
+        if pod_type == 'scheduler':
+            gnss_files['sp3_early'].download()
 
     trimcor_obs(t.year(),t.doy(),1)
     run_check(t,1)

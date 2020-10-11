@@ -4,17 +4,27 @@ import os
 import logging
 import configparser #读取ini配置文件
 
-logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("main.pod_process")
 
 sys_path='/home/iGMAS/pod_sysdata'
 
+def get_ac(ac):
+    aclist = []
+    if 'wum' or 'wuh' in ac:
+        aclist.append('wum')
+    if 'gbm' or 'gfz' in ac:
+        aclist.append('gbm')
+    if 'cod' in ac:
+        aclist.append('cod')
+    return aclist
+
 def read_config(config_file=f'{sys_path}/pod_config_cs.ini'):
     if not os.path.exists(config_file):
-        logging.error("Don't give " + config_file)
+        logger.error("Don't give " + config_file)
         exit(1)
     dir={'sys':'','bin_great':'','bin_pod':'','project':'','pdu':'',
          'nav':'','obs':'','log':'','journal':''}
-    info={'satsys':'','time_length':'','AC':'','amb':''}
+    info={'satsys':'','time_length':'','ac_list':'','amb':''}
 
     conf=configparser.ConfigParser()
     conf.read(config_file)
@@ -43,7 +53,7 @@ def read_config(config_file=f'{sys_path}/pod_config_cs.ini'):
     satsys=conf.get("start","satsys")
     info['satsys']=satsys
     AC=conf.get("start","AC")
-    info['AC']=AC
+    info['ac_list']=get_ac(AC)
     amb=conf.get("start","ambmode")
     info['amb']=amb
 

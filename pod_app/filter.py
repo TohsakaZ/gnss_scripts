@@ -33,20 +33,26 @@ class filter_pod():
         self.obs_dir=''
         self.syschar=''
         
-        if len(args) == 3:
+        if len(args) == 2:
             self.t=args[0]
-            self.work_dir=args[2]['project']
-            self.log_dir=f"{args[2]['log']}/{self.t.year():04}/{self.t.doy():03}"
-            self.obs_dir=f"{args[2]['obs']}/{self.t.year():04}/{self.t.doy():03}"
-            self.syschar=args[1]['satsys']   
+            self.work_dir=args[1]['project']
+            self.log_dir=f"{args[1]['log']}/{self.t.year():04}/{self.t.doy():03}"
+            self.obs_dir=f"{args[1]['obs']}/{self.t.year():04}/{self.t.doy():03}"  
+            self.hour=0
+        elif len(args) == 4:
+            self.t=args[0]
+            self.log_dir=args[1]
+            self.obs_dir=args[2]
+            self.work_dir=args[3]
+            self.hour=0
         elif len(args) == 5:
             self.t=args[0]
-            self.work_dir=args[4]
-            self.log_dir=args[2]
-            self.obs_dir=args[3]
-            self.syschar=args[1]
+            self.log_dir=args[1]
+            self.obs_dir=args[2]
+            self.work_dir=args[3]
+            self.hour=args[4]
         else:
-            raise ValueError("Wrong input number, input 3 or 5 arguments!")
+            raise ValueError("Wrong input number, input 2 or 4 arguments!")
     
     def filter_res(self,loop):
         resFile=f"{self.work_dir}/backup/recover_{loop}"
@@ -84,7 +90,11 @@ class filter_pod():
         set(epoch)
         COUNT=[]
         lei=[]
-        epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 00:00:00', f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 23:55:00', freq= '5min')
+        if self.hour == 0:
+            epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 00:00:00', f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 23:55:00', freq= '5min')
+        else:
+            gnss_t=self.t+1
+            epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} {self.hour:02}:00:00', f'{gnss_t.year():04}-{gnss_t.month():02}-{gnss_t.day():02} {(self.hour-1):02}:55:00', freq= '5min')
         for i in range(288):
             COUNT.append(epoch.count(str(epoch_list[i])))
             lei.append(one_epoch())
@@ -352,29 +362,59 @@ class filter_pod():
 
 def remove_sat(sat):
     if sat =='C12' or sat == 'C22':
-        os.system(f"sed -i 's\{sat} \   \g' pod_fix.xml")
-        os.system(f"sed -i 's\{sat} \   \g' ambfix.xml")
-        os.system(f"sed -i 's\{sat} \   \g' pod_1.xml")
-        os.system(f"sed -i 's\{sat} \   \g' oi.xml")
-        os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
+        if not os.path.exists('xml'):
+            os.system(f"sed -i 's\{sat} \   \g' pod_fix.xml")
+            os.system(f"sed -i 's\{sat} \   \g' ambfix.xml")
+            os.system(f"sed -i 's\{sat} \   \g' pod_1.xml")
+            os.system(f"sed -i 's\{sat} \   \g' oi.xml")
+            os.system(f"sed -i 's\{sat} \   \g' pod.xml")
+            os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
+        else:
+            os.system(f"sed -i 's\{sat} \   \g' xml/pod_fix.xml")
+            os.system(f"sed -i 's\{sat} \   \g' xml/ambfix.xml")
+            os.system(f"sed -i 's\{sat} \   \g' xml/pod_1.xml")
+            os.system(f"sed -i 's\{sat} \   \g' xml/oi.xml")
+            os.system(f"sed -i 's\{sat} \   \g' xml/pod.xml")
+            os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")            
     elif sat != 'G08':
-        os.system(f"sed -i 's\{sat}\   \g' pod_fix.xml")
-        os.system(f"sed -i 's\{sat}\   \g' ambfix.xml")
-        os.system(f"sed -i 's\{sat}\   \g' pod_1.xml")
-        os.system(f"sed -i 's\{sat}\   \g' oi.xml")
-        os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
+        if not os.path.exists('xml'):
+            os.system(f"sed -i 's\{sat}\   \g' pod_fix.xml")
+            os.system(f"sed -i 's\{sat}\   \g' ambfix.xml")
+            os.system(f"sed -i 's\{sat}\   \g' pod_1.xml")
+            os.system(f"sed -i 's\{sat}\   \g' pod.xml")
+            os.system(f"sed -i 's\{sat}\   \g' oi.xml")
+            os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
+        else:
+            os.system(f"sed -i 's\{sat}\   \g' xml/pod_fix.xml")
+            os.system(f"sed -i 's\{sat}\   \g' xml/ambfix.xml")
+            os.system(f"sed -i 's\{sat}\   \g' xml/pod_1.xml")
+            os.system(f"sed -i 's\{sat}\   \g' xml/pod.xml")
+            os.system(f"sed -i 's\{sat}\   \g' xml/oi.xml")
+            os.system(f"sed -i 's\{sat}\   \g' xml/orbdif.xml")            
 
 def remove_sta(sta):
-    os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
-    os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
-    os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
+    if not os.path.exists('xml'):
+        os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' pod.xml")
 
-    os.system(f"sed -i '/{sta.upper()}/d' pod_fix.xml")
-    os.system(f"sed -i '/{sta.upper()}/d' ambfix.xml")
-    os.system(f"sed -i '/{sta.upper()}/d' pod_1.xml")
-    os.system(f"sed -i '/{sta.lower()}/d' pod_fix.xml")
-    os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
-    os.system(f"sed -i '/{sta.lower()}/d' pod_1.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' pod_fix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' ambfix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' pod_1.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' pod.xml")
+    else:
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_fix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/ambfix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_1.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod.xml")
+
+        os.system(f"sed -i '/{sta.upper()}/d' xml/pod_fix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' xml/ambfix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' xml/pod_1.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' xml/ambfix.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' xml/pod.xml")        
 
 def find_max_res(epoch_res):
     max_lc=max(epoch_res.lc)
