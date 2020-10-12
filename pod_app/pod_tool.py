@@ -80,7 +80,6 @@ def pod_tool(year,doy_beg,count,pod_type):
         if pod.amb_mode=='0':
             pod.run_pod_float()
         else:
-            pass
             pod.run_pod_fix()
         copy_product(t.year(),t.doy(),pod_type)
     time_finish=time.time()
