@@ -45,7 +45,7 @@ def cp_unzip_nav(time,src,dst,dst_time=True):
     if not os.path.exists(dst_path):
         os.makedirs(dst_path)
 
-    navzip_list = [f for f in os.listdir(src_path) if os.path.isfile(src_path+f"/{f}")]
+    navzip_list = [f for f in os.listdir(src_path) if os.path.isfile(src_path+f"/{f}") and '01H_MN.rnx.gz' in f]
 
 
     with ThreadPoolExecutor(max_workers=50) as pools:

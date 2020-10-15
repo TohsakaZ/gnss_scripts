@@ -52,8 +52,8 @@ def igu_tool(utc,satsys):
     time_start=time.time()
     igu_cf=igu_config(utc)
     data,proj,config=igu_cf.read_config()
-
     set_pod_log(utc,proj['jour_dir'],satsys)
+    
     logger.info(f"Process ultra pod of {satsys} for {utc.t.year():04} {utc.t.doy():03} {utc.hour}h......")
     igu=gnss_igu(utc,satsys)
     clear_data(igu.work_dir)
@@ -61,20 +61,21 @@ def igu_tool(utc,satsys):
     igu.copy_file()
     igu.edit_all()
     igu.run_igu()
+    
     time_end=time.time()
     dur=time_end-time_start
-    logger.info(f"Ultra pod of {satsys} finished, processing during {dur}s!")
+    logger.info(f"Ultra pod finished, processing during {dur}s!")
 
 def igu_main():
-    t=gnss_time(2020,283)
-    hour=6
-    utc=utc_time(t,hour)
+    #t=gnss_time(2020,286)
+    #hour=12
+    #utc=utc_time(t,hour)
+    utc=utc_time()
     prepare_navobs(utc)
 
-    cmdd=[]
     sat_list=['GC','GE','GR']
     max_thread=len(sat_list)
-    #igu_tool(sat_list[0])
+    #igu_tool(utc,sat_list[0])
     
     with ProcessPoolExecutor(max_workers=3) as pool:    
         all_works=[pool.submit(igu_tool,utc,sat_list[i]) for i in range(max_thread)]

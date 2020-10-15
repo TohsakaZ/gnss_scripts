@@ -50,7 +50,7 @@ class igu_config():
 
         data={'nav_dir':'','obs_dir':'','dcb_dir':'','snx_dir':'','slr_dir':'','sp3_dir':'','log_dir':'',
         'mixnav':'','mixobs':'','zipnav':'','zipobs':''}
-        proj={'sys_dir':'','bin_great':'','bin_pod':'','pro_dir':'','pdu_dir':'','jour_dir':'','satsys':'','AC':''}
+        proj={'sys_dir':'','bin_great':'','bin_pod':'','pro_dir':'','pdu_dir':'','jour_dir':'','AC':''}
 
         config=data_config(self.config_file)
 
@@ -59,8 +59,8 @@ class igu_config():
 
         data['mixnav'] = conf.get('data','mix_nav_dir')
         data['mixobs'] = conf.get('data','mix_obs_dir')
-        data['zipnav'] = conf.get('data','zip_nav_dir')}
-        data['zipobs'] = conf.get('data','zip_obs_dir')}
+        data['zipnav'] = conf.get('data','zip_nav_dir')
+        data['zipobs'] = conf.get('data','zip_obs_dir')
         data['dcb_dir'] = config.dcb_dir(self.t-31)
         data['snx_dir'] = config.snx_dir(self.t-31)
         data['sp3_dir'] = config.sp3_dir(self.t)
