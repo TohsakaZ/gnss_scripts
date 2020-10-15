@@ -34,7 +34,7 @@ class great_tb():
 
         data,proj,config=self.config.read_config()
 
-        self.max_thread=4
+        self.max_thread=3
         self.config_file=f"{proj['sys_dir']}/igu_config_cs.ini"
         self.tb_file=f"{proj['sys_dir']}/xml/turboedit12.xml"
         self.log_dir=data['log_dir']
@@ -128,24 +128,24 @@ class great_tb():
         rec.text='\n'
         rno.text='\n'
         log.text='\n'
-        for i in range(60,90):
+        for i in range(60,len(obsFiles)):
             if i%15==0:
                 rec.text+='\n'
             rec.text+=sites[i]+' '
             rno.text+='		'+self.obs_dir+'/'+obsFiles[i]+'\n'
         log.text=f"great_turboedit.app.log_{2}"
         tree.write(temp[2])
-        rec.text='\n'
-        rno.text='\n'
-        log.text='\n'
-        if len(obsFiles) >= 90:
-            for i in range(90,len(obsFiles)):
-                if i%15==0:
-                    rec.text+='\n'
-                rec.text+=sites[i]+' '
-                rno.text+='		'+self.obs_dir+'/'+obsFiles[i]+'\n'
-        log.text=f"great_turboedit.app.log_{3}"
-        tree.write(temp[3]) 
+        #rec.text='\n'
+        #rno.text='\n'
+        #log.text='\n'
+        #if len(obsFiles) >= 90:
+        #    for i in range(90,len(obsFiles)):
+        #        if i%15==0:
+        #            rec.text+='\n'
+        #        rec.text+=sites[i]+' '
+        #        rno.text+='		'+self.obs_dir+'/'+obsFiles[i]+'\n'
+        #log.text=f"great_turboedit.app.log_{3}"
+        #tree.write(temp[3]) 
 
     def run_tb(self):
         self.edit_turboedit(self.tb_file)
@@ -194,7 +194,7 @@ def tb_main(utc):
         logger.info(f"No log files, turboedit by great!")
         TB.run_tb()
     
-    FP.filter_log(pod_pro='great',max_thread=4)
+    FP.filter_log(pod_pro='great',max_thread=3)
     FP.filter_obs()
 
 if __name__ == "__main__":

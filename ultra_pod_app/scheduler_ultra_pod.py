@@ -30,23 +30,19 @@ def copy_overlap(control=16):
     temp=gnss_time(gmt.tm_year,gmt.tm_yday)   
     hour=int(gmt.tm_hour/2)*2
     t=temp-control+1
-
-    igu=gnss_igu(t.year(),t.doy(),hour)
-
-    if os.path.exists(igu.work_dir):
-        logger.info(f"Run scheduler: orbdif of {t.year()} {t.doy()} {hour}......")
-        igu.overlap(4)
-        #logger.info(f"Run scheduler: copy overlap file of {t.year()} {t.doy()} {hour}......")
-        #copyfile(f"{igu.work_dir}/backup/orbdif_fix",f"{igu.pdu_dir}/orbdif_fix")
-        #copyfile(f"{igu.work_dir}/backup/orbdif_gbm",f"{igu.pdu_dir}/orbdif_gbm")
-        #copyfile(f"{igu.work_dir}/backup/orbdif_cod",f"{igu.pdu_dir}/orbdif_cod")
-    else:
-        logger.info(f"Run scheduler: no overlap file of {t.year()} {t.doy()} {hour}!")
+    sat_list=['GC','GE','GR']
+    for satsys in sat_list:
+        igu=gnss_igu(utc,satsys)
+        if os.path.exists(igu.work_dir):
+            logger.info(f"Run scheduler: orbdif of {t.year()} {t.doy()} {hour}......")
+            igu.overlap(4)
+        else:
+            logger.info(f"Run scheduler: no overlap file of {t.year()} {t.doy()} {hour}!")
 
 def ultra_pod_scheduler():
     igu_main()
-    #copy_overlap()
-    #clear_cache()
+    copy_overlap()
+    clear_cache()
 
 def error_listener(event):
     if (event.exception):
@@ -64,7 +60,7 @@ excutors = {
 
 def scheduler_main():
     scheduler = BlockingScheduler(jobstores=jobstores,excutors=excutors)
-    scheduler.add_job(ultra_pod_scheduler,'interval', id='ultra_pod_scheduler',start_date='2020-10-10 00:30:00',hours=2)
+    scheduler.add_job(ultra_pod_scheduler,'interval', id='ultra_pod_scheduler',start_date='2020-10-15 08:40:00',hours=2,max_instances=3)
     #scheduler.add_job(ultra_pod_scheduler,'interval', id='ultra_pod_scheduler',hours=2)
     try:
         scheduler.add_listener(error_listener,EVENT_JOB_ERROR)

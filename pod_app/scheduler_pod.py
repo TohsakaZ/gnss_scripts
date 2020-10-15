@@ -43,7 +43,7 @@ def run_compare(control=16):
     temp=gnss_time(gmt.tm_year,gmt.tm_yday)
     t=temp-control+1
 
-    logger.info(f"Begin orbdif of {(t+1).year()} {(t+1).doy()}......")
+    logger.info(f"Begin orbdif of {t.year()} {t.doy()}......")
     config_file=f"{dir['sys']}/pod_config_cs.ini"
     cf=data_config(config_file)
     command=cmd(config_file)

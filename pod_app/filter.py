@@ -222,25 +222,22 @@ class filter_pod():
                 for i in range(max_thread):
                     log_Files.append(f"great_turboedit.app.log_{i}") 
 
-                if os.path.exists(f"great_turboedit.app.log_{0}") and os.path.exists(f"great_turboedit.app.log_{1}") and os.path.exists(f"great_turboedit.app.log_{2}") and os.path.exists(f"great_turboedit.app.log_{3}") :
-                    for i in range(max_thread):
-                        os.system(f"grep '{target_str}' {self.log_dir}/{log_Files[i]} >> {self.log_dir}/tmp")
-                    with open(f'{self.log_dir}/tmp','r') as foo:
-                        for line in foo.readlines():
-                            if target_str in line:
-                                good_sta.append(line[58:62].lower())
-                                count = count+1
-
-                    for sta in all_sta:
-                        if not sta in good_sta:
-                            count=count-1
-                            removefile(f"{self.log_dir}/{sta}{self.t.doy():03}0.{self.t.str_yr()}o.log")
-                            logger.info (f"Filter_log: Remove bad log file {sta}{self.t.doy():03}0.{self.t.str_yr()}o.log!")
-                    logger.info(f"Filter_log: {count} valid obs and log files!")
-                    logger.info(f"Filter_log: {len(logFiles)-count} sites are delete!")
-                    removefile(f"{self.log_dir}/tmp")
-                else:
-                    pass
+                for i in range(max_thread):
+                    os.system(f"grep '{target_str}' {self.log_dir}/{log_Files[i]} >> {self.log_dir}/tmp")
+                with open(f'{self.log_dir}/tmp','r') as foo:
+                    for line in foo.readlines():
+                        if target_str in line:
+                            good_sta.append(line[58:62].lower())
+                            count = count+1
+            
+                for sta in all_sta:
+                    if not sta in good_sta:
+                        count=count-1
+                        removefile(f"{self.log_dir}/{sta}{self.t.doy():03}0.{self.t.str_yr()}o.log")
+                        logger.info (f"Filter_log: Remove bad log file {sta}{self.t.doy():03}0.{self.t.str_yr()}o.log!")
+                logger.info(f"Filter_log: {count} valid obs and log files!")
+                logger.info(f"Filter_log: {len(logFiles)-count} sites are delete!")
+                removefile(f"{self.log_dir}/tmp")
         else:
             logger.error(f"No log files for {self.t.year():04} {self.t.doy():03}!")
 

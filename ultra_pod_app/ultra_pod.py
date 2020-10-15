@@ -58,13 +58,13 @@ class gnss_igu():
 
         data,proj,config=self.config.read_config()
         #data
-        self.obs_dir=data['obs_dir']
-        self.nav_dir=data['nav_dir']
+        self.nav_dir=proj['pro_dir']
+        self.obs_dir=f"{proj['pro_dir']}/obs"
+        self.log_dir=f"{proj['pro_dir']}/log"
         self.sp3_dir=data['sp3_dir']
         self.snx_dir=data['snx_dir']
         self.slr_dir=data['slr_dir']
         self.dcb_dir=data['dcb_dir']
-        self.log_dir=data['log_dir']
         #project
         self.bin_pod=proj['bin_pod']
         self.sys_dir=proj['sys_dir']
@@ -75,6 +75,7 @@ class gnss_igu():
 
         self.work_dir=f"{proj['pro_dir']}/{self.satsys}"
         self.pdu_dir=f"{proj['pdu_dir']}/{self.satsys}"
+
         if not os.path.exists(self.work_dir):
             os.makedirs(self.work_dir)
 
