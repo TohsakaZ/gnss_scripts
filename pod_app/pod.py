@@ -782,10 +782,10 @@ class gnss_pod():
                 outputs = root.find('outputs')
                 outputs.text = f"orbdif_{sp3_ac}"
                 tree.write(f)
-                self.run_great(self.cmd.cmd_orbdif(),f"orbdif of {sp3_ac}"
+                self.run_great(self.cmd.cmd_orbdif(),f"orbdif of {sp3_ac}")
                 copyfile(f'orbdif_{sp3_ac}',f'{backup_dir}/orbdif_{sp3_ac}')
         else:
-            self.run_great(self.cmd.cmd_orbdif(),f"orbdif"
+            self.run_great(self.cmd.cmd_orbdif(),f"orbdif")
             if loop != 3:
                 copyfile(f'orbdif_{loop}',f'{backup_dir}/orbdif_{loop}')
             else:
