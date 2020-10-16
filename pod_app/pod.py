@@ -681,24 +681,24 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_editres_1(),"editres (the first loop)")
         self.run_great(self.cmd.cmd_oi(),"oi (the first loop)")
         self.dif_orb(1)
+        self.backup_applog(1)
         FP.delete_bad_sat(1)
         FP.filter_res(1)
-        self.backup_applog(1)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the second loop)")
         self.run_great(self.cmd.cmd_editres_2(),"editres (the second loop)")
         self.run_great(self.cmd.cmd_oi(),"oi(the second loop)")
         self.dif_orb(2)
+        self.backup_applog(2)
         FP.delete_bad_sat(2)
         FP.filter_res(2)
-        self.backup_applog(2)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the third loop)")
         self.run_great(self.cmd.cmd_oi(),"oi (the third loop)")
         self.dif_orb(3)
+        self.backup_applog(3)
         FP.filter_res(3)
         FP.delete_bad_sat(3)
-        self.backup_applog(3)
         
     def run_pod_fix(self):
         self.run_pod_float()
