@@ -34,14 +34,12 @@ def run_pod_scheduler():
     t=temp-control
 
     pod_tool(t.year(),t.doy(),1,'scheduler')
-    run_compare()
+    run_compare(t)
     
     clear_cache()
 
-def run_compare(control=16):
-    gmt = time.gmtime()
-    temp=gnss_time(gmt.tm_year,gmt.tm_yday)
-    t=temp-control+1
+def run_compare(t,control=16):
+    t=t-control+1
 
     logger.info(f"Begin orbdif of {t.year()} {t.doy()}......")
     config_file=f"{dir['sys']}/pod_config_cs.ini"

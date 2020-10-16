@@ -67,15 +67,11 @@ def igu_tool(utc,satsys):
     logger.info(f"Ultra pod finished, processing during {dur}s!")
 
 def igu_main():
-    #t=gnss_time(2020,286)
-    #hour=12
-    #utc=utc_time(t,hour)
     utc=utc_time()
     prepare_navobs(utc)
 
     sat_list=['GC','GE','GR']
     max_thread=len(sat_list)
-    #igu_tool(utc,sat_list[0])
     
     with ProcessPoolExecutor(max_workers=3) as pool:    
         all_works=[pool.submit(igu_tool,utc,sat_list[i]) for i in range(max_thread)]
