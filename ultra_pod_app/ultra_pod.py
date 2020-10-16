@@ -686,13 +686,13 @@ class gnss_igu():
             os.system(f"mv {self.work_dir}/{applogFiles[2]} {logfile_dir}")
         else:
             os.system(f"mv {self.work_dir}/{applogFiles[1]} {logfile_dir}/{applogFiles[1]}{loop}")
-            #os.system(f"mv {self.work_dir}/{applogFiles[3]} {logfile_dir}/{applogFiles[3]}{loop}")
             os.system(f"mv {self.work_dir}/{applogFiles[4]} {logfile_dir}/{applogFiles[4]}{loop}")
             os.system(f"mv {self.work_dir}/{applogFiles[5]} {logfile_dir}/{applogFiles[5]}{loop}")
             if loop == 4:
                 os.system(f"mv {self.work_dir}/{applogFiles[6]} {logfile_dir}")
                 os.system(f"mv {self.work_dir}/{applogFiles[7]} {logfile_dir}")
                 os.system(f"mv {self.work_dir}/{applogFiles[8]} {logfile_dir}")
+                os.system(f"mv {self.work_dir}/{applogFiles[3]} {logfile_dir}")
         gnss_t=self.t-1
         if loop != 0:
             copyfile(f'{self.work_dir}/ics_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/ics_{loop}')

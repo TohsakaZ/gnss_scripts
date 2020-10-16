@@ -87,6 +87,7 @@ def pod_tool(year,doy_beg,count,pod_type):
     logger.info(f"Pod scheduler finished, processing uesd {time_process}s.")
 
 def copy_product(year,doy,pod_type,control=16):   
+    ''''copy orb product''''
     t=gnss_time(year,doy)
     t_pre=t-control
 
@@ -99,23 +100,18 @@ def copy_product(year,doy,pod_type,control=16):
         os.makedirs(pdu_dir)
     if not os.path.exists(pdu_dir2):
         os.makedirs(pdu_dir2)
-    #copy orb product 
+    
     if os.path.exists(src_dir):
         copyfile(f"{src_dir[:-7]}/slr_{t.year():04}{t.doy():03}",f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
         copyfile(f"{src_dir[:-7]}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3",f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
-        copyfile(f"{src_dir}/orbdif_fix",f"{pdu_dir}/orbdif_fix")
-        copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
-        copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod")
-
-    #for sat in info['satsys']:
-    #    copyfile(f"{src_dir}/orbdif_{sat}",f"{pdu_dir}/orbdif_{sat}")
-        
-    if pod_type == 'scheduler':
-        copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_fix")   
-        copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
-        copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod") 
-        #for sat in info['satsys']:
-        #    copyfile(f"{src_dir2}/orbdif_{sat}",f"{pdu_dir2}/orbdif_{sat}")
+        if pod_type == 'tool':
+            copyfile(f"{src_dir}/orbdif_wum",f"{pdu_dir}/orbdif_wum")
+            copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
+            copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod")
+        else:
+            copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_wum")   
+            copyfile(f"{src_dir2}/orbdif_gbm",f"{pdu_dir2}/orbdif_gbm")
+            copyfile(f"{src_dir2}/orbdif_cod",f"{pdu_dir2}/orbdif_cod") 
 
 def upload_test(year,doy):
     t=gnss_time(year,doy)

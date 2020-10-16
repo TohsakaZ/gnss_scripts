@@ -53,12 +53,10 @@ class cmd():
 
     def cmd_orbdif(self):
         cmd_orbdif=f"{self.bin_dir}/great_orbdif -x orbdif.xml 2>&1"
-        #cmd_orbdif="/home/zhenghongjie/iGMAS/software/merge_pod_all/build/Bin/great_orbdif -x orbdif.xml 2>&1"
         return cmd_orbdif
 
     def cmd_ambfix(self):
         cmd_ambfix=f"{self.bin_dir}/great_ambfixDd  -x ambfix.xml"
-        #cmd_ambfix="/home/zhenghongjie/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_ambfixDd  -x ambfix.xml"
         return cmd_ambfix
 
     def cmd_crx2rnx(self,crxfile_path):
@@ -73,16 +71,11 @@ class cmd():
     def cmd_turboedit(self,tb_file,max_thread=-1):
         if max_thread == -1:
             cmd_turboedit=f"{self.bin_dir}/great_turboedit -x turboedit12.xml"
-            #cmd_turboedit="/home/zhenghongjie/iGMAS/software/great_pod/build/Bin/great_turboedit -x turboedit12.xml > info"
-            #cmd_turboedit="/home/zhenghongjie/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_turboedit -x turboedit12.xml"
         else:
             cmd_turboedit=f"{self.bin_dir}/great_turboedit -x {tb_file}_{max_thread}.xml"
-            #cmd_turboedit=f"/home/zhenghongjie/iGMAS/software/great_pod/build/Bin/great_turboedit -x {tb_file}_{max_thread}.xml > info"
-            #cmd_turboedit=f"/home/zhenghongjie/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_turboedit -x {tb_file}_{max_thread}.xml "
         return cmd_turboedit
 
     def cmd_orbsp3(self):
         cmd_orbsp3=f"{self.bin_dir}/great_orbsp3 -x orbsp3.xml"
-        #cmd_orbsp3="/home/zhenghongjie/iGMAS/software/great_pod/build/Bin/great_orbsp3 -x orbsp3.xml"
         return cmd_orbsp3
 

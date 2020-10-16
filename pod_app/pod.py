@@ -726,9 +726,14 @@ class gnss_pod():
             return
 
     def backup_applog(self,loop=0):
+        backup_dir=self.work_dir+'/backup'       
+        if not os.path.exists(backup_dir):
+            os.makedirs(backup_dir)
+
         logfile_dir=self.work_dir+'/INFO'
         if not os.path.exists(logfile_dir):
             os.makedirs(logfile_dir)
+
         applogFiles=['great_preedit.app_log','great_oi.app_log','great_orbfit.app_log','great_orbdif.app_log',
         'great_podlsq.app_log','great_editres.app_log','great_ambfixDd.app_log','great_orbsp3.app_log','slr.log']
         if loop==0:
@@ -744,51 +749,47 @@ class gnss_pod():
                 os.system(f"mv {applogFiles[6]} {logfile_dir}")
                 os.system(f"mv {applogFiles[7]} {logfile_dir}")
                 os.system(f"mv {applogFiles[8]} {logfile_dir}")
+        '''copy processing files'''
+        if loop != 0:
+            copyfile(f'ics_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/ics_{loop}')
+            copyfile(f'clk_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/clk_{loop}')
+            copyfile(f'rec_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/rec_{loop}')
+            copyfile(f'recover',f'{backup_dir}/recover_{loop}')
+        if loop == 3:
+            copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_float')
+        elif loop == 4:
+            copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_fix')
+            copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
 
     def dif_orb(self,loop):
         backup_dir=self.work_dir+'/backup'       
         if not os.path.exists(backup_dir):
             os.makedirs(backup_dir)
 
-        if self.time_length==1:
-            self.run_great(self.cmd.cmd_orbdif(),"orbdif")
-            
-            copyfile(f'ics_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/ics_{loop}')
-            copyfile(f'clk_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/clk_{loop}')
-            copyfile(f'rec_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/rec_{loop}')
-            copyfile('recover',f'{backup_dir}/recover_{loop}')
-            if loop == 3:
-                copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_float')
-                copyfile('orbdif',f'{backup_dir}/orbdif_float')
-            elif loop == 4:
-                copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_fix')
-                copyfile('orbdif',f'{backup_dir}/orbdif_fix')
-                copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
-
-                for i in range(1,len(self.ac)):
-                    os.system(f"sed -i 's#{self.ac[i-1]}#{self.ac[i]}#g' orbdif.xml")
-                    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_{self.ac[i]} </orbdif>#' orbdif.xml")
-                    self.run_great(self.cmd.cmd_orbdif(),"orbdif of {self.ac[i]}")
-                    copyfile(f'orbdif_{self.ac[i]}',f"{backup_dir}/orbdif_{self.ac[i]}")
-                #if 'C' in self.satsys:
-                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> BDS </sys>#' orbdif.xml")
-                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_C </orbdif>#' orbdif.xml")
-                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of BDS")
-                #    copyfile('orbdif_C',f"{backup_dir}/orbdif_C")
-                #if 'E' in self.satsys:
-                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GAL </sys>#' orbdif.xml")
-                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_E </orbdif>#' orbdif.xml")
-                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GAL")
-                #    copyfile('orbdif_E',f"{backup_dir}/orbdif_E")
-                #if 'R' in self.satsys:
-                #    os.system(f"sed -i 's#<sys>.*</sys>#<sys> GLO </sys>#' orbdif.xml")
-                #    os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_R </orbdif>#' orbdif.xml")
-                #    self.run_great(self.cmd.cmd_orbdif(),"orbdif of GLO")
-                #    copyfile('orbdif_R',f"{backup_dir}/orbdif_R")
-                #    #copyfile(f'GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3',f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
+        '''edit orbdif.xml'''
+        if loop == 4:
+            for sp3_ac in self.ac:
+                t_pre=self.t-1
+                t_post=self.t+1
+                tree = et.parse('orbdif.xml')
+                root = tree.getroot()
+                inputs = root.find('inputs')
+                sp3 = inputs.find('sp3')
+                sp3.text = '\n'
+                sp3.text+= f"{self.gnss_files['sp3_pre'].save_dir[0]}/{sp3_ac}{t_pre.gwk()}{self.t.gwkd()}.sp3\n"
+                sp3.text+= f"{self.gnss_files['sp3'].save_dir[0]}/{sp3_ac}{self.t.gwk()}{self.t.gwkd()}.sp3\n"
+                sp3.text+= f"{self.gnss_files['sp3_post1'].save_dir[0]}/{sp3_ac}{t_post.gwk()}{t_post.gwkd()}.sp3"
+                outputs = root.find('outputs')
+                outputs.text = f"orbdif_{sp3_ac}"
+                tree.write(f)
+                self.run_great(self.cmd.cmd_orbdif(),f"orbdif of {sp3_ac}"
+                copyfile(f'orbdif_{sp3_ac}',f'{backup_dir}/orbdif_{sp3_ac}')
+        else:
+            self.run_great(self.cmd.cmd_orbdif(),f"orbdif"
+            if loop != 3:
+                copyfile(f'orbdif_{loop}',f'{backup_dir}/orbdif_{loop}')
             else:
-                copyfile('orbdif',f'{backup_dir}/orbdif_{loop}')  
-                copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_{loop}')           
+                copyfile(f'orbdif_{loop}',f'{backup_dir}/orbdif_float')
 
     def edit_pod(self):
         strr=''

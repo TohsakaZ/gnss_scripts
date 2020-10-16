@@ -353,4 +353,4 @@ def prepare_navobs(utc):
     prep.merge_nav()
     prep.merge_obs_multi()
     prep.trimcor_multi()
-    #tb_main(utc)
+    tb_main(utc)
