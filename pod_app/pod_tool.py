@@ -87,7 +87,7 @@ def pod_tool(year,doy_beg,count,pod_type):
     logger.info(f"Pod scheduler finished, processing uesd {time_process}s.")
 
 def copy_product(year,doy,pod_type,control=16):   
-    ''''copy orb product''''
+    '''copy orb product'''
     t=gnss_time(year,doy)
     t_pre=t-control
 
