@@ -306,20 +306,24 @@ def download_main(year,doy,pod_type):
             if not crx[0:4].lower() in site_list:
                 os.remove(obs_dir+'/'+crx)
         os.chdir(obs_dir)
+
+        zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
+
         new_list=list_of_groups(zipFiles,2)
         thread=len(new_list)
-        with ThreadPoolExecutor(max_workers=thread) as pool:    
-            all_works=[pool.submit(crx2rnx,obs_dir,new_list[i]) for i in range(thread)]
-            normal_end = True
-            for future in concurrent.futures.as_completed(all_works):
-                try:
-                    res = future.result()
-                except Exception as e:
-                    normal_end = False
-                    logger.exception("Crx2rnx obs Thread Process fail! ")
-
-        if  normal_end==False:
-            raise RuntimeError("Some crx2rnx obs Thread Fail! Checkt the Log File!")
+        if not thread == 0:
+            with ThreadPoolExecutor(max_workers=thread) as pool:    
+                all_works=[pool.submit(crx2rnx,obs_dir,new_list[i]) for i in range(thread)]
+                normal_end = True
+                for future in concurrent.futures.as_completed(all_works):
+                    try:
+                        res = future.result()
+                    except Exception as e:
+                        normal_end = False
+                        logger.exception("Crx2rnx obs Thread Process fail! ")
+    
+            if  normal_end==False:
+                raise RuntimeError("Some crx2rnx obs Thread Fail! Checkt the Log File!")
 
         orgFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}d']
         for org in orgFiles:
