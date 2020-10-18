@@ -762,6 +762,7 @@ class gnss_pod():
             copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
 
     def dif_orb(self,loop):
+        self.get_all_file()
         backup_dir=self.work_dir+'/backup'       
         if not os.path.exists(backup_dir):
             os.makedirs(backup_dir)
@@ -781,7 +782,7 @@ class gnss_pod():
                 sp3.text+= f"{self.gnss_files['sp3_post1'].save_dir[0]}/{sp3_ac}{t_post.gwk()}{t_post.gwkd()}.sp3"
                 outputs = root.find('outputs')
                 outputs.text = f"orbdif_{sp3_ac}"
-                tree.write(f)
+                tree.write('orbdif.xml')
                 self.run_great(self.cmd.cmd_orbdif(),f"orbdif of {sp3_ac}")
                 copyfile(f'orbdif_{sp3_ac}',f'{backup_dir}/orbdif_{sp3_ac}')
         else:
