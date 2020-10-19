@@ -35,7 +35,7 @@ class upd_ctl_pool:
                 self.all_works.append(gnss_upd(t, upd_cfg, sys, upd_cfg.ac(), "site_list_" + sys, upd_cfg.parallel_num()))
                 if "R" not in sys or sys=="R_TRIMBLE":
                     self.merge_works[-1].append(self.all_works[-1])
-                
+      
         for task in self.all_works:
             # format logging module
             set_upd_log_config(task,upd_cfg.log_dir(task.t))
@@ -49,7 +49,7 @@ class upd_ctl_pool:
                 continue
             self.finish.setdefault(task.t.mjd,[]).append(task)
             self.logger.info(task_info+"Success!")
-   
+
     def upload_pdu():
         pass
 

@@ -731,8 +731,9 @@ class gnss_upd():
                 self.run_tb(tb_type="12")
             self.run_tb(tb_type="13")
 
-            self.write_ifcb_xmlfile()
-            self.run_ifcb()
+            if self.satsys=="G":
+                self.write_ifcb_xmlfile()
+                self.run_ifcb()
 
             self.write_ewlxmlfile()
             self.run_ewl()
