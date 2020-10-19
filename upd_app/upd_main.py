@@ -703,8 +703,6 @@ class gnss_upd():
         os.system(f"{self.bin_dir}/great_updlsq -x {self.nl_xmlfile} > upd_nl_stdout.log 2>&1")
 
 
-
-
     @process_logger_decorator(logger,"UPD Main Process")
     @upd_error_decorator
     def main_process(self):
