@@ -53,8 +53,8 @@ def igu_tool(utc,satsys):
     igu_cf=igu_config(utc)
     data,proj,config=igu_cf.read_config()
     set_pod_log(utc,proj['jour_dir'],satsys)
-    
     logger.info(f"Process ultra pod of {satsys} for {utc.t.year():04} {utc.t.doy():03} {utc.hour}h......")
+
     igu=gnss_igu(utc,satsys)
     clear_data(igu.work_dir)
     os.chdir(igu.work_dir)
@@ -62,11 +62,40 @@ def igu_tool(utc,satsys):
     igu.edit_all()
     igu.run_igu()
     
+    copy_overlap(utc)
+    clear_cache(utc)
+    
     time_end=time.time()
     dur=time_end-time_start
     logger.info(f"Ultra pod finished, processing during {dur}s!")
 
+def clear_cache(utc,control=25):
+    '''delete project of 25 days earlier'''
+    igu_cf=igu_config(utc)
+    data,proj,config=igu_cf.read_config()
+    project=proj['pro_dir']
+    strr=' -exec rm -rf {} \;'
+    os.system(f"find {project} -maxdepth 1 -type d -mtime +{control}  -name '*'  {strr}")
+
+def copy_overlap(utc,control=16):
+    t=utc.t-control+1
+    utc_pre=utc_time(t,utc.hour)
+    sat_list=['GC','GE','GR']
+    for satsys in sat_list:
+        igu=gnss_igu(utc_pre,satsys)
+        if os.path.exists(igu.work_dir) and os.path.exists(igu.work_dir+'/xml/orbdif.xml'):
+            logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}......")
+            os.chdir(igu.work_dir)
+            igu.overlap(4)
+        else:
+            logger.info(f"Run scheduler: no overlap file of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}!")
+
 def igu_main():
+    #t=gnss_time(2020,293)
+    #hour=10
+    #utc=utc_time(t,hour)
+    #igu_tool(utc,'GC')
+
     utc=utc_time()
     prepare_navobs(utc)
 
@@ -81,10 +110,10 @@ def igu_main():
                 res = future.result()
             except Exception as e:
                 normal_end = False
-                logger.exception("Great log Thread Process fail! ")
+                logger.exception("Great ultra-pod Thread Process fail! ")
     
     if  normal_end==False:
-        raise RuntimeError("Some tb Thread Fail! Checkt the Log File!")
+        raise RuntimeError("Some ultra-pod Thread Fail! Checkt the Log File!")
 
 if __name__ == "__main__":
     pass

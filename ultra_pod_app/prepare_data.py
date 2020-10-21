@@ -130,8 +130,8 @@ class Prepare_data():
             gnss_files['slr'].download(overwrite=True)
 
         for sp3_ac in self.ac_list:
-            logger.info(f"Begin download sp3 files of {self.t.year()}-{self.t.month():02}-{self.t.day():02} from {sp3_ac}......")
-            gnss_files['sp3']=sp3_file(self.t-16,self.config,sp3_ac,3)
+            logger.info(f"Begin download sp3 files of {(self.t-15).year()}-{(self.t-15).month():02}-{(self.t-15).day():02} from {sp3_ac}......")
+            gnss_files['sp3']=sp3_file(self.t-15,self.config,sp3_ac,3)
             if self.hour == 0:
                 gnss_files['sp3'].download()
 
@@ -189,7 +189,11 @@ class Prepare_data():
         if not os.path.exists(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p"):
             logger.info("No nav file, begin merge nav......")
             cmd_merge_nav=f"{self.bin_pod}/check_rnxnav -listfile {self.nav_dir}/navlist -time {self.t.year()} {self.t.doy()} {self.hour} {time_length} -ver 3.03 -out {self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p > {self.nav_dir}/check_rnxnav.log"
-            os.system(cmd_merge_nav)
+            res=os.system(cmd_merge_nav)
+            if res != 0:
+                logger.error("Merge brdm failed!")
+                get_all(self.mixnav,f'{self.nav_dir}/navlist')
+                os.system(cmd_merge_nav)
         else:
             logger.info(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p already exists, skip merge!")
 
@@ -271,37 +275,6 @@ def get_all(path,outfile):
     with open(outfile, 'w') as f:
         for obs in path_list:
             f.write(f'{obs}\n')
-    
-def get_all_navzip(path,outfile):
-    path_list = []
-    paths = os.listdir(path) 
-    for i in paths:
-        com_path = os.path.join(path,i)
-        if os.path.isdir(com_path):
-            get_all(com_path) 
-        elif os.path.isfile(com_path) and '01H_MN.rnx.gz' in str(com_path):
-            path_list.append(com_path)  
-
-    with open(outfile, 'w') as f:
-        for navzip in path_list:
-            f.write(f'{navzip}\n')
-
-def split_file(fname,number): 
-    if 'site' in fname and 'list' in fname:
-        site_list=read_sitelist(fname)
-    else:
-        site_list=[]
-        with open(fname,'r') as f:
-            site_list = f.readlines()         
-        for i in range(len(site_list)):
-            site_list[i]=site_list[i].strip()
-             
-    new_list=bisector_list(site_list,number)
-    for i in range(number):
-        outfile=f'{fname}_{i:02}'
-        with open(outfile, 'w') as f:
-            for navzip in new_list[i]:
-                f.write(f'{navzip}\n')
 
 def bisector_list(tabulation:list,num:int):
     new_list = []

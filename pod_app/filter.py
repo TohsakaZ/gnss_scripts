@@ -39,18 +39,28 @@ class filter_pod():
             self.log_dir=f"{args[1]['log']}/{self.t.year():04}/{self.t.doy():03}"
             self.obs_dir=f"{args[1]['obs']}/{self.t.year():04}/{self.t.doy():03}"  
             self.hour=0
+            self.end_hour=23
         elif len(args) == 4:
             self.t=args[0]
             self.log_dir=args[1]
             self.obs_dir=args[2]
             self.work_dir=args[3]
             self.hour=0
+            self.end_hour=23
         elif len(args) == 5:
             self.t=args[0]
             self.log_dir=args[1]
             self.obs_dir=args[2]
             self.work_dir=args[3]
             self.hour=args[4]
+            self.end_hour=self.hour-1
+        elif len(args) == 6:
+            self.t=args[0]
+            self.log_dir=args[1]
+            self.obs_dir=args[2]
+            self.work_dir=args[3]
+            self.hour=args[4]
+            self.end_hour=args[5]
         else:
             raise ValueError("Wrong input number, input 2 or 4 arguments!")
     
@@ -91,18 +101,18 @@ class filter_pod():
         COUNT=[]
         lei=[]
         if self.hour == 0:
-            epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 00:00:00', f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 23:55:00', freq= '5min')
+            epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} 00:00:00', f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} {self.end_hour:02}:55:00', freq= '5min')
         else:
             gnss_t=self.t+1
-            epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} {self.hour:02}:00:00', f'{gnss_t.year():04}-{gnss_t.month():02}-{gnss_t.day():02} {(self.hour-1):02}:55:00', freq= '5min')
-        for i in range(288):
+            epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} {self.hour:02}:00:00', f'{gnss_t.year():04}-{gnss_t.month():02}-{gnss_t.day():02} {self.end_hour:02}:55:00', freq= '5min')
+        for i in range(len(epoch_list)):
             COUNT.append(epoch.count(str(epoch_list[i])))
             lei.append(one_epoch())
             lei[i].epoch=str(epoch_list[i])
 
         count_index_start,count_index_end=sum_index(COUNT)
 
-        for i in range(288):
+        for i in range(len(epoch_list)):
             for j in range(count_index_start[i],count_index_end[i]):
                 lei[i].lc.append(lc_res[j])
                 lei[i].pc.append(pc_res[j])
@@ -113,7 +123,7 @@ class filter_pod():
         bad_sta_pc=[]
         bad_sat_lc=[]
         bad_sta_lc=[]
-        for i in range(288):
+        for i in range(len(epoch_list)):
             this_epoch,max_lc,max_pc,index_max_lc,index_max_pc=find_max_res(lei[i])
             bad_sat_pc.append(lei[i].sat[index_max_pc])
             bad_sta_pc.append(lei[i].sta[index_max_pc])
@@ -451,10 +461,10 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc):
 def sum_index(count):
     count_end=[]
     count_start=[]
-    for i in range(288):
+    for i in range(len(count)):
         count_end.append(0)
         count_start.append(0)
-    for i in range(288):
+    for i in range(len(count)):
         if i==0:
             count_end[0]=count[0]
             count_start[0]=0

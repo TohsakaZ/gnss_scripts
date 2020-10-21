@@ -185,7 +185,7 @@ def tb_main(utc):
         else:
             logFiles = [f for f in os.listdir(TB.log_dir) if os.path.splitext(f)[1]=='.log']
             if len(logFiles)<70:
-                logger.error(f"No enough log files, turboedit by great!")
+                logger.info(f"No enough log files, turboedit by great!")
                 os.system(f"rm -r {TB.log_dir}")
                 TB.run_tb()
             else:

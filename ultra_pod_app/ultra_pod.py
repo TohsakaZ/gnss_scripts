@@ -28,6 +28,57 @@ def get_satlist(sys):
         syslist.append('BDS')
     return syslist
 
+def get_time_nav(fname,satsys,hour):
+    if hour == 0:
+        hour = 24
+    bds=['C06','C07','C08']
+    gal=['E01','E02','E03']
+    glo=['R02','R03','R04']
+
+    sat_line1=[]
+    sat_line2=[]
+    sat_line3=[]
+
+    if 'C' in satsys:
+        tar_sys=bds
+    elif 'E' in satsys:
+        tar_sys=gal
+    elif 'R' in satsys:
+        tar_sys=glo
+
+    with open(fname,'r') as f:
+        for line in f.readlines():
+            if tar_sys[0] in line:
+                sat_line1.append(line.strip())
+            if tar_sys[1] in line:
+                sat_line2.append(line.strip())
+            if tar_sys[2] in line:
+                sat_line3.append(line.strip())
+    
+    if len(sat_line1) != 0:
+        real_hour1=int(sat_line1[len(sat_line1)-1][15:17])+int(sat_line1[len(sat_line1)-1][18:20])/60.0
+    else:
+        real_hour1=1000
+    if len(sat_line2) != 0:
+        real_hour2=int(sat_line2[len(sat_line2)-1][15:17])+int(sat_line2[len(sat_line2)-1][18:20])/60.0
+    else:
+        real_hour2=1000
+    if len(sat_line3) != 0:
+        real_hour3=int(sat_line3[len(sat_line3)-1][15:17])+int(sat_line3[len(sat_line3)-1][18:20])/60.0
+    else:
+        real_hour3=1000
+
+    real_hour=min([real_hour1,real_hour2,real_hour3])
+    if hour-real_hour < 2 and 'R' not in satsys:
+        real_hour=int(hour-1)
+    elif hour-real_hour <= 1:
+        real_hour=int(hour-1)
+    elif hour-real_hour == 24:
+        real_hour=int(hour-1)
+    else:
+        real_hour=int(real_hour)
+    return real_hour
+
 class utc_time():
     def __init__(self):
         gmt = time.gmtime()
@@ -57,7 +108,7 @@ class gnss_igu():
             raise ValueError("Wrong input number, input arguments should be 2 or 3!") 
 
         data,proj,config=self.config.read_config()
-        #data
+        '''data information'''
         self.nav_dir=proj['pro_dir']
         self.obs_dir=f"{proj['pro_dir']}/obs"
         self.log_dir=f"{proj['pro_dir']}/log"
@@ -65,17 +116,15 @@ class gnss_igu():
         self.snx_dir=data['snx_dir']
         self.slr_dir=data['slr_dir']
         self.dcb_dir=data['dcb_dir']
-        #project
+        '''project information'''
         self.bin_pod=proj['bin_pod']
         self.sys_dir=proj['sys_dir']
-        #self.satsys=proj['satsys']
         self.aclist=proj['AC']
         self.syslist=get_satlist(self.satsys)
         self.site_list=read_sitelist(f"{self.sys_dir}/site_list")
 
         self.work_dir=f"{proj['pro_dir']}/{self.satsys}"
         self.pdu_dir=f"{proj['pdu_dir']}/{self.satsys}"
-
         if not os.path.exists(self.work_dir):
             os.makedirs(self.work_dir)
 
@@ -91,11 +140,14 @@ class gnss_igu():
         for sp3_ac in self.aclist:
             self.gnss_files['sp3'].append(sp3_file(self.t,config,sp3_ac,1))
             self.gnss_files['sp3_pre'].append(sp3_file(self.t-1,config,sp3_ac,1))
+        
+        self.end_hour=get_time_nav(f"{self.nav_dir}/{self.gnss_files['nav_pre'].src_files[2]}",self.satsys,self.hour)
+        logger.info(f"Process length from {self.hour} to {self.end_hour}!")
 
     def copy_sys_file(self):
         if not os.path.exists(f"{self.work_dir}/xml"):
             os.makedirs(f"{self.work_dir}/xml")
-        #update poleut1 file
+        '''update poleut1 file'''
         #update_main(self.sys_dir,self.bin_pod,self.t.year,'daily')
         sysFiles = [f for f in os.listdir(self.sys_dir+'/xml') if os.path.splitext(self.sys_dir+'/xml/'+f)[1]=='.xml']
         for f in sysFiles:
@@ -251,9 +303,9 @@ class gnss_igu():
         beg.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} {self.hour:02}:00:00'
         end = gen.find('end')
         if self.hour == 0:
-            end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
+            end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} {self.end_hour:02}:55:00'
         else:
-            end.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} {(self.hour-1):02}:55:00'
+            end.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} {self.end_hour:02}:55:00'
         sys = gen.find('sys')
         sys.text=' '
         for i in range(0,len(self.syslist)):
@@ -614,7 +666,7 @@ class gnss_igu():
         logger.info (f"Running {sys_name} has used {great_dur}s.")
     
     def run_igu(self):
-        FP=filter_pod(self.t-1,self.log_dir,self.obs_dir,self.work_dir,self.hour)
+        FP=filter_pod(self.t-1,self.log_dir,self.obs_dir,self.work_dir,self.hour,self.end_hour)
 
         self.run_great(self.cmd.cmd_preedit(f"{self.work_dir}/xml/preedit.xml"),"preedit")
         self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/xml/oi.xml"),"oi")
@@ -694,11 +746,11 @@ class gnss_igu():
                 os.system(f"mv {self.work_dir}/{applogFiles[8]} {logfile_dir}")
                 os.system(f"mv {self.work_dir}/{applogFiles[3]} {logfile_dir}")
         gnss_t=self.t-1
-        if loop != 0:
-            copyfile(f'{self.work_dir}/ics_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/ics_{loop}')
-            copyfile(f'{self.work_dir}/clk_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/clk_{loop}')
-            copyfile(f'{self.work_dir}/rec_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/rec_{loop}')
-            copyfile(f'{self.work_dir}/recover',f'{backup_dir}/recover_{loop}')
+        copyfile(f'{self.work_dir}/ics_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/ics_{loop}')
+        copyfile(f'{self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/orb_{loop}')
+        copyfile(f'{self.work_dir}/clk_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/clk_{loop}')
+        copyfile(f'{self.work_dir}/rec_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/rec_{loop}')
+        copyfile(f'{self.work_dir}/recover',f'{backup_dir}/recover_{loop}')
         if loop == 3:
             copyfile(f'{self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/orb_float')
         elif loop == 4:
