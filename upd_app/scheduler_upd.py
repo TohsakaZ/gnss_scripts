@@ -62,14 +62,14 @@ def run_upd(cfg,logger):
         logger.error(str(e),exc_info=True,stack_info=True)
         raise e
 
-def upload_upd(t,cfg,limit_day):
+def upload_upd(t,cfg,limit_day,limit_ctime=2):
     t0 = copy.deepcopy(t)
     for i in range(limit_day+2):
         t = t0-i
         if not os.path.exists(cfg.pdu_dir(t)):
             continue
         os.chdir(cfg.pdu_dir(t))
-        update_files = [f for f in os.listdir("./") if os.path.isfile(f) and ("GREC" in f or "GEC" in  f) and (datetime.now() - datetime.fromtimestamp(os.path.getctime(f))).days <= limit_day]
+        update_files = [f for f in os.listdir("./") if os.path.isfile(f) and ("GREC" in f or "GEC" in  f) and (datetime.now() - datetime.fromtimestamp(os.path.getctime(f))).days <= limit_ctime]
         dst_dir=f"/data/iGMAS/gnss_product/upd/{t.str_year()}/{t.str_doy()}"
         upload(update_files,"172.18.120.0","zhenghongjie","zhenghongjie",dst_dir)
 
@@ -140,13 +140,16 @@ if __name__ == "__main__":
     #test_delete_old_pro()
     #test_scheduler_upd()
     #scheduler_main()
+    logging.basicConfig(level=logging.INFO)
     upd_configfile = f"{configfile_dir}/scheduler_upd.ini"
     cfg = upd_config(upd_configfile)
+    """
     gmt = time.gmtime()
     t = gnss_time(gmt.tm_year,gmt.tm_yday)
     t = t - 14
     cfg.project_info["time_beg"] = t.str_year() + " " + t.str_doy()
+    """
     t = cfg.time_beg()
-    upload_upd(t,cfg,2)
+    upload_upd(gnss_time(2020,273),cfg,1,30)
     pass
 
