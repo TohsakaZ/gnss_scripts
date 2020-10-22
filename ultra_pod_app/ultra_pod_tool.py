@@ -82,8 +82,8 @@ def copy_overlap(utc,control=16):
     utc_pre=utc_time(t,utc.hour)
     sat_list=['GC','GE','GR']
     for satsys in sat_list:
-        igu=gnss_igu(utc_pre,satsys)
-        if os.path.exists(igu.work_dir) and os.path.exists(igu.work_dir+'/xml/orbdif.xml'):
+        if os.path.exists(f"/home/iGMAS/project/pod_ultra/{utc_pre.t.year():04}{utc_pre.t.doy():03}/work{utc_pre.hour:02}/brdm{utc_pre.t.doy():03}0.{utc_pre.t.str_yr()}p"):
+            igu=gnss_igu(utc_pre,satsys)
             logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}......")
             os.chdir(igu.work_dir)
             igu.overlap(4)
@@ -91,13 +91,13 @@ def copy_overlap(utc,control=16):
             logger.info(f"Run scheduler: no overlap file of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}!")
 
 def igu_main():
-    #t=gnss_time(2020,293)
+    #t=gnss_time(2020,295)
     #hour=10
     #utc=utc_time(t,hour)
-    #igu_tool(utc,'GC')
-
+    
     utc=utc_time()
     prepare_navobs(utc)
+    #igu_tool(utc,'GC')
 
     sat_list=['GC','GE','GR']
     max_thread=len(sat_list)

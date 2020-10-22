@@ -34,7 +34,7 @@ excutors = {
 
 def scheduler_main():
     scheduler = BlockingScheduler(jobstores=jobstores,excutors=excutors)
-    #scheduler.add_job(ultra_pod_scheduler,'interval', id='ultra_pod_scheduler',start_date='2020-10-19 06:35:00',hours=2,max_instances=3)
+    #scheduler.add_job(ultra_pod_scheduler,'interval', id='ultra_pod_scheduler',start_date='2020-10-21 14:35:00',hours=2,max_instances=3)
     scheduler.add_job(ultra_pod_scheduler,'interval', id='ultra_pod_scheduler',hours=2,max_instances=3,next_run_time=datetime.datetime.now())
     try:
         scheduler.add_listener(error_listener,EVENT_JOB_ERROR)

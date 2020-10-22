@@ -129,10 +129,11 @@ class gnss_igu():
             os.makedirs(self.work_dir)
 
         self.gnss_files = {
-            "dcb": dcb_file(self.t - 31, config),
+            "dcb": dcb_file(self.t - 32, config),
             "nav": nav_file(self.t,config),
             "nav_pre":nav_file(self.t - 1,config),
-            "snx": snx_file(self.t - 31, config),
+            "snx": snx_file(self.t - 32, config),
+            "snx_pre": snx_file(self.t - 38, config),
             "sp3":[],
             "sp3_pre":[],
             "obs":obs_file(self.t,self.site_list,config,1),
@@ -231,7 +232,7 @@ class gnss_igu():
         if os.path.exists(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]):
             snx.text= f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
         else:
-            snx.text= f" {self.snx_dir[:-5]}/{self.gnss_files['snx'].src_files[0]} "
+            snx.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
         rinexo=inputs.find('rno')
         rinexo.text='\n'
         for i in range(len(obsFiles)):
@@ -433,7 +434,7 @@ class gnss_igu():
         if os.path.exists(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]):
             sinex.text= f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
         else:
-            sinex.text= f" {self.snx_dir[:-5]}/{self.gnss_files['snx'].src_files[0]} "
+            snx.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
         dcb = inputs.find('biabern')
         dcb.text='\n'
         for i in range(3):
@@ -500,7 +501,7 @@ class gnss_igu():
         if os.path.exists(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]):
             sinex.text= f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
         else:
-            sinex.text= f" {self.snx_dir[:-5]}/{self.gnss_files['snx'].src_files[0]} "
+            snx.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
         blq=inputs.find('blq')
         blq.text=f" {self.sys_dir}/oceanload "
         recover=inputs.find('recover')

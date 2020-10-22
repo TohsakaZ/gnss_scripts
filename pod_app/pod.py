@@ -73,7 +73,7 @@ class gnss_pod():
                          "nav_post2":"",
                          "nav_post3":"",
                          "snx":"",
-                         #"snx_premon":"",
+                         "snx_pre":"",
                          "sp3":"",
                          "sp3_pre":"",
                          "sp3_post1":"",
@@ -98,6 +98,7 @@ class gnss_pod():
             "nav_post2":nav_file(time_post2day,self.config),
             "nav_post3":nav_file(time_post3day,self.config),
             "snx": snx_file(self.t-31, self.config),
+            "snx_pre": snx_file(self.t-36, self.config),
             "sp3": sp3_file(self.t,self.config,self.ac[0],self.time_length),
             "sp3_pre": sp3_file(time_preday,self.config,self.ac[0],self.time_length),
             "sp3_post1": sp3_file(time_post1day,self.config,self.ac[0],self.time_length),
@@ -113,12 +114,10 @@ class gnss_pod():
         logger.info("Copy system files has finished!")
 
     def copy_snx_file(self):
-        t_preweek=self.t-7
-        if os.path.exists(f"{self.snx_dir}/{t_preweek.gwk()}/{self.gnss_files['snx'].src_files[0]}"):
-            #copyfile(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0],self.gnss_files['snx'].src_files[0])
-            copyfile(f"{self.snx_dir}/{t_preweek.gwk()}/{self.gnss_files['snx'].src_files[0]}",self.gnss_files['snx'].src_files[0])
+        if os.path.exists(f"{self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]}"):
+            copyfile(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0],self.gnss_files['snx'].src_files[0])
         else:
-            copyfile(f"{self.snx_dir}/{self.gnss_files['snx'].src_files[0]}",self.gnss_files['snx'].src_files[0])
+            copyfile(f"{self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]}",self.gnss_files['snx_pre'].src_files[0])
         logger.info("Copy snx files has finished!")
 
     def copy_dcb_file(self):
@@ -277,7 +276,10 @@ class gnss_pod():
                 rinexn.text+=self.gnss_files['nav_pre'].src_files[2]+'\n'
                 rinexn.text+=self.gnss_files['nav'].src_files[2]+'\n'
             snx=inputs.find('snx')
-            snx.text=f" {self.gnss_files['snx'].src_files[0]} "
+            if os.path.exists(self.gnss_files['snx'].src_files[0]):
+                snx.text=f" {self.gnss_files['snx'].src_files[0]} "
+            else:
+                snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
             rinexo=inputs.find('rno')
             rinexo.text='\n'
             for i in range(len(obsFiles)):
@@ -355,7 +357,10 @@ class gnss_pod():
             dcb = inputs.find('biabern')
             dcb.text = f"\n{self.gnss_files['dcb'].src_files[0]}\n{self.gnss_files['dcb'].src_files[1]}\n{self.gnss_files['dcb'].src_files[2]}\n"
             sinex=inputs.find('sinex')
-            sinex.text='\n'+self.gnss_files['snx'].src_files[0]+'\n'
+            if os.path.exists(self.gnss_files['snx'].src_files[0]):
+                snx.text=f" {self.gnss_files['snx'].src_files[0]} "
+            else:
+                snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
 
             outputs=root.find('outputs')
             ambcon = outputs.find('ambcon')
@@ -415,7 +420,10 @@ class gnss_pod():
             ics=inputs.find('ics')
             ics.text=f'\nics_{self.t.year():04}{self.t.doy():03}\n'
             sinex=inputs.find('sinex')
-            sinex.text='\n'+self.gnss_files['snx'].src_files[0]+'\n'
+            if os.path.exists(self.gnss_files['snx'].src_files[0]):
+                snx.text=f" {self.gnss_files['snx'].src_files[0]} "
+            else:
+                snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
             dcb = inputs.find('biabern')
             dcb.text = f"\n{self.gnss_files['dcb'].src_files[0]}\n{self.gnss_files['dcb'].src_files[1]}\n{self.gnss_files['dcb'].src_files[2]}\n"
             orb=inputs.find('orb')
@@ -615,10 +623,10 @@ class gnss_pod():
         con=inputs.find('con')
         con.text=f' ambcon_{self.t.year():04}{self.t.doy():03} '
         snx=inputs.find('snx')
-        if os.path.exists(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]):
-            snx.text= self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]
+        if os.path.exists(self.gnss_files['snx'].src_files[0]):
+            snx.text=f" {self.gnss_files['snx'].src_files[0]} "
         else:
-            snx.text= f"{self.snx_dir[:-5]}/{self.gnss_files['snx'].src_files[0]}"
+            snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
         dcb=inputs.find('dcb')
         dcb.text='  '
         for i in range(3):
@@ -781,7 +789,8 @@ class gnss_pod():
                 sp3.text+= f"{self.gnss_files['sp3'].save_dir[0]}/{sp3_ac}{self.t.gwk()}{self.t.gwkd()}.sp3\n"
                 sp3.text+= f"{self.gnss_files['sp3_post1'].save_dir[0]}/{sp3_ac}{t_post.gwk()}{t_post.gwkd()}.sp3"
                 outputs = root.find('outputs')
-                outputs.text = f"orbdif_{sp3_ac}"
+                orbdif = outputs.find('orbdif')
+                orbdif.text = f"orbdif_{sp3_ac}"
                 tree.write('orbdif.xml')
                 self.run_great(self.cmd.cmd_orbdif(),f"orbdif of {sp3_ac}")
                 copyfile(f'orbdif_{sp3_ac}',f'{backup_dir}/orbdif_{sp3_ac}')

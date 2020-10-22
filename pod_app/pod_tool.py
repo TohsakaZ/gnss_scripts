@@ -81,15 +81,30 @@ def pod_tool(year,doy_beg,count,pod_type):
             pod.run_pod_float()
         else:
             pod.run_pod_fix()
-        copy_product(t.year(),t.doy(),pod_type)
+        
+        run_compare(t,pod_type)
+        copy_product(t,pod_type)
     time_finish=time.time()
     time_process=time_finish-time_start
-    logger.info(f"Pod scheduler finished, processing uesd {time_process}s.")
+    logger.info(f"Pod process finished, processing uesd {time_process}s.")
 
-def copy_product(year,doy,pod_type,control=16):   
+def run_compare(t,pod_type,control=16):
+    '''run orbdif for project of 15 days earlier'''
+    t=t-control+1
+
+    logger.info(f"Begin orbdif of {t.year()} {t.doy()}......")
+    config_file=f"{dir['sys']}/pod_config_cs.ini"
+    cf=data_config(config_file)
+    command=cmd(config_file)
+    pod=gnss_pod(t,cf,command,dir,info,'tool')
+
+    if os.path.exists(pod.work_dir):
+        os.chdir(pod.work_dir)
+        pod.dif_orb(4)
+
+def copy_product(t,pod_type,control=16):   
     '''copy orb product'''
-    t=gnss_time(year,doy)
-    t_pre=t-control
+    t_pre=t-control+1
 
     pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
     src_dir=f"{dir['project']}/{t.year():04}{t.doy():03}/backup"

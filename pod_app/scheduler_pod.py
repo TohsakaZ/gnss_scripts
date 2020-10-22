@@ -23,7 +23,7 @@ dir,info=read_config()
 def clear_cache(control=25):
     project=dir['project']
 
-    #delete project of 25 days earlier
+    '''delete project of 25 days earlier'''
     strr=' -exec rm -rf {} \;'
     os.system(f"find {project} -maxdepth 1 -type d -mtime +{control}  -name '*'  {strr}")
 
@@ -33,23 +33,8 @@ def run_pod_scheduler():
     control=1
     t=temp-control
 
-    pod_tool(t.year(),t.doy(),1,'scheduler')
-    run_compare(t)
-    
+    pod_tool(t.year(),t.doy(),1,'scheduler')  
     clear_cache()
-
-def run_compare(t,control=16):
-    t=t-control+1
-
-    logger.info(f"Begin orbdif of {t.year()} {t.doy()}......")
-    config_file=f"{dir['sys']}/pod_config_cs.ini"
-    cf=data_config(config_file)
-    command=cmd(config_file)
-
-    pod=gnss_pod(t,cf,command,dir,info,'tool')
-    if os.path.exists(pod.work_dir):
-        os.chdir(pod.work_dir)
-        pod.dif_orb(4)
 
 def error_listener(event):
     if (event.exception):
