@@ -434,7 +434,7 @@ class gnss_igu():
         if os.path.exists(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]):
             sinex.text= f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
         else:
-            snx.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
+            sinex.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
         dcb = inputs.find('biabern')
         dcb.text='\n'
         for i in range(3):
@@ -501,7 +501,7 @@ class gnss_igu():
         if os.path.exists(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]):
             sinex.text= f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
         else:
-            snx.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
+            sinex.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
         blq=inputs.find('blq')
         blq.text=f" {self.sys_dir}/oceanload "
         recover=inputs.find('recover')

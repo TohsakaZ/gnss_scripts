@@ -358,9 +358,9 @@ class gnss_pod():
             dcb.text = f"\n{self.gnss_files['dcb'].src_files[0]}\n{self.gnss_files['dcb'].src_files[1]}\n{self.gnss_files['dcb'].src_files[2]}\n"
             sinex=inputs.find('sinex')
             if os.path.exists(self.gnss_files['snx'].src_files[0]):
-                snx.text=f" {self.gnss_files['snx'].src_files[0]} "
+                sinex.text=f" {self.gnss_files['snx'].src_files[0]} "
             else:
-                snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
+                sinex.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
 
             outputs=root.find('outputs')
             ambcon = outputs.find('ambcon')
@@ -421,9 +421,9 @@ class gnss_pod():
             ics.text=f'\nics_{self.t.year():04}{self.t.doy():03}\n'
             sinex=inputs.find('sinex')
             if os.path.exists(self.gnss_files['snx'].src_files[0]):
-                snx.text=f" {self.gnss_files['snx'].src_files[0]} "
+                sinex.text=f" {self.gnss_files['snx'].src_files[0]} "
             else:
-                snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
+                sinex.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
             dcb = inputs.find('biabern')
             dcb.text = f"\n{self.gnss_files['dcb'].src_files[0]}\n{self.gnss_files['dcb'].src_files[1]}\n{self.gnss_files['dcb'].src_files[2]}\n"
             orb=inputs.find('orb')
