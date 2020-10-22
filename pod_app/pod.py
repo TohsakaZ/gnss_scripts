@@ -785,7 +785,7 @@ class gnss_pod():
                 inputs = root.find('inputs')
                 sp3 = inputs.find('sp3')
                 sp3.text = '\n'
-                sp3.text+= f"{self.gnss_files['sp3_pre'].save_dir[0]}/{sp3_ac}{t_pre.gwk()}{self.t.gwkd()}.sp3\n"
+                sp3.text+= f"{self.gnss_files['sp3_pre'].save_dir[0]}/{sp3_ac}{t_pre.gwk()}{t_pre.gwkd()}.sp3\n"
                 sp3.text+= f"{self.gnss_files['sp3'].save_dir[0]}/{sp3_ac}{self.t.gwk()}{self.t.gwkd()}.sp3\n"
                 sp3.text+= f"{self.gnss_files['sp3_post1'].save_dir[0]}/{sp3_ac}{t_post.gwk()}{t_post.gwkd()}.sp3"
                 outputs = root.find('outputs')
