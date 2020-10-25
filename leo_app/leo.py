@@ -292,7 +292,7 @@ class gnss_leo():
         self.copy_gnss_nav()
         self.copy_gnss_sp3()
         self.copy_leo_sp3()
-        self.copy_att()
+        # self.copy_att()
         self.copy_clk()
         self.copy_dcb()
         self.copy_leo_obs()

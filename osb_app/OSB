@@ -1,0 +1,44 @@
+#!/usr/bin/csh
+#
+if( $#argv == 0 ) then
+#
+  echo "  ====================================================================="
+  echo "   "
+  echo "  The script is used for RINEX Observation files. Download RINEX files from local or cddis website. "
+  echo "  Downloading RINEX Files according to sitelist file "sitelist". ftp_information needed. script sh_get_data will be called "
+  echo "   "
+  echo "  Usage for getting rinex data: $0 YEAR DOY NDAYS SITELIST SAVE_DIR"
+  echo "  Example: $0 2011 270 10 /home/zhangkeke/yyq/site_list /home/zhangkeke/GNSS/data"
+  echo "   "
+  echo "  ========================================================================"
+  exit
+#
+endif
+
+set year = $1
+@ doy = $2
+@ count = $3
+
+while ( $count > 0 )
+	
+	
+	set yr = `echo $year | cut -c3-4`
+	set cdoy =  `echo $doy | awk '{printf("%03d\n",$1)}'`
+	set save_dir=/home/iGMAS/project/osb_scheduler
+	set obs_dir=/home/iGMAS/gnss_data/obs
+	set nav_dir=/home/iGMAS/gnss_data/nav
+	set upd_dir=/home/iGMAS/gnss_product/upd
+	cp -rf $obs_dir/$year/$cdoy $save_dir/$year
+	set mgex_path = $save_dir/$year/$cdoy
+	cp -rf $nav_dir/$year/$cdoy/* $mgex_path
+	cp -rf $upd_dir/$year/$cdoy/* $mgex_path
+	cp -rf $save_dir/site_list_GREC $mgex_path
+	echo "Begin to prerocess!"
+	cd $mgex_path
+	/home/iGMAS/software/OSB/preoperation/Preprocess ./site_list_GREC CA  -pre 0 -time $year $cdoy -intv 30 -sys GREC -elev 10.0 > tmp.log
+	echo "Begin to process!"
+    /home/iGMAS/software/OSB/IonosphereProject/ionosphereEstimate_linux/IonosphereEstimate ./BIS/BIASListFile -extractdcb 1 -biaspropre 0 -sys GREC -bds3 1 -tec_cor 0 -elev 10 -iondir $save_dir/ION/$year -Outdir /home/iGMAS/gnss_product/osb -COSB 1 -POSB 1
+	@ doy ++
+	@ count--
+	
+end

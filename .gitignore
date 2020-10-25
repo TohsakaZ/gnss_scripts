@@ -6,11 +6,12 @@ utils/__pycache__
 upd_app/__pycache__
 leo_app/__pycache__
 download_app/__pycache__
-test*
 slurm*
 task*
 *log
 ./*ini
+*out
 
 upd_app/__init__.pyc
 leo_app/__init__.pyc
+pod_app/__init__.pyc
