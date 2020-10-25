@@ -47,10 +47,11 @@ class cmd_leo():
     def cmd_sp3orb_p(self,t):
         t_post1=t+1
         t_post2=t+2
-        if self.time_length==3 or self.time_length==1:
-            cmd_sp3orb_p=f"{self.bin_panda}/sp3orb {self.ac}{t.gwk()}{t.gwkd()}.sp3 {self.ac}{t_post1.gwk()}{t_post1.gwkd()}.sp3 {self.ac}{t_post2.gwk()}{t_post2.gwkd()}.sp3 -ctrl cf_net > tmp/c_sp3orb"
-        else:
-            cmd_sp3orb_p=f"{self.bin_panda}/sp3orb {self.ac}{t.gwk()}{t.gwkd()}.sp3 -ctrl cf_net > tmp/c_sp3orb"
+        # if self.time_length==3 or self.time_length==1:
+        cmd_sp3orb_p=f"{self.bin_panda}/sp3orb {self.ac}{t.gwk()}{t.gwkd()}.sp3 {self.ac}{t_post1.gwk()}{t_post1.gwkd()}.sp3 {self.ac}{t_post2.gwk()}{t_post2.gwkd()}.sp3 -ctrl cf_net > tmp/c_sp3orb"
+        print(f"{self.bin_panda}/sp3orb {self.ac}{t.gwk()}{t.gwkd()}.sp3 {self.ac}{t_post1.gwk()}{t_post1.gwkd()}.sp3 {self.ac}{t_post2.gwk()}{t_post2.gwkd()}.sp3 -ctrl cf_net > tmp/c_sp3orb")
+        # else:
+            # cmd_sp3orb_p=f"{self.bin_panda}/sp3orb {self.ac}{t.gwk()}{t.gwkd()}.sp3 -ctrl cf_net > tmp/c_sp3orb"
         return cmd_sp3orb_p
 
     def cmd_sp3orb_pk(self,t):

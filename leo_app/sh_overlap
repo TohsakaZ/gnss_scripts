@@ -36,7 +36,7 @@ set sattype = "grace-d"
 set prefix = "grad"
 endif
 cd $workdir
-set bindir = /home/iGMAS/software/PANDA/bin
+set bindir = /home/iGMAS/software/PANDA/bin_wjq
 
 while($count)
   echo $yyyy $doy
@@ -63,14 +63,23 @@ while($count)
 	@ count --
 	continue
   endif
+  if (! -e /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy1) mkdir -p /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy1
   if (! -e /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy) mkdir -p /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy
-  cp save_panda/orbfit_a2 /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy/orbfit_$yyyy$cdoy'_'$sattype
+  cp save_panda/orbfit_a2 /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy1/orbfit_$yyyy$cdoy1'_'$sattype
   cp -f cf_net cf_overlap
   sed -i "s/session length =.*/session length = $yyyy  $mm_n0  $dd_n0  21  30  18000 [GPST] ! year mo dd hh mi session_length(sec)/g" cf_overlap
   sed -i 's/K1 CLK/D  CLK/' cf_net
   $bindir/orb2sp3 $workdir/$yyyy$cdoy2/$sattype/orb_$yyyy$cdoy2"_"$sattype -sp3 $workdir/$yyyy$cdoy2/$sattype/$prefix$cdoy2'_out_AR.sp3' -ctrl $workdir/$yyyy$cdoy2/$sattype/cf_net   
   $bindir/orbfit orb_$yyyy$cdoy"_"$sattype -sp3 $workdir/$yyyy$cdoy2/$sattype/$prefix$cdoy2'_out_AR.sp3' -ctrl cf_overlap -nofit > overlap_$yyyy$cdoy'_leo_AR.log'
   cp overlap_$yyyy$cdoy'_leo_AR.log' /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy/overlap_$yyyy$cdoy'_'$sattype
+  set D = `tail -1 save_panda/orbfit_a2 | awk '{print($2)}'`
+  if ( $D <= 30 ) then
+  	cp save_panda/orbfit_a2 /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy1/orbfit_$yyyy$cdoy1'_'$sattype
+  	cp overlap_$yyyy$cdoy'_leo_AR.log' /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy/overlap_$yyyy$cdoy'_'$sattype
+  else
+  	cp save_panda/orbfit_a2 /home/iGMAS/gnss_product/leo/orbfit/error/orbfit_$yyyy$cdoy1'_'$sattype
+  	cp overlap_$yyyy$cdoy'_leo_AR.log' /home/iGMAS/gnss_product/leo/orbfit/error/overlap_$yyyy$cdoy'_'$sattype
+  endif
   @ doy ++
   @ count --
 

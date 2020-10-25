@@ -560,6 +560,7 @@ class gnss_upd():
         copyfile(self.config.work_dir()+"/"+self.wl_outfile,self.config.pdu_dir(self.t)+"/"+self.wl_outfile,True)
         copyfile(self.config.work_dir()+"/"+self.nl_outfile,self.config.pdu_dir(self.t)+"/"+self.nl_outfile,True)
         if self.config.EWL_option() and "R" not in self.satsys:
+            copyfile(self.config.work_dir()+"/"+self.ifcb_outfile,self.config.pdu_dir(self.t)+"/"+self.ifcb_outfile,True)
             copyfile(self.config.work_dir()+"/"+self.ewl_outfile,self.config.pdu_dir(self.t)+"/"+self.ewl_outfile,True)
 
         if backup_alldir:
@@ -702,8 +703,6 @@ class gnss_upd():
         os.system(f"{self.bin_dir}/great_updlsq -x {self.nl_xmlfile} > upd_nl_stdout.log 2>&1")
 
 
-
-
     @process_logger_decorator(logger,"UPD Main Process")
     @upd_error_decorator
     def main_process(self):
@@ -730,8 +729,9 @@ class gnss_upd():
                 self.run_tb(tb_type="12")
             self.run_tb(tb_type="13")
 
-            self.write_ifcb_xmlfile()
-            self.run_ifcb()
+            if self.satsys=="G":
+                self.write_ifcb_xmlfile()
+                self.run_ifcb()
 
             self.write_ewlxmlfile()
             self.run_ewl()

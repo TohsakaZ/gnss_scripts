@@ -22,11 +22,13 @@ else if ($sat == 'swarm-c') then
 endif
 set tmpdir = /home/iGMAS/gnss_data/download_leo/
 set sysdir = /home/iGMAS/Scripts/templates/leo_sysdata
-set bindir = /home/iGMAS/software/PANDA/bin
+set bindir = /home/iGMAS/software/PANDA/bin_wjq
 cd $workdir
  if(! -d SLR) mkdir SLR
 while ($count)
+	@ doy1 = $doy + 1
 	set cdoy   = `echo $doy | awk '{printf("%3.3d\n",$1)}'`
+	set cdoy1   = `echo $doy1 | awk '{printf("%3.3d\n",$1)}'`
   echo $cdoy
 	set date0 = `$bindir/jday $doy $yyyy`
    set mm = `echo $date0 | cut -b 1-2`
@@ -37,7 +39,7 @@ while ($count)
    # if ( ! -e $tmpdir/$longname'_'$yyyy$mm_n'.npt') then
 	wget -r -c -nc -np -nd ftp://cddis.gsfc.nasa.gov/pub/slr/data/npt_crd/$longname/$yyyy/$longname'_'$yyyy$mm_n'.npt' -P $tmpdir/
 	# endif
-  set fitdir = /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy
+  set fitdir = /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy1
   if (! -d $fitdir) mkdir -p $fitdir
   if ( -e $workdir/$yyyy$cdoy/$sat) then
     cd $workdir/$yyyy$cdoy/$sat
@@ -57,8 +59,10 @@ while ($count)
   cp $sysdir/LRA_corr.txt LRA_corr.txt
   cp $tmpdir/$longname'_'$yyyy$mm_n'.npt' ../../SLR/$longname'_'$yyyy$mm_n'.npt'
   rm _slr
- $bindir/slromc cf_slromc >! c_slromc
- cp omc_$yyyy$cdoy'_slr' $fitdir/slr_$yyyy$cdoy'_'$sat  
+  $bindir/slromc cf_slromc >! c_slromc
+  grep -E ' 7839 | 7105 | 7119 | 7840 | 7501 | 7941 | 7825 | 7841 | 7090 | 8834 | 7594 | 7810 ' omc_$yyyy$cdoy'_slr' >> omc_$yyyy$cdoy'_slr_hq' 
+  cp omc_$yyyy$cdoy'_slr' $fitdir/slr_$yyyy$cdoy1'_'$sat 
+  cp omc_$yyyy$cdoy'_slr_hq' $fitdir/slr_$yyyy$cdoy1'_'$sat'_hq'
   @ count --
   @ doy ++
 end

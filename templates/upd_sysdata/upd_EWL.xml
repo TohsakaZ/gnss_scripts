@@ -1,33 +1,49 @@
 <config>
  <gen>
-   <beg> 2019-07-25 00:00:00 </beg>
-   <end> 2019-07-25 23:55:00 </end>
-   <sys> GPS </sys>
-   <rec> CIBG  </rec> 
+   <beg> 2017-01-01 01:00:00 </beg>
+   <end> 2017-01-01 23:55:00 </end>
+   <sys> GLO </sys>
+   <rec> AUCK </rec> 
    <int> 30 </int>
-   <sat_rm> G04 </sat_rm>  
+   <sat_rm>  </sat_rm>  
  </gen>
 
  <inputs>
-   <rinexo> cibg2060.19o </rinexo>
-   <rinexn> brdm2060.19p </rinexn>
-   <ambflag> log_tb/cibg2060.19o.log </ambflag>
- <ambflag13>  log_tb/cibg2060.19o.log13 </ambflag13>
-   <biabern> P1C11907.DCB  P1P21907.DCB  P2C21907.DCB </biabern>
-   <ifcb> ifcb_2019206 </ifcb>
+   <rinexo> auck0010.17o </rinexo>
+   <rinexn> ./gnss/brdm0010.17p </rinexn>
+   <ambflag>   ./log_tb/auck0010.17o.log   </ambflag>
+   <ambflag13>  ./log_tb/auck0010.17o.log13 </ambflag13>  <!-- only EWL need -->
+   <biabern> ./gnss/P1C11701.DCB  ./gnss/P1P21701.DCB  ./gnss/P2C21701.DCB </biabern>
+   <ifcb> ifcb </ifcb>
  </inputs>
 
-<process obs_combination="IONO_FREE" />
+<process obs_combination="IONO_FREE" bds_code_bias_corr="true"/>
 
+   <gps> 
+      <band> 1 2 5 </band> 
+      <freq> 1 2 3 </freq> 
+   </gps> 
+   <glo> 
+      <band> 1 2 </band> 
+      <freq> 1 2 </freq> 
+   </glo> 
+   <gal> 
+      <band> 1 5 7 </band> 
+      <freq> 1 2 3 </freq> 
+   </gal> 
+   <bds> 
+      <freq> 1 2 3 </freq> 
+      <band> 2 7 6 </band> 
+   </bds> 
  <outputs append="false" verb="2">
    <log> LOGRT.log </log>
-   <upd> upd_ewl_2019206_G </upd>
+   <upd> upd_wl/ewl_2017001_R </upd>
    
  </outputs>
 
 
 <ambiguity>
-   <upd> EWL </upd>  <!-- EWL EWL_epoch WL NL IFCB -->
+   <upd> EWL </upd>   <!-- WL/EWL -->
  </ambiguity>
 
 </config>

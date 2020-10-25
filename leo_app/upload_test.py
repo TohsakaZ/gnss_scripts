@@ -23,27 +23,37 @@ def upload_main(year,doy_beg,count):
         cdoy='%03d' % (doy_beg+i)
         cdoy1='%03d' % (doy_beg+i-1)
         cdoy2='%03d' % (doy_beg+i+1)
-        dir1="/home/iGMAS/gnss_product/leo/orbfit/"+str(year)+"/"+cdoy
+        dir1="/home/iGMAS/gnss_product/leo/orbfit/"+str(year)+"/"+cdoy2
         os.chdir(dir1)
-        sat_list=['swarm-a','swarm-b','swarm-c','grace-c','grace-d']
+        sat_list=['swarm-a','swarm-b','swarm-c']
         for sat in sat_list:
-            slr_file="slr_"+str(year)+cdoy+"_"+sat
-            orbfit_file="orbfit_"+str(year)+cdoy+"_"+sat
-            overlap_file="overlap_"+str(year)+cdoy1+"_"+sat
-            src_f1=[slr_file,orbfit_file,overlap_file]
+            slr_file="slr_"+str(year)+cdoy2+"_"+sat
+            orbfit_file="orbfit_"+str(year)+cdoy2+"_"+sat
+            slrhq_file="slr_"+str(year)+cdoy2+"_"+sat+"_hq"
+            # overlap_file="overlap_"+str(year)+cdoy2+"_"+sat
+            # src_f1=[slr_file,orbfit_file,overlap_file]
+            src_f1=[slr_file,orbfit_file,slrhq_file]
             username="zhenghongjie"
             password=username
             dst="/data/iGMAS/gnss_product/leo_orbit/"+str(year)+"/"
             upload(src_f1,"172.18.120.0",username,password,dst)
-        
+        dir3="/home/iGMAS/gnss_product/leo/orbfit/"+str(year)+"/"+cdoy
+        os.chdir(dir3)
+        for sat in sat_list:
+            overlap_file="overlap_"+str(year)+cdoy+"_"+sat
+            src_f3=[overlap_file]
+            username="zhenghongjie"
+            password=username
+            dst="/data/iGMAS/gnss_product/leo_orbit/"+str(year)+"/"
+            upload(src_f3,"172.18.120.0",username,password,dst)
         dir2="/home/iGMAS/gnss_product/leo/orbit/"+str(year)+"/"+cdoy2
         os.chdir(dir2)
-        orbfile1="SGGSWAA"+str(year)+cdoy2+"0.SP3.gz"
-        orbfile2="SGGSWAB"+str(year)+cdoy2+"0.SP3.gz"
-        orbfile3="SGGSWAC"+str(year)+cdoy2+"0.SP3.gz"
-        orbfile4="SGGGRAC"+str(year)+cdoy2+"0.SP3.gz"
-        orbfile5="SGGGRAD"+str(year)+cdoy2+"0.SP3.gz"
-        src_f2=[orbfile1,orbfile2,orbfile3,orbfile4,orbfile5]
+        orbfile1="SGGSWAA"+str(year)+cdoy2+"0.sp3.gz"
+        orbfile2="SGGSWAB"+str(year)+cdoy2+"0.sp3.gz"
+        orbfile3="SGGSWAC"+str(year)+cdoy2+"0.sp3.gz"
+        # orbfile4="SGGGRAC"+str(year)+cdoy2+"0.SP3.gz"
+        # orbfile5="SGGGRAD"+str(year)+cdoy2+"0.SP3.gz"
+        src_f2=[orbfile1,orbfile2,orbfile3]
         username="zhenghongjie"
         password=username
         dst="/data/iGMAS/gnss_product/products/leo_orbit/"+str(year)+"/"+cdoy2+"/"

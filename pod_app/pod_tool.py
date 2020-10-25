@@ -13,6 +13,7 @@ from pod_app.panda_log import tb_main
 from pod_app.pod_config import read_config
 from pod_app.download_gnss import download_main
 from utils.file_operation import copyfile
+from utils.transport import upload
 
 logger = logging.getLogger("main")
 
@@ -81,16 +82,31 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
         if pod.amb_mode=='0':
             pod.run_pod_float()
         else:
-            pass
             pod.run_pod_fix()
-        copy_product(t.year(),t.doy(),pod_type)
+        
+        run_compare(t,pod_type)
+        copy_product(t,pod_type)
     time_finish=time.time()
     time_process=time_finish-time_start
-    logger.info(f"Pod scheduler finished, processing uesd {time_process}s.")
+    logger.info(f"Pod process finished, processing uesd {time_process}s.")
 
-def copy_product(year,doy,pod_type,control=14):   
-    t=gnss_time(year,doy)
-    t_pre=t-control
+def run_compare(t,pod_type,control=16):
+    '''run orbdif for project of 15 days earlier'''
+    t=t-control+1
+
+    logger.info(f"Begin orbdif of {t.year()} {t.doy()}......")
+    config_file=f"{dir['sys']}/pod_config_cs.ini"
+    cf=data_config(config_file)
+    command=cmd(config_file)
+    pod=gnss_pod(t,cf,command,dir,info,'tool')
+
+    if os.path.exists(pod.work_dir):
+        os.chdir(pod.work_dir)
+        pod.dif_orb(4)
+
+def copy_product(t,pod_type,control=16):   
+    '''copy orb product'''
+    t_pre=t-control+1
 
     pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
     src_dir=f"{dir['project']}/{t.year():04}{t.doy():03}/backup"
@@ -101,19 +117,40 @@ def copy_product(year,doy,pod_type,control=14):
         os.makedirs(pdu_dir)
     if not os.path.exists(pdu_dir2):
         os.makedirs(pdu_dir2)
-    #copy orb product 
+    
     if os.path.exists(src_dir):
         copyfile(f"{src_dir[:-7]}/slr_{t.year():04}{t.doy():03}",f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
         copyfile(f"{src_dir[:-7]}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3",f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
-        copyfile(f"{src_dir}/orbdif_fix",f"{pdu_dir}/orbdif_fix")
+        if pod_type == 'tool':
+            copyfile(f"{src_dir}/orbdif_wum",f"{pdu_dir}/orbdif_wum")
+            copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
+            copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod")
+        else:
+            copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_wum")   
+            copyfile(f"{src_dir2}/orbdif_gbm",f"{pdu_dir2}/orbdif_gbm")
+            copyfile(f"{src_dir2}/orbdif_cod",f"{pdu_dir2}/orbdif_cod") 
 
-    for sat in info['satsys']:
-        copyfile(f"{src_dir}/orbdif_{sat}",f"{pdu_dir}/orbdif_{sat}")
-        
-    if pod_type == 'scheduler':
-        copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_fix")    
-        for sat in info['satsys']:
-            copyfile(f"{src_dir2}/orbdif_{sat}",f"{pdu_dir2}/orbdif_{sat}")
+def upload_test(year,doy):
+    t=gnss_time(year,doy)
+    t_pre=t-16
+
+    host = "172.18.120.0"
+    username = "zhenghongjie"
+    password = "zhenghongjie"
+    pdu=[]
+    slr=[]
+    overlap=[]
+
+    pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
+    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}{t_pre.doy():03}"
+    dst_dir=f"http://172.18.120.0/products/download/directory/products/gnss_orbit/rapid/{t.gwk()}"
+
+    pdu.append(f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
+    slr.append(f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
+    overlap.append(f"{pdu_dir}/orbdif_fix")
+    overlap.append(f"{pdu_dir2}/orbdif_fix")
+
+    upload(pdu,host,username,password,dst_dir)
 
 if __name__ == "__main__":
     pass

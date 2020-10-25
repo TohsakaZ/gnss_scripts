@@ -11,7 +11,7 @@ from .file_operation import copyfile,uncompressfile
 
 logger = logging.getLogger("main.cp_unzip_nav")
 
-def copy_unzip(navzip_list,src_path,dst_path,):
+def copy_unzip(navzip_list,src_path,dst_path):
 
     for navzip_file in navzip_list:
         index = navzip_file.rfind(".")
@@ -27,7 +27,7 @@ def copy_unzip(navzip_list,src_path,dst_path,):
 
 
 
-def cp_unzip_nav(time,src,dst):
+def cp_unzip_nav(time,src,dst,dst_time=True):
     """
     time: [gnss_time]
     navzip_list: nav zip file list 
@@ -37,12 +37,15 @@ def cp_unzip_nav(time,src,dst):
     """
 
     src_path = src+"/site"
-    dst_path = f"{dst}/{time.year}/{time.doy}"
+    if dst_time:
+        dst_path = f"{dst}/{time.year():04}/{time.doy():03}"
+    else:
+        dst_path = dst
 
     if not os.path.exists(dst_path):
         os.makedirs(dst_path)
 
-    navzip_list = [f for f in os.listdir(src_path) if os.path.isfile(src_path+f"/{f}")]
+    navzip_list = [f for f in os.listdir(src_path) if os.path.isfile(src_path+f"/{f}") and '01H_MN.rnx.gz' in f]
 
 
     with ThreadPoolExecutor(max_workers=50) as pools:

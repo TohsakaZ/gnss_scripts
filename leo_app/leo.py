@@ -292,7 +292,7 @@ class gnss_leo():
         self.copy_gnss_nav()
         self.copy_gnss_sp3()
         self.copy_leo_sp3()
-        self.copy_att()
+        # self.copy_att()
         self.copy_clk()
         self.copy_dcb()
         self.copy_leo_obs()
@@ -440,8 +440,8 @@ class gnss_leo():
         logger.info("leo orbit product copy completed")
         os.system(f'cp {self.bin_script}/leo_app/sh_slromc sh_slromc')
         os.system(f"csh sh_slromc {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo {self.leosys}")
-        os.system(f'cp {self.bin_script}/leo_app/sh_slromc sh_overlap')
-        os.system(f"csh sh_slromc {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo D {self.leosys}")
+        os.system(f'cp {self.bin_script}/leo_app/sh_overlap sh_overlap')
+        os.system(f"csh sh_overlap {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo D {self.leosys}")
         
 if __name__ == "__main__":
     t=gnss_time(2019,241)

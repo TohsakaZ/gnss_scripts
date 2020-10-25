@@ -12,14 +12,14 @@ if __name__ == "__main__":
     parser.add_argument("doy",help="doy",type=int)
     parser.add_argument("count",help="days calculate",type=int)
     parser.add_argument("pod_type",choices=['scheduler','tool','prepare'],help="make the pod application type")
-    #parser.add_argument('--verbose', '-v', help='system of satellites',type=str) 
+    parser.add_argument('--verbose', '-v', help='absolute path of config file',type=str) 
     args = parser.parse_args()
 
     year=args.year
     doy=args.doy
     count=args.count
     pod_type=args.pod_type
-    #satsys=args.verbose
+    config_file=args.verbose
 
     if pod_type == "scheduler":
         scheduler_main()

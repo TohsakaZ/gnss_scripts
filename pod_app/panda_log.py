@@ -350,7 +350,7 @@ def edit_tb_files(t,obs_dir,max_thread=4,tb_file='turboedit12.xml'):
 def tb_main(year,doy,pod_type):
     t=gnss_time(year,doy)
     log_dir=f"{dir['log']}/{t.year():04}/{t.doy():03}"  
-    FP=filter_pod(t,info,dir)
+    FP=filter_pod(t,dir)
 
     if os.path.exists(log_dir):
         if not os.path.getsize(log_dir):
@@ -358,7 +358,7 @@ def tb_main(year,doy,pod_type):
         else:
             logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
             if len(logFiles)<70:
-                logger.error(f"No enough log files, turboedit by great!")
+                logger.info(f"No enough log files, turboedit by great!")
                 os.system(f"rm -r {log_dir}")
                 great_tb(year,doy)
             else:
@@ -372,10 +372,10 @@ def tb_main(year,doy,pod_type):
     if os.path.exists(log_dir):
         logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
         if len(logFiles)<70:
-            logger.error(f"No enough log files, turboedit by panda!")
+            logger.info(f"No enough log files, turboedit by panda!")
             panda_tb(year,doy,pod_type)
     else:
-        logger.error(f"No enough log files, turboedit by panda!")
+        logger.info(f"No enough log files, turboedit by panda!")
         panda_tb(year,doy,pod_type)
 
     FP.filter_obs()
