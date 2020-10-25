@@ -11,7 +11,7 @@ if __name__ == "__main__":
     parser.add_argument("year",help="year",type=int)
     parser.add_argument("doy",help="doy",type=int)
     parser.add_argument("count",help="days calculate",type=int)
-    parser.add_argument("pod_type",choices=['scheduler','tool'],help="make the pod application type")
+    parser.add_argument("pod_type",choices=['scheduler','tool','prepare'],help="make the pod application type")
     #parser.add_argument('--verbose', '-v', help='system of satellites',type=str) 
     args = parser.parse_args()
 
@@ -25,6 +25,8 @@ if __name__ == "__main__":
         scheduler_main()
     elif pod_type == "tool":
         pod_tool(year,doy,count,'tool')
+    elif pod_type == "prepare":
+        pod_tool(year,doy,count,'tool',True)
 
     
 

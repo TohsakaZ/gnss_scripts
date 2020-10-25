@@ -6,7 +6,7 @@ import configparser #读取ini配置文件
 
 logging.basicConfig(level=logging.INFO)
 
-sys_path='/home/iGMAS/pod_sysdata'
+sys_path='/home/zhenghongjie/work/pod_sysdata'
 
 def read_config(config_file=f'{sys_path}/pod_config_cs.ini'):
     if not os.path.exists(config_file):

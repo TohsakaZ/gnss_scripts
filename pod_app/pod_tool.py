@@ -48,7 +48,7 @@ def set_pod_log(t):
     main_logger.addHandler(infofile_handler)
     main_logger.addHandler(errorfile_handler)
 
-def pod_tool(year,doy_beg,count,pod_type):
+def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
     t=gnss_time(year,doy_beg)
     config_file=f"{dir['sys']}/pod_config_cs.ini"
     config=data_config(config_file)
@@ -76,6 +76,8 @@ def pod_tool(year,doy_beg,count,pod_type):
         pod.prepare_data()
 
         pod.edit_all_xml()
+        if is_preare:
+            continue
         if pod.amb_mode=='0':
             pod.run_pod_float()
         else:
