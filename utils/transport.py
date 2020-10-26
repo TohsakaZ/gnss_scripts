@@ -195,7 +195,7 @@ def http_download(domain,path,file_name,save_path):
         return False
     else:
         with open(save_path+"/"+file_name, 'wb') as fd:
-            for chunk in r.iter_content(chunk_size=128):
+            for chunk in r.iter_content(chunk_size=5000):
                 fd.write(chunk)
         time_end = time.time()
         logger.debug(f"download {file_name} Success! Spend: {time_end-time_beg:.3f}s ")
@@ -204,13 +204,15 @@ def http_download(domain,path,file_name,save_path):
 if __name__ == "__main__":
     from .import CDDIS_HTTP_DOMAIN
     logging.basicConfig(level=logging.DEBUG)
-    http_download(CDDIS_HTTP_DOMAIN,"/gps/products/2100/","xx","./")
+    #http_download(CDDIS_HTTP_DOMAIN,"/gps/products/2100/","xx","./")
     #uncompressfile("igs20P2100.snx.Z",delete_zip=True)
-    #try:
-    #    r = requests.get("https://cddis.nasa.gov/archive//gps/products/mgex/2124/xx.SP3.gz",stream=True)
-    #    r.raise_for_status()
-    #except requests.HTTPError as e:
-    #    logger.error(e)
+    try:
+        r = requests.get("https://cddis.nasa.gov/archive//gps/data/daily/2020/110/20d/*?list")
+        r.raise_for_status()
+        file_list = [ item.split()[0].strip() for item in r.text.split("\n") if item and "#" not in item] 
+        print(file_list)
+    except requests.HTTPError as e:
+        logger.error(e)
     #with open("sp3cod.gz", 'wb') as fd:
     #    for chunk in r.iter_content(chunk_size=128):
     #        fd.write(chunk)

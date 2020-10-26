@@ -1,6 +1,7 @@
 #-*- coding:utf-8 -*- 
 
 import os
+import requests
 import logging
 import traceback
 import threading
@@ -131,13 +132,13 @@ class obs_file(gnss_file):
             return False
 
     def init_filename(self,config):
-        self.domain = CDDIS_DOMAIN
-        self.method = FTP
+        self.domain = CDDIS_HTTP_DOMAIN 
+        self.method = HTTP
         self.obs_save_dir = config.obs_dir
         def temp_path(t):
             if self.source == "mgex" and t.year() < 2017:
                 return f"/gnss/data/campaign/mgex/daily/rinex3/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
-            return f"/pub/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
+            return f"/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
         self.obs_ftp_path = temp_path
         self.crx2rnxbin = config.crx2rnx_bindir()
         # for o file
@@ -179,7 +180,13 @@ class obs_file(gnss_file):
         self.add_lock.release()
         # site_list from ftp
         #logging.debug("Getting site list from ftp ....")
-        map_obsfiles = self.__get_site_list_from_ftp(gnsst)
+        if download_sites:
+            if self.method == FTP:
+                map_obsfiles = self.__get_site_list_from_ftp(gnsst)
+            elif self.method ==HTTP:
+                map_obsfiles = self.__get_site_list_from_http(gnsst)
+            else:
+                raise RuntimeError("Download Method is Wrong! Only use Ftp or Http")
  
         #interpresion
         self.add_lock.acquire()
@@ -197,14 +204,14 @@ class obs_file(gnss_file):
                 logger.debug(f"Can't find this site:{site} source:{self.source} time:{gnsst.str_yeardoy()} in ftpserver!")
         self.add_lock.release()
  
-    def download(self,thread_num=100):
+    def download(self,thread_num=5):
         logger.info(f"Begin download {self.__class__.__name__}")
 
         # site_list from need download
         logger.info("Get Obs Download list")
         #for i in range(self.time_length):
         #    self.get_download_list(self.t+i)
-        with ThreadPoolExecutor(max_workers=min(50, self.time_length)) as pool:
+        with ThreadPoolExecutor(max_workers=min(thread_num, self.time_length)) as pool:
             all_works = [pool.submit(self.get_download_list, self.t + i) for i in range(self.time_length)]
             futures = concurrent.futures.as_completed(all_works)
             for future in tqdm(futures, total=len(all_works), leave=False, desc="Get Download list"):
@@ -257,6 +264,20 @@ class obs_file(gnss_file):
  
         return map_files
 
+    def __get_site_list_from_http(self,t):
+        try:
+            url = self.domain + self.obs_ftp_path(t) + "/*?list"
+            r = requests.get(url)
+            r.raise_for_status()
+        except requests.HTTPError as e:
+            logger.error(e)
+            return{}
+        else:
+            file_list = [ item.split()[0].strip() for item in r.text.split("\n") if item and "#" not in item] 
+            map_files = { f[:4]:f for f in file_list}
+            return map_files
+ 
+        
 
 class clk_file(gnss_file):
     def __init__(self,time,config,AC="igs",Interval="30",time_length=1):
