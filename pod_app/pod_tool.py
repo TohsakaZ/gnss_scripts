@@ -124,7 +124,7 @@ def copy_product(t,pod_type,control=16):
             copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
             copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod")
         else:
-            copyfile(f"{src_dir2}/orbdif_fix",f"{pdu_dir2}/orbdif_wum")   
+            copyfile(f"{src_dir2}/orbdif_wum",f"{pdu_dir2}/orbdif_wum")   
             copyfile(f"{src_dir2}/orbdif_gbm",f"{pdu_dir2}/orbdif_gbm")
             copyfile(f"{src_dir2}/orbdif_cod",f"{pdu_dir2}/orbdif_cod") 
 
@@ -145,8 +145,12 @@ def upload_test(year,doy):
 
     pdu.append(f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
     slr.append(f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
-    overlap.append(f"{pdu_dir}/orbdif_fix")
-    overlap.append(f"{pdu_dir2}/orbdif_fix")
+    overlap.append(f"{pdu_dir}/orbdif_cod")
+    overlap.append(f"{pdu_dir}/orbdif_wum")
+    overlap.append(f"{pdu_dir}/orbdif_gbm")
+    overlap.append(f"{pdu_dir2}/orbdif_wum")
+    overlap.append(f"{pdu_dir2}/orbdif_cod")
+    overlap.append(f"{pdu_dir2}/orbdif_gbm")
 
     upload(pdu,host,username,password,dst_dir)
 
