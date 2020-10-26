@@ -13,4 +13,7 @@ CDDIS_HTTP_DOMAIN = "https://cddis.nasa.gov/archive/"
 DCB_DOMAIN = "ftp.aiub.unibe.ch"
 SLR_DOMAIN = "edc.dgfi.tum.de"
 
+HTTP = "http"
+FTP = "ftp"
+
 

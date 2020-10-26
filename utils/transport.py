@@ -13,6 +13,7 @@ import traceback
 from functools import wraps
 from concurrent.futures import ThreadPoolExecutor, wait, ALL_COMPLETED
 
+from .import FTP,HTTP
 from tqdm import tqdm
 from utils.file_operation import uncompressfile,movefile
 
@@ -55,10 +56,10 @@ class multi_download:
         self.download_list = download_list
         self.method = method
         self.max_thread_num = max_thread_num
-        if (self.method == "ftp"):
+        if (self.method == FTP):
             self.download_func = ftp_download
-        elif (self.method == "http"):
-            self.download_func = httpd_download 
+        elif (self.method == HTTP):
+            self.download_func = http_download 
         else:
             raise RuntimeError("Multi-Download method only have ftp or http!")
 
@@ -100,13 +101,13 @@ class multi_download:
 
     def start(self):
         thread_num =min(len(self.download_list),self.max_thread_num) 
-        logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num}")
+        logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num} Download Method is {self.method}")
         #for idx,info in enumerate(self.download_list):
         #    self.__single_download(idx,info[0],info[1],info[2],info[3],info[4])
         with ThreadPoolExecutor(max_workers=thread_num) as pool: 
             all_task = [ pool.submit(self.__single_download,idx,info[0],info[1],info[2],info[3],info[4]) for idx,info in enumerate(self.download_list)]
             futures = concurrent.futures.as_completed(all_task)
-            for future in tqdm(futures,total=len(all_task),desc=f"Multi-Ftp"):
+            for future in tqdm(futures,total=len(all_task),desc=f"Multi-Download"):
                 pass
         logger.info("All download is completed!")
         
@@ -181,13 +182,15 @@ def ftp_download(domain,path,file_name,save_path):
         return False
 
 
-def httpd_download(domain,path,file_name,save_path):
-    url = domain+"/"+path
+def http_download(domain,path,file_name,save_path):
+    url = domain+"/"+path+"/"+file_name
     time_beg = time.time()
     try:
         logger.debug(f"begin download file {file_name}...")
         r = requests.get(url,stream=True)
-    except requests.exceptions.RequestException:
+        r.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        logger.error(e)
         logger.error(f"Can't Connect Download {file_name} Fail!")
         return False
     else:
@@ -200,9 +203,14 @@ def httpd_download(domain,path,file_name,save_path):
 
 if __name__ == "__main__":
     from .import CDDIS_HTTP_DOMAIN
-    logging.basicConfig(level=logging.debug)
-    httpd_download(CDDIS_HTTP_DOMAIN,"/gps/products/mgex/2124/","GFZ0MGXRAP_20202650000_01D_05M_ORB.SP3.gz","./")
-    #r = requests.get("https://cddis.nasa.gov/archive//gps/products/mgex/2124/GFZ0MGXRAP_20202650000_01D_05M_ORB.SP3.gz",stream=True)
+    logging.basicConfig(level=logging.DEBUG)
+    http_download(CDDIS_HTTP_DOMAIN,"/gps/products/2100/","xx","./")
+    #uncompressfile("igs20P2100.snx.Z",delete_zip=True)
+    #try:
+    #    r = requests.get("https://cddis.nasa.gov/archive//gps/products/mgex/2124/xx.SP3.gz",stream=True)
+    #    r.raise_for_status()
+    #except requests.HTTPError as e:
+    #    logger.error(e)
     #with open("sp3cod.gz", 'wb') as fd:
     #    for chunk in r.iter_content(chunk_size=128):
     #        fd.write(chunk)
