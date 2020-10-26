@@ -204,8 +204,6 @@ def http_download(domain,path,file_name,save_path):
 if __name__ == "__main__":
     from .import CDDIS_HTTP_DOMAIN
     logging.basicConfig(level=logging.DEBUG)
-    #http_download(CDDIS_HTTP_DOMAIN,"/gps/products/2100/","xx","./")
-    #uncompressfile("igs20P2100.snx.Z",delete_zip=True)
     try:
         r = requests.get("https://cddis.nasa.gov/archive//gps/data/daily/2020/110/20d/*?list")
         r.raise_for_status()
@@ -213,8 +211,4 @@ if __name__ == "__main__":
         print(file_list)
     except requests.HTTPError as e:
         logger.error(e)
-    #with open("sp3cod.gz", 'wb') as fd:
-    #    for chunk in r.iter_content(chunk_size=128):
-    #        fd.write(chunk)
-    #uncompressfile("sp3cod.gz",delete_zip=True)
     
