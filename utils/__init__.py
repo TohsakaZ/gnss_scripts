@@ -9,7 +9,11 @@
 #from . import config 
 
 CDDIS_DOMAIN = "cddis.gsfc.nasa.gov" 
+CDDIS_HTTP_DOMAIN = "https://cddis.nasa.gov/archive/"
 DCB_DOMAIN = "ftp.aiub.unibe.ch"
 SLR_DOMAIN = "edc.dgfi.tum.de"
 
-iGMAS_HOST = "172.16.2.2"
+HTTP = "http"
+FTP = "ftp"
+
+

@@ -5,7 +5,7 @@ set doy = $2
 set count = $3
 set workdir = $4
 set sat = $5
-set bindir = /home/iGMAS/software/PANDA/bin
+set bindir = /home/iGMAS/software/PANDA/bin_wjq
 if ($sat == 'swarm-a') then
 	set satup = 'SWAA'
 	set satshort = 'swaa'
@@ -35,17 +35,23 @@ while($count)
    set dd_nn = `printf "%2s" "$dd_n"`
    set proddir = /home/iGMAS/gnss_product/leo/orbit/$yyyy/$cdoy1
    if ( -e $workdir/$yyyy$cdoy/$sat) then
-	cd $workdir/$yyyy$cdoy/$sat
-	cp cf_net cf_orb2sp3
-	sed -i "s/session length =.*/session length = $yyyy  $mm_n  $dd_n  0  0 86400   [GPST] ! year mo dd hh mi session_length(sec)/g" cf_orb2sp3
-	$bindir/orb2sp3 orb_$yyyy$cdoy'_'$sat -ctrl cf_orb2sp3 -sp3 SGG$satup$yyyy$cdoy1'0.sp3' -intv 10
-	sed -i '/^V/d' SGG$satup$yyyy$cdoy1'0.sp3'
-	sed -i "s/aV$yyyy  0/aP$yyyy  $mm_nn/" SGG$satup$yyyy$cdoy1'0.sp3'
-	sed -i "s/$yyyy\*\*\*/$yyyy/g" SGG$satup$yyyy$cdoy1'0.sp3'
-	tar -cf SGG$satup$yyyy$cdoy1'0.SP3.gz' SGG$satup$yyyy$cdoy1'0.sp3'
-	if (! -d $proddir) mkdir -p $proddir
-	cp *gz $proddir/
-   endif
+		cd $workdir/$yyyy$cdoy/$sat
+		cp cf_net cf_orb2sp3
+		sed -i "s/session length =.*/session length = $yyyy  $mm_n  $dd_n  0  0 86400   [GPST] ! year mo dd hh mi session_length(sec)/g" cf_orb2sp3
+		$bindir/orb2sp3 orb_$yyyy$cdoy'_'$sat -ctrl cf_orb2sp3 -sp3 SGG$satup$yyyy$cdoy1'0.sp3' -intv 10
+		sed -i '/^V/d' SGG$satup$yyyy$cdoy1'0.sp3'
+		sed -i "s/aV$yyyy  0/aP$yyyy  $mm_nn/" SGG$satup$yyyy$cdoy1'0.sp3'
+		sed -i "s/$yyyy\*\*\*/$yyyy/g" SGG$satup$yyyy$cdoy1'0.sp3'
+        sed -i "s/PANDA/GREAT/"  SGG$satup$yyyy$cdoy1'0.sp3'
+		gzip SGG$satup$yyyy$cdoy1'0.sp3'
+		if (! -d $proddir) mkdir -p $proddir
+		set D = `tail -1 save_panda/orbfit_a2 | awk '{print($2)}'`
+ 		if ( $D <= 30 ) then
+			cp *gz $proddir/
+		else
+			cp *.gz /home/iGMAS/gnss_product/leo/orbit/error/
+		endif
+ 	 endif
   @ count --
   @ doy ++
 end

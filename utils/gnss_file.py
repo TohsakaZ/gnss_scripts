@@ -1,6 +1,7 @@
 #-*- coding:utf-8 -*- 
 
 import os
+import requests
 import logging
 import traceback
 import threading
@@ -17,9 +18,10 @@ from tqdm import tqdm
 from .gnss_time import gnss_time
 from .file_operation import uncompressfile,copyfile,removefile
 from .config import gnss_config
-from .transport import multi_ftpdownload
+from .transport import multi_download
 from .run import run
-from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN
+from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN,CDDIS_HTTP_DOMAIN
+from .import HTTP,FTP
 
 logger = logging.getLogger("main.gnss_file")
 
@@ -46,6 +48,7 @@ class gnss_file(ABC):
         self.src_files=[]
         self.save_dir = [] 
         self.time_length = time_length
+        self.method=HTTP #ftp or http
         self.init_filename(config)
         
 
@@ -64,7 +67,7 @@ class gnss_file(ABC):
         for idx,src_f in enumerate(self.src_files):
             copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,exist_ignore=False)
 
-    def download(self,thread_num=50,overwrite=False):
+    def download(self,thread_num=5,overwrite=False):
 
         download_info  = f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} length: {self.time_length}"
         logger.info(f"Begin download {download_info}")
@@ -81,8 +84,8 @@ class gnss_file(ABC):
             download_list= []
             for idx in download_idx:
                 download_list.append([self.domain,self.address[idx],self.zip_files[idx],self.save_dir[idx],self.src_files[idx]])
-            multidownload = multi_ftpdownload(download_list,max_thread_num=thread_num)
-            multidownload.multi_download()
+            multidownload = multi_download(download_list,self.method,max_thread_num=thread_num)
+            multidownload.start()
             error_info = multidownload.error_info
 
         if len(error_info) >0 :
@@ -129,12 +132,13 @@ class obs_file(gnss_file):
             return False
 
     def init_filename(self,config):
-        self.domain = CDDIS_DOMAIN
+        self.domain = CDDIS_HTTP_DOMAIN 
+        self.method = HTTP
         self.obs_save_dir = config.obs_dir
         def temp_path(t):
             if self.source == "mgex" and t.year() < 2017:
                 return f"/gnss/data/campaign/mgex/daily/rinex3/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
-            return f"/pub/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
+            return f"/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
         self.obs_ftp_path = temp_path
         self.crx2rnxbin = config.crx2rnx_bindir()
         # for o file
@@ -176,7 +180,13 @@ class obs_file(gnss_file):
         self.add_lock.release()
         # site_list from ftp
         #logging.debug("Getting site list from ftp ....")
-        map_obsfiles = self.__get_site_list_from_ftp(gnsst)
+        if download_sites:
+            if self.method == FTP:
+                map_obsfiles = self.__get_site_list_from_ftp(gnsst)
+            elif self.method ==HTTP:
+                map_obsfiles = self.__get_site_list_from_http(gnsst)
+            else:
+                raise RuntimeError("Download Method is Wrong! Only use Ftp or Http")
  
         #interpresion
         self.add_lock.acquire()
@@ -194,14 +204,14 @@ class obs_file(gnss_file):
                 logger.debug(f"Can't find this site:{site} source:{self.source} time:{gnsst.str_yeardoy()} in ftpserver!")
         self.add_lock.release()
  
-    def download(self,thread_num=100):
+    def download(self,thread_num=5):
         logger.info(f"Begin download {self.__class__.__name__}")
 
         # site_list from need download
         logger.info("Get Obs Download list")
         #for i in range(self.time_length):
         #    self.get_download_list(self.t+i)
-        with ThreadPoolExecutor(max_workers=min(50, self.time_length)) as pool:
+        with ThreadPoolExecutor(max_workers=min(thread_num, self.time_length)) as pool:
             all_works = [pool.submit(self.get_download_list, self.t + i) for i in range(self.time_length)]
             futures = concurrent.futures.as_completed(all_works)
             for future in tqdm(futures, total=len(all_works), leave=False, desc="Get Download list"):
@@ -254,6 +264,20 @@ class obs_file(gnss_file):
  
         return map_files
 
+    def __get_site_list_from_http(self,t):
+        try:
+            url = self.domain + self.obs_ftp_path(t) + "/*?list"
+            r = requests.get(url)
+            r.raise_for_status()
+        except requests.HTTPError as e:
+            logger.error(e)
+            return{}
+        else:
+            file_list = [ item.split()[0].strip() for item in r.text.split("\n") if item and "#" not in item] 
+            map_files = { f[:4]:f for f in file_list}
+            return map_files
+ 
+        
 
 class clk_file(gnss_file):
     def __init__(self,time,config,AC="igs",Interval="30",time_length=1):
@@ -270,15 +294,15 @@ class clk_file(gnss_file):
                 self.src_files.append(f"igs{self.t.gwk()}{self.t.gwkd()}.clk")
 
             self.zip_files.append(self.src_files[-1]+".Z")
-            self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            self.domain = CDDIS_DOMAIN
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
         elif self.AC == "igr":
             self.src_files.append(f"igr{self.t.gwk()}{self.t.gwkd()}.clk")
             self.zip_files.append(self.src_files[-1]+".Z")
-            self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            self.domain = CDDIS_DOMAIN
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
         elif self.AC == "gbm":
@@ -288,8 +312,8 @@ class clk_file(gnss_file):
             else:
                 self.src_files.append(f"GFZ0MGXRAP_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain =CDDIS_DOMAIN
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
         elif self.AC == "wum":
@@ -299,15 +323,15 @@ class clk_file(gnss_file):
             else:
                 self.src_files.append(f"WUM0MGXFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain =CDDIS_DOMAIN
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
         elif self.AC == "cod":
             if self.intv==5:
                 self.src_files.append(f"cod{self.t.gwk()}{self.t.gwkd()}.clk_05s")
                 self.zip_files.append(self.src_files[-1]+".Z")
-                self.address.append(f"/pub/gps/products/{self.t.gwk()}")
+                self.address.append(f"/gps/products/{self.t.gwk()}")
             else:
                 if self.t.gwk() <= 1961:
                     self.src_files.append(f"com{self.t.gwk()}{self.t.gwkd()}.clk")
@@ -315,8 +339,8 @@ class clk_file(gnss_file):
                 else :
                     self.src_files.append(f"COD0MGXFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
                     self.zip_files.append(self.src_files[-1]+".gz")
-                self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain =CDDIS_DOMAIN
+                self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain =  CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
         elif self.AC == "cod_rap":
@@ -324,12 +348,13 @@ class clk_file(gnss_file):
             self.zip_files.append(self.src_files[-1])
             self.address.append("/CODE")
             self.domain = DCB_DOMAIN
+            self.method = FTP
             self.save_dir.append(config.clk_dir(self.t))
         elif self.AC == "grm":
             self.src_files.append(f"GRG0MGXFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
             self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain =CDDIS_DOMAIN
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
         self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.clk"
@@ -345,15 +370,15 @@ class sp3_file(gnss_file):
         if self.AC == "igs":
             self.src_files.append(f"igs{self.t.gwk()}{self.t.gwkd()}.sp3")
             self.zip_files.append(self.src_files[-1]+".Z")
-            self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            self.domain =CDDIS_DOMAIN
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "igr":
             self.src_files.append(f"igr{self.t.gwk()}{self.t.gwkd()}.sp3")
             self.zip_files.append(self.src_files[-1]+".Z")
-            self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            self.domain =CDDIS_DOMAIN
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "gbm":
@@ -363,8 +388,8 @@ class sp3_file(gnss_file):
             else:
                 self.src_files.append(f"GFZ0MGXRAP_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain = CDDIS_DOMAIN 
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "wum":
@@ -374,8 +399,8 @@ class sp3_file(gnss_file):
             else:
                 self.src_files.append(f"WUM0MGXFIN_{self.t.str_yeardoy()}0000_01D_15M_ORB.SP3")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain = CDDIS_DOMAIN 
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain =  CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "cod":
@@ -385,8 +410,8 @@ class sp3_file(gnss_file):
             else:
                 self.src_files.append(f"COD0MGXFIN_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain = CDDIS_DOMAIN 
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "cod_rap":
@@ -395,13 +420,14 @@ class sp3_file(gnss_file):
             self.zip_files.append(self.src_files[-1])
             self.address.append(f"/CODE")
             self.domain = DCB_DOMAIN 
+            self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
         
         elif self.AC == "grm":
             self.src_files.append(f"GRG0MGXFIN_{self.t.str_yeardoy()}0000_01D_15M_ORB.SP3")
             self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
-            self.domain = CDDIS_DOMAIN 
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.sp3_dir(self.t))
 
         self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.sp3"
@@ -418,38 +444,10 @@ class snx_file(gnss_file):
             return
         self.src_files.append(f"igs{self.t.str_yr()}P{self.t.gwk()}.snx")
         self.zip_files.append(self.src_files[-1]+".Z")
-        self.address.append(f"/pub/gps/products/{self.t.gwk()}" )
-        self.domain = CDDIS_DOMAIN
+        self.address.append(f"/gps/products/{self.t.gwk()}" )
+        self.domain = CDDIS_HTTP_DOMAIN
         self.save_dir.append(config.snx_dir(self.t))
 
-
-    #TODO:Cant' download week or daily in multi-day snx download
-    #def download(self):
-
-    #    logger.info("begin download snx file")
-    #    if not self.check_exist():
-    #        for i,src_f in enumerate(self.src_files):
-    #            logger.warning(f"Alreay have the file {self.save_dir[i]}/{src_f} Don't need Download")
-    #        return True
-
-    #    ## add zip file
-    #    snx_zipfiles_queue = []
-    #    for year in (self.t.year(),self.t.year()-1,self.t.year()+1):
-    #        t = gnss_time(year,self.t.doy())
-    #        snx_file_pre = f"igs{t.str_yr()}P{t.gwk()}"
-
-    #        ### Week snx file
-    #        snx_zipfiles_queue.append(snx_file_pre+".snx.Z")
-    #        for weekday in range(7):
-    #            ### Daily snx file
-    #            snx_zipfiles_queue.append(snx_file_pre+f"{weekday}.snx.Z")
-
-    #    for zip_f in snx_zipfiles_queue:
-    #        self.zip_files[0] = zip_f
-    #        if super(snx_file,self).download():
-    #            return True
-
-    #    return False
 
 class dcb_triple_file(gnss_file):
 
@@ -459,13 +457,42 @@ class dcb_triple_file(gnss_file):
 
         self.src_files.append(self.zip_files[-1][:-3])
 
-        self.address.append(f"/pub/gps/products/mgex/dcb/{self.t.str_year()}")
+        self.address.append(f"/gps/products/mgex/dcb/{self.t.str_year()}")
 
-        self.domain = CDDIS_DOMAIN
+        self.domain = CDDIS_HTTP_DOMAIN
 
         self.save_dir.append(config.dcb_dir(self.t))
     
+class nav_file(gnss_file):
 
+
+    @time_length_decorator
+    def init_filename(self,config):
+        self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.Z") 
+        self.src_files.append(self.zip_files[-1][:-2])
+        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+
+        self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}g.Z")
+        self.src_files.append(self.zip_files[-1][:-2])
+        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+
+        # brdm from short name to long name from 2020 173
+        if self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020:
+            self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
+            self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
+            #self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
+            self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+        else:
+            self.zip_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p.Z")
+            self.src_files.append(self.zip_files[-1][:-2])
+            self.address.append(f"/gps/data/campaign/mgex/daily/rinex3/{self.t.year()}/brdm")
+
+        self.domain = CDDIS_HTTP_DOMAIN
+
+        self.save_dir.append(config.nav_dir(self.t))
+        self.save_dir.append(config.nav_dir(self.t))
+        self.save_dir.append(config.nav_dir(self.t))
+ 
        
 class dcb_file(gnss_file):
 
@@ -487,41 +514,13 @@ class dcb_file(gnss_file):
         self.address= self.address + [dcb_dir]*3
 
         self.domain = DCB_DOMAIN
+        self.method = FTP
 
         self.save_dir.append(config.dcb_dir(self.t))
         self.save_dir.append(config.dcb_dir(self.t))
         self.save_dir.append(config.dcb_dir(self.t))
 
-class nav_file(gnss_file):
-
-
-    @time_length_decorator
-    def init_filename(self,config):
-        self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.Z") 
-        self.src_files.append(self.zip_files[-1][:-2])
-        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
-
-        self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}g.Z")
-        self.src_files.append(self.zip_files[-1][:-2])
-        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
-
-        # brdm from short name to long name from 2020 173
-        if self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020:
-            self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
-            self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
-            #self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
-            self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
-        else:
-            self.zip_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p.Z")
-            self.src_files.append(self.zip_files[-1][:-2])
-            self.address.append(f"/pub/gps/data/campaign/mgex/daily/rinex3/{self.t.year()}/brdm")
-
-        self.domain = CDDIS_DOMAIN
-
-        self.save_dir.append(config.nav_dir(self.t))
-        self.save_dir.append(config.nav_dir(self.t))
-        self.save_dir.append(config.nav_dir(self.t))
-       
+      
 
 class   slr_file(gnss_file):
 
@@ -534,6 +533,7 @@ class   slr_file(gnss_file):
                  "compassg1","compassi3","compassi5","compassi6b","compassm3"]
 
         self.domain = SLR_DOMAIN
+        self.method = FTP
         
         for sat in slr_sats:
             if f"{sat}_{self.t.year()}{self.t.str_month()}.npt" in self.src_files:

@@ -1,5 +1,7 @@
 #-*- coding:utf-8 -*-
 
+import sys
+import requests
 import os
 import time
 import paramiko
@@ -11,6 +13,7 @@ import traceback
 from functools import wraps
 from concurrent.futures import ThreadPoolExecutor, wait, ALL_COMPLETED
 
+from .import FTP,HTTP
 from tqdm import tqdm
 from utils.file_operation import uncompressfile,movefile
 
@@ -44,14 +47,21 @@ def upload(filelist,host,username,password,dst_dir):
             logger.error(f"Upload {f} Fail!!!!")
 
 
-class multi_ftpdownload:
+class multi_download:
 
-    def __init__(self,download_list,max_thread_num=20):
+    def __init__(self,download_list,method,max_thread_num=5):
         self.mutex = threading.Lock()
         self.error_info = []
         self.dir_mutex = threading.Lock()
         self.download_list = download_list
+        self.method = method
         self.max_thread_num = max_thread_num
+        if (self.method == FTP):
+            self.download_func = ftp_download
+        elif (self.method == HTTP):
+            self.download_func = http_download 
+        else:
+            raise RuntimeError("Multi-Download method only have ftp or http!")
 
     def __add_error_info(self,error_info):
         self.mutex.acquire()
@@ -73,7 +83,7 @@ class multi_ftpdownload:
 
         logger.debug("make dirs end")
 
-        if not ftp_download(domain,path,zip_f,save_path):
+        if not self.download_func(domain,path,zip_f,save_path):
             self.__add_error_info(idx)
             return
 
@@ -89,15 +99,15 @@ class multi_ftpdownload:
                 return 
         return
 
-    def multi_download(self):
+    def start(self):
         thread_num =min(len(self.download_list),self.max_thread_num) 
-        logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num}")
+        logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num} Download Method is {self.method}")
         #for idx,info in enumerate(self.download_list):
         #    self.__single_download(idx,info[0],info[1],info[2],info[3],info[4])
         with ThreadPoolExecutor(max_workers=thread_num) as pool: 
             all_task = [ pool.submit(self.__single_download,idx,info[0],info[1],info[2],info[3],info[4]) for idx,info in enumerate(self.download_list)]
             futures = concurrent.futures.as_completed(all_task)
-            for future in tqdm(futures,total=len(all_task),desc=f"Multi-Ftp"):
+            for future in tqdm(futures,total=len(all_task),desc=f"Multi-Download"):
                 pass
         logger.info("All download is completed!")
         
@@ -171,3 +181,34 @@ def ftp_download(domain,path,file_name,save_path):
         logger.error(f"Can't Connect Download {file_name} Fail!")
         return False
 
+
+def http_download(domain,path,file_name,save_path):
+    url = domain+"/"+path+"/"+file_name
+    time_beg = time.time()
+    try:
+        logger.debug(f"begin download file {file_name}...")
+        r = requests.get(url,stream=True)
+        r.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        logger.error(e)
+        logger.error(f"Can't Connect Download {file_name} Fail!")
+        return False
+    else:
+        with open(save_path+"/"+file_name, 'wb') as fd:
+            for chunk in r.iter_content(chunk_size=5000):
+                fd.write(chunk)
+        time_end = time.time()
+        logger.debug(f"download {file_name} Success! Spend: {time_end-time_beg:.3f}s ")
+        return True
+
+if __name__ == "__main__":
+    from .import CDDIS_HTTP_DOMAIN
+    logging.basicConfig(level=logging.DEBUG)
+    try:
+        r = requests.get("https://cddis.nasa.gov/archive//gps/data/daily/2020/110/20d/*?list")
+        r.raise_for_status()
+        file_list = [ item.split()[0].strip() for item in r.text.split("\n") if item and "#" not in item] 
+        print(file_list)
+    except requests.HTTPError as e:
+        logger.error(e)
+    

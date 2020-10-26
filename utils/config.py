@@ -51,7 +51,7 @@ class data_config:
         return self.data_info["conveop_bindir"]
 
     def thread_num(self):
-        return int(dict(self.data_info).setdefault("thread_num",100))
+        return int(dict(self.data_info).setdefault("thread_num",5))
     
     @decorator_config
     def sp3_dir(self,time):

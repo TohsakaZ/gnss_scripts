@@ -22,7 +22,7 @@ else if ($sat == 'swarm-c') then
 endif
 set tmpdir = /home/iGMAS/gnss_data/download_leo/
 set sysdir = /home/iGMAS/Scripts/templates/leo_sysdata
-set bindir = /home/iGMAS/software/PANDA/bin
+set bindir = /home/iGMAS/software/PANDA/bin_wjq
 cd $workdir
  if(! -d SLR) mkdir SLR
 while ($count)
@@ -59,8 +59,10 @@ while ($count)
   cp $sysdir/LRA_corr.txt LRA_corr.txt
   cp $tmpdir/$longname'_'$yyyy$mm_n'.npt' ../../SLR/$longname'_'$yyyy$mm_n'.npt'
   rm _slr
- $bindir/slromc cf_slromc >! c_slromc
- cp omc_$yyyy$cdoy'_slr' $fitdir/slr_$yyyy$cdoy1'_'$sat  
+  $bindir/slromc cf_slromc >! c_slromc
+  grep -E ' 7839 | 7105 | 7119 | 7840 | 7501 | 7941 | 7825 | 7841 | 7090 | 8834 | 7594 | 7810 ' omc_$yyyy$cdoy'_slr' >> omc_$yyyy$cdoy'_slr_hq' 
+  cp omc_$yyyy$cdoy'_slr' $fitdir/slr_$yyyy$cdoy1'_'$sat 
+  cp omc_$yyyy$cdoy'_slr_hq' $fitdir/slr_$yyyy$cdoy1'_'$sat'_hq'
   @ count --
   @ doy ++
 end

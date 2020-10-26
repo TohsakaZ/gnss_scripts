@@ -6,7 +6,7 @@ import configparser #读取ini配置文件
 
 logger = logging.getLogger("main.pod_process")
 
-sys_path='/home/iGMAS/pod_sysdata'
+sys_path='/home/zhenghongjie/work/pod_sysdata'
 
 def get_ac(ac):
     aclist = []
