@@ -7,6 +7,7 @@ from utils.transport import upload
 from datetime import datetime
 
 log_dir = "/home/iGMAS/log/osb/"
+ion_dir= "/home/iGMAS/project/osb_scheduler/ION"
 
 logger = logging.getLogger("main.obs_main")
 
@@ -23,6 +24,11 @@ def osb_main(t,length=1):
         os.system(f"tar -zcvf {product_name}.tar.gz {product_name}")
         upload([f"{product_name}.tar.gz"],"172.18.120.0","zhenghongjie","zhenghongjie",f"/data/iGMAS/gnss_product/products/osb/{time.gwk()}/")
 
+def download_ion():
+    gmt = datetime.now()
+    os.chdir(ion_dir)
+    os.system(f"wget ftp://ftp.aiub.unibe.ch/CODE/{gmt.year}/*.ION.Z")
+
 def osb_daily():
     gmt= datetime.now()
     t = gnss_time(gmt.year,gmt.month,gmt.day)
@@ -31,4 +37,5 @@ def osb_daily():
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    osb_main(gnss_time(2020,245),38) 
+    #osb_main(gnss_time(2020,245),38) 
+    download_ion()
