@@ -17,7 +17,7 @@ from tqdm import tqdm
 from .gnss_time import gnss_time
 from .file_operation import uncompressfile,copyfile,removefile
 from .config import gnss_config
-from .transport import multi_ftpdownload
+from .transport import multi_download
 from .run import run
 from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN
 
@@ -81,7 +81,7 @@ class gnss_file(ABC):
             download_list= []
             for idx in download_idx:
                 download_list.append([self.domain,self.address[idx],self.zip_files[idx],self.save_dir[idx],self.src_files[idx]])
-            multidownload = multi_ftpdownload(download_list,max_thread_num=thread_num)
+            multidownload = multi_download(download_list,max_thread_num=thread_num)
             multidownload.multi_download()
             error_info = multidownload.error_info
 

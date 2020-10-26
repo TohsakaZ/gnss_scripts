@@ -1,5 +1,7 @@
 #-*- coding:utf-8 -*-
 
+import sys
+import requests
 import os
 import time
 import paramiko
@@ -44,14 +46,21 @@ def upload(filelist,host,username,password,dst_dir):
             logger.error(f"Upload {f} Fail!!!!")
 
 
-class multi_ftpdownload:
+class multi_download:
 
-    def __init__(self,download_list,max_thread_num=20):
+    def __init__(self,download_list,method,max_thread_num=5):
         self.mutex = threading.Lock()
         self.error_info = []
         self.dir_mutex = threading.Lock()
         self.download_list = download_list
+        self.method = method
         self.max_thread_num = max_thread_num
+        if (self.method == "ftp"):
+            self.download_func = ftp_download
+        elif (self.method == "http"):
+            self.download_func = httpd_download 
+        else:
+            raise RuntimeError("Multi-Download method only have ftp or http!")
 
     def __add_error_info(self,error_info):
         self.mutex.acquire()
@@ -73,7 +82,7 @@ class multi_ftpdownload:
 
         logger.debug("make dirs end")
 
-        if not ftp_download(domain,path,zip_f,save_path):
+        if not self.download_func(domain,path,zip_f,save_path):
             self.__add_error_info(idx)
             return
 
@@ -89,7 +98,7 @@ class multi_ftpdownload:
                 return 
         return
 
-    def multi_download(self):
+    def start(self):
         thread_num =min(len(self.download_list),self.max_thread_num) 
         logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num}")
         #for idx,info in enumerate(self.download_list):
@@ -171,3 +180,31 @@ def ftp_download(domain,path,file_name,save_path):
         logger.error(f"Can't Connect Download {file_name} Fail!")
         return False
 
+
+def httpd_download(domain,path,file_name,save_path):
+    url = domain+"/"+path
+    time_beg = time.time()
+    try:
+        logger.debug(f"begin download file {file_name}...")
+        r = requests.get(url,stream=True)
+    except requests.exceptions.RequestException:
+        logger.error(f"Can't Connect Download {file_name} Fail!")
+        return False
+    else:
+        with open(save_path+"/"+file_name, 'wb') as fd:
+            for chunk in r.iter_content(chunk_size=128):
+                fd.write(chunk)
+        time_end = time.time()
+        logger.debug(f"download {file_name} Success! Spend: {time_end-time_beg:.3f}s ")
+        return True
+
+if __name__ == "__main__":
+    from .import CDDIS_HTTP_DOMAIN
+    logging.basicConfig(level=logging.debug)
+    httpd_download(CDDIS_HTTP_DOMAIN,"/gps/products/mgex/2124/","GFZ0MGXRAP_20202650000_01D_05M_ORB.SP3.gz","./")
+    #r = requests.get("https://cddis.nasa.gov/archive//gps/products/mgex/2124/GFZ0MGXRAP_20202650000_01D_05M_ORB.SP3.gz",stream=True)
+    #with open("sp3cod.gz", 'wb') as fd:
+    #    for chunk in r.iter_content(chunk_size=128):
+    #        fd.write(chunk)
+    #uncompressfile("sp3cod.gz",delete_zip=True)
+    
