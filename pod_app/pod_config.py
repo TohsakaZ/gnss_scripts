@@ -6,7 +6,7 @@ import configparser #读取ini配置文件
 
 logger = logging.getLogger("main.pod_process")
 
-sys_path='/home/zhenghongjie/work/pod_sysdata'
+sys_path='/home/iGMAS/pod_sysdata'
 
 def get_ac(ac):
     aclist = []
@@ -18,6 +18,7 @@ def get_ac(ac):
         aclist.append('cod')
     return aclist
 
+'''read config file'''
 def read_config(config_file=f'{sys_path}/pod_config_cs.ini'):
     if not os.path.exists(config_file):
         logger.error("Don't give " + config_file)
