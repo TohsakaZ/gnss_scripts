@@ -284,52 +284,51 @@ def download_main(year,doy,pod_type):
     gnss_files['slr']=slr_file(t,config)
 
     logger.info(f"Begin download data of {t.year()}-{t.month()}-{t.day()}......")
-    #gnss_files['obs'].download(thread_num=2)
+    gnss_files['obs'].download(thread_num=5)
     gnss_files['nav'].download()
     gnss_files['nav_pre'].download()
-    gnss_files['nav_post'].download()
     gnss_files['snx'].download()
     gnss_files['dcb'].download()
     gnss_files['slr'].download(overwrite=True)
 
-    '''download obs by ftpdown'''
-    ftpdowns_main(t,obs_dir)
-    '''unzip & rename & crx2rnx obs files'''
-    if os.path.exists(obs_dir):
-        obsFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}o']
-    else:
-        obsFiles=[]
-    
-    if not os.path.exists(obs_dir) or len(obsFiles) <= 80:
-        zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
-        for crx in zipFiles:
-            if not crx[0:4].lower() in site_list:
-                os.remove(obs_dir+'/'+crx)
-        os.chdir(obs_dir)
-
-        zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
-
-        new_list=list_of_groups(zipFiles,2)
-        thread=len(new_list)
-        if not thread == 0:
-            with ThreadPoolExecutor(max_workers=thread) as pool:    
-                all_works=[pool.submit(crx2rnx,obs_dir,new_list[i]) for i in range(thread)]
-                normal_end = True
-                for future in concurrent.futures.as_completed(all_works):
-                    try:
-                        res = future.result()
-                    except Exception as e:
-                        normal_end = False
-                        logger.exception("Crx2rnx obs Thread Process fail! ")
-    
-            if  normal_end==False:
-                raise RuntimeError("Some crx2rnx obs Thread Fail! Checkt the Log File!")
-
-        orgFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}d']
-        for org in orgFiles:
-            os.remove(obs_dir+'/'+org)
-    else:
-        logger.info(f"Enough obs files, skip crx2rnx!")
+    #'''download obs by ftpdown'''
+    #ftpdowns_main(t,obs_dir)
+    #'''unzip & rename & crx2rnx obs files'''
+    #if os.path.exists(obs_dir):
+    #    obsFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}o']
+    #else:
+    #    obsFiles=[]
+    #
+    #if not os.path.exists(obs_dir) or len(obsFiles) <= 80:
+    #    zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
+    #    for crx in zipFiles:
+    #        if not crx[0:4].lower() in site_list:
+    #            os.remove(obs_dir+'/'+crx)
+    #    os.chdir(obs_dir)
+#
+    #    zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
+#
+    #    new_list=list_of_groups(zipFiles,2)
+    #    thread=len(new_list)
+    #    if not thread == 0:
+    #        with ThreadPoolExecutor(max_workers=thread) as pool:    
+    #            all_works=[pool.submit(crx2rnx,obs_dir,new_list[i]) for i in range(thread)]
+    #            normal_end = True
+    #            for future in concurrent.futures.as_completed(all_works):
+    #                try:
+    #                    res = future.result()
+    #                except Exception as e:
+    #                    normal_end = False
+    #                    logger.exception("Crx2rnx obs Thread Process fail! ")
+    #
+    #        #if  normal_end==False:
+    #        #    raise RuntimeError("Some crx2rnx obs Thread Fail! Checkt the Log File!")
+#
+    #    orgFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}d']
+    #    for org in orgFiles:
+    #        os.remove(obs_dir+'/'+org)
+    #else:
+    #    logger.info(f"Enough obs files, skip crx2rnx!")
     '''trimcor obs files'''
     trimcor_multi(t.year(),t.doy())
 
@@ -340,6 +339,7 @@ def download_main(year,doy,pod_type):
         gnss_files['sp3_post']=sp3_file(t_post,config,sp3_ac,1)
         gnss_files['sp3_early']=sp3_file(t_preweek,config,sp3_ac,3)
         if pod_type == 'tool':
+            gnss_files['nav_post'].download()
             gnss_files['sp3'].download()
             gnss_files['sp3_pre'].download()
             gnss_files['sp3_post'].download()
