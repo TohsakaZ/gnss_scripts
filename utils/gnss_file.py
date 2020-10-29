@@ -520,7 +520,21 @@ class dcb_file(gnss_file):
         self.save_dir.append(config.dcb_dir(self.t))
         self.save_dir.append(config.dcb_dir(self.t))
 
-      
+class ion_file(gnss_file):
+
+    @time_length_decorator
+    def init_filename(self,config):
+        if f"COD{self.t.gwk()}{self.t.gwkd()}.ION.Z" in self.zip_files:
+            return
+        
+        self.domain = DCB_DOMAIN
+        self.method = FTP
+
+        self.zip_files.append(f"COD{self.t.gwk()}{self.t.gwkd()}.ION.Z")
+        self.src_files.append(self.zip_files[-1][:-2])
+        self.address.append(f"/CODE/{self.t.str_year()}")
+        self.save_dir.append(config.ion_dir(self.t))
+
 
 class   slr_file(gnss_file):
 

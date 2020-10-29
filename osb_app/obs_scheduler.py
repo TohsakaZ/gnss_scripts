@@ -19,7 +19,7 @@ from apscheduler.jobstores.memory import MemoryJobStore
 from apscheduler.executors.pool import ProcessPoolExecutor
 from apscheduler.events import EVENT_JOB_ERROR
 
-from osb_app.osb_main import osb_daily
+from osb_app.osb_main import osb_daily,download_ion_daily
 
 def error_listener(event):
     if (event.exception):
@@ -55,6 +55,7 @@ def scheduler_main():
     #Setting scheduler
     scheduler = BlockingScheduler(jobstores=jobstores,excutors=excutors)
     scheduler.add_job(osb_daily,id='osb',trigger='cron',hour='18',minute='00')
+    scheduler.add_job(download_ion_daily,id='download_ion',trigger='cron',hour='8',minute='00')
     scheduler.add_listener(error_listener,EVENT_JOB_ERROR)
     scheduler.start()
 
