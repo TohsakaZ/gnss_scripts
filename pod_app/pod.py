@@ -65,6 +65,10 @@ class gnss_pod():
         self.site_list=read_sitelist(self.sys_dir+'/site_list')
         self.work_dir = f"{dir['project']}/{self.t.year():04}{self.t.doy():03}"
         self.pdu_dir=f"{dir['pdu']}/{self.t.year():04}{self.t.doy():03}"
+        if not os.path.exists(self.pdu_dir):
+            os.makedirs(self.pdu_dir)
+        if not os.path.exists(self.work_dir):
+            os.makedirs(self.work_dir)
 
         self.gnss_files = {
             "dcb": dcb_file(self.t - 31, self.config),

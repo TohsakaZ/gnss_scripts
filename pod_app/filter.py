@@ -132,12 +132,13 @@ class filter_pod():
         bad_sta_lc=[]
         for i in range(len(epoch_list)):
             this_epoch,max_lc,max_pc,index_max_lc,index_max_pc=find_max_res(lei[i])
-            bad_sat_pc.append(lei[i].sat[index_max_pc])
-            bad_sta_pc.append(lei[i].sta[index_max_pc])
-            bad_sat_lc.append(lei[i].sat[index_max_lc])
-            bad_sta_lc.append(lei[i].sta[index_max_lc])
-            #print (this_epoch,lei[i].sat[index_max_lc],lei[i].sta[index_max_lc],max_lc)
-            #print (this_epoch,lei[i].sat[index_max_pc],lei[i].sta[index_max_pc],max_pc)
+            if max_pc != 0 and max_lc != 0:
+                bad_sat_pc.append(lei[i].sat[index_max_pc])
+                bad_sta_pc.append(lei[i].sta[index_max_pc])
+                bad_sat_lc.append(lei[i].sat[index_max_lc])
+                bad_sta_lc.append(lei[i].sta[index_max_lc])
+                #print (this_epoch,lei[i].sat[index_max_lc],lei[i].sta[index_max_lc],max_lc)
+                #print (this_epoch,lei[i].sat[index_max_pc],lei[i].sta[index_max_pc],max_pc)
             
             if max_lc >= lc_thres:
                 that_epoch,big_sat,big_sta=find_over_thres(lei[i],'lc',lc_thres,pc_thres)
@@ -451,11 +452,14 @@ def remove_sta(sta):
             os.system(f"sed -i '/{sta.lower()}/d' xml/pod.xml")        
 
 def find_max_res(epoch_res):
-    max_lc=max(epoch_res.lc)
-    max_pc=max(epoch_res.pc)
-    index_max_lc=epoch_res.lc.index(max_lc)
-    index_max_pc=epoch_res.pc.index(max_pc)
-    return epoch_res.epoch,max_lc,max_pc,index_max_lc,index_max_pc
+    if len(epoch_res.lc) != 0 and len(epoch_res.pc) != 0:
+        max_lc=max(epoch_res.lc)
+        index_max_lc=epoch_res.lc.index(max_lc)
+        max_pc=max(epoch_res.pc) 
+        index_max_pc=epoch_res.pc.index(max_pc)
+        return epoch_res.epoch,max_lc,max_pc,index_max_lc,index_max_pc
+    else:
+        return epoch_res.epoch,0,0,0,0
 
 def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False):
     if len(bad_sta_pc) != 0:
