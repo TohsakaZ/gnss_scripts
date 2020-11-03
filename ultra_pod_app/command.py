@@ -65,4 +65,5 @@ class cmd():
 
     def cmd_orbsp3(self,fname):
         cmd_orbsp3=f"{self.bin_dir}/great_orbsp3 -x {fname}"
+        cmd_orbsp3 = '/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_orbsp3 -x orbsp3.xml'
         return cmd_orbsp3
