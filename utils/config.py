@@ -74,6 +74,11 @@ class data_config:
         return self.data_info["dcb_dir"]+f"/{time.str_year()}/{time.str_month()}"
 
     @decorator_config
+    def ion_dir(self,time):
+        return self.data_info["ion_dir"]+f"/{time.str_year()}/"
+
+
+    @decorator_config
     def snx_dir(self,time):
         return self.data_info["snx_dir"]+f"/{time.str_year()}"
 

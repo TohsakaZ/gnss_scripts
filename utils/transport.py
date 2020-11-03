@@ -177,17 +177,21 @@ def ftp_download(domain,path,file_name,save_path):
                 return False
     except FileNotFoundError as e :
         raise e
-    except ftplib.all_errors:
+    except ftplib.all_errors as e:
+        logger.error(e)
         logger.error(f"Can't Connect Download {file_name} Fail!")
         return False
 
 
+@repeat_download(num=3)
 def http_download(domain,path,file_name,save_path):
     url = domain+"/"+path+"/"+file_name
     time_beg = time.time()
     try:
         logger.debug(f"begin download file {file_name}...")
-        r = requests.get(url,stream=True)
+        r = requests.get(url,stream=True,timeout=900)
+        if r.status_code == 404:
+            raise FileNotFoundError(f"File Not found!{file_name} not exist on Sever")
         r.raise_for_status()
     except requests.exceptions.RequestException as e:
         logger.error(e)
