@@ -30,6 +30,8 @@ def get_satlist(sys):
 def get_time_nav(fname,satsys,hour):
     if hour == 0:
         hour = 24
+    
+    tar_sys = []
     bds=['C06','C07','C08']
     gal=['E01','E02','E03']
     glo=['R02','R03','R04']
@@ -44,6 +46,12 @@ def get_time_nav(fname,satsys,hour):
         tar_sys=gal
     elif 'R' in satsys:
         tar_sys=glo
+    elif satsys == '':
+        if hour == 0:
+            real_hour = 23
+        else: 
+            real_hour = hour -1
+        return real_hour
 
     with open(fname,'r') as f:
         for line in f.readlines():
@@ -77,12 +85,6 @@ def get_time_nav(fname,satsys,hour):
     else:
         real_hour=int(real_hour)
     return real_hour
-
-class utc_time():
-    def __init__(self):
-        gmt = time.gmtime()
-        self.t=gnss_time(gmt.tm_year,gmt.tm_yday) 
-        self.hour=int(gmt.tm_hour/2)*2
 
 class gnss_igu():
     def __init__(self, *args): 
