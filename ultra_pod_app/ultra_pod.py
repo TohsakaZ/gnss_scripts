@@ -6,7 +6,6 @@ import logging
 import xml.etree.ElementTree as et #读取xml文件
 from pod_app.filter import filter_pod
 from utils.gnss_time import gnss_time
-from utils.update_poleut1 import update_main
 from ultra_pod_app.ultra_pod_config import igu_config
 from ultra_pod_app.command import cmd
 from ultra_pod_app.prepare_data import utc_time

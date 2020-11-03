@@ -69,7 +69,7 @@ class igu_config():
         proj['sys_dir']=conf.get("project","sys")
         proj['bin_great']=conf.get("project","bin_great")
         proj['bin_pod']=conf.get("project","bin_pod")    
-        proj['jour_dir']=f"{conf.get('project','journal_dir')}/{self.t.year():04}{self.t.doy():03}"
+        proj['jour_dir']=f"{conf.get('project','journal_dir')}/{self.t.year():04}{self.t.doy():03}/{self.hour:02}"
         proj['AC']=get_ac(conf.get("project","AC"))
 
         project=conf.get("project","project")
