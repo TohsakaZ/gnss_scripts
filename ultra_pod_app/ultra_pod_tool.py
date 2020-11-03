@@ -62,9 +62,6 @@ def igu_tool(utc,satsys):
     igu.edit_all()
     igu.run_igu()
     
-    copy_overlap(utc)
-    clear_cache(utc)
-    
     time_end=time.time()
     dur=time_end-time_start
     logger.info(f"Ultra pod finished, processing during {dur}s!")
@@ -80,19 +77,17 @@ def clear_cache(utc,control=25):
 def copy_overlap(utc,control=16):
     t=utc.t-control+1
     utc_pre=utc_time(t,utc.hour)
-    sat_list=['GC','GE','GR']
-    for satsys in sat_list:
-        if os.path.exists(f"/home/iGMAS/project/pod_ultra/{utc_pre.t.year():04}{utc_pre.t.doy():03}/work{utc_pre.hour:02}/brdm{utc_pre.t.doy():03}0.{utc_pre.t.str_yr()}p"):
-            igu=gnss_igu(utc_pre,satsys)
-            logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}......")
-            os.chdir(igu.work_dir)
-            igu.overlap(4)
-        else:
-            logger.info(f"Run scheduler: no overlap file of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}!")
+
+    if os.path.exists(f"/home/iGMAS/project/pod_ultra/{utc_pre.t.year():04}{utc_pre.t.doy():03}/work{utc_pre.hour:02}/brdm{utc_pre.t.doy():03}0.{utc_pre.t.str_yr()}p"):
+        igu=gnss_igu(utc_pre,'')
+        logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}......")
+        igu.overlap(4)
+    else:
+        logger.info(f"Run scheduler: no overlap file of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}!")
 
 def igu_main():
-    #t=gnss_time(2020,295)
-    #hour=10
+    #=gnss_time(2020,301)
+    #our=14
     #utc=utc_time(t,hour)
     
     utc=utc_time()
@@ -114,6 +109,11 @@ def igu_main():
     
     if  normal_end==False:
         raise RuntimeError("Some ultra-pod Thread Fail! Checkt the Log File!")
+
+    igu=gnss_igu(utc,'')
+    igu.generate_pdu()
+    copy_overlap(utc)
+    clear_cache(utc)
 
 if __name__ == "__main__":
     pass

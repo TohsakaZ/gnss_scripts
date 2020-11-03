@@ -5,7 +5,7 @@ import time
 import logging
 import string
 import concurrent.futures
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor,wait,ALL_COMPLETED
 from utils.gnss_time import gnss_time
 from utils.cp_unzip_nav import cp_unzip_nav
 from utils.cp_convert_obs import cp_convert_obs
@@ -15,6 +15,7 @@ from ultra_pod_app.tb_log import tb_main
 from pod_app.filter import filter_pod
 from pod_app.download_gnss import glo_id
 from utils.gnss_file import dcb_file,snx_file,sp3_file,slr_file
+from utils.download_hour import download_hour_main
 
 logger = logging.getLogger("main.ultra_pod_prepare")
 
@@ -68,24 +69,24 @@ class utc_time():
             raise ValueError("Wrong input number, input arguments should not more than 2!") 
     
 def hour_sub(t,hour):    
-    #only for subtract 1 hour       
+    '''only for subtract 1 hour'''
     if hour == 0:
         hour = 23
         t=t-1
     else:
         hour=hour-1
-    uct_sub=utc_time(t,hour)
-    return uct_sub
+    utc_sub=utc_time(t,hour)
+    return utc_sub
 
 def hour_add(t,hour):
-    #only for add 1 hour      
+    '''only for add 1 hour'''     
     if hour == 23:
         hour = 0
         t=t+1
     else:
         hour = hour+1
-    uct_add=utc_time(t,hour)
-    return uct_add
+    utc_add=utc_time(t,hour)
+    return utc_add
 
 def rm_nav_I(navFile):
     os.system(f"sed -i '/I0/,+7d' {navFile}")
@@ -95,6 +96,7 @@ def rm_nav_I(navFile):
 
 class Prepare_data():
     def __init__(self,utc,igu_cf):
+        self.utc=utc
         self.t=utc.t-1
         self.hour=utc.hour
         self.thread=10
@@ -112,28 +114,34 @@ class Prepare_data():
         self.zipnav=data['zipnav']
         self.zipobs=data['zipobs']
         
-    def download_other(self):
+    def download_main(self):
         gnss_files={"sp3":"",
             "dcb":"",
             "snx":"",
             "slr":""}
-
         gnss_files['snx']=snx_file(self.t-31,self.config)
         gnss_files['dcb']=dcb_file(self.t-31,self.config)
         gnss_files['slr']=slr_file(self.t,self.config)
 
-        logger.info(f"Begin download SNX & DCB & SLR data of {self.t.year()}-{self.t.month():02}-{self.t.day():02}......")
-        #if self.hour == 0:
-        gnss_files['snx'].download()
-        gnss_files['dcb'].download()
         if self.hour == 0:
+            logger.info(f"Begin download SNX DCB SLR data of {self.t.year()}-{self.t.month():02}-{self.t.day():02}......")
+            gnss_files['snx'].download()
+            gnss_files['dcb'].download()
             gnss_files['slr'].download(overwrite=True)
-
-        for sp3_ac in self.ac_list:
-            logger.info(f"Begin download sp3 files of {(self.t-15).year()}-{(self.t-15).month():02}-{(self.t-15).day():02} from {sp3_ac}......")
-            gnss_files['sp3']=sp3_file(self.t-15,self.config,sp3_ac,3)
-            if self.hour == 0:
+            for sp3_ac in self.ac_list:
+                logger.info(f"Begin download sp3 files of {(self.t-15).year()}-{(self.t-15).month():02}-{(self.t-15).day():02} from {sp3_ac}......")
+                gnss_files['sp3']=sp3_file(self.t-15,self.config,sp3_ac,3)
                 gnss_files['sp3'].download()
+        
+        utc_sub = hour_sub(self.t+1,self.hour)
+        download_hour_main(utc_sub,'obs',self.mixobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
+        download_hour_main(utc_sub,'nav',self.mixnav,'','',self.thread)
+        download_hour_main(self.utc,'obs',self.mixobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
+        download_hour_main(self.utc,'nav',self.mixnav,'','',self.thread) 
+        if os.path.exists(f'{self.mixobs}/.urs_cookies'):
+            os.remove(f'{self.mixobs}/.urs_cookies')
+        if os.path.exists(f'{self.mixnav}/.urs_cookies'):
+            os.remove(f'{self.mixnav}/.urs_cookies')
 
     def trimcor_obs(self):
         FP=filter_pod(self.t,'',self.obs_dir,'')
@@ -159,28 +167,9 @@ class Prepare_data():
                     cmd_trimcor_obs.append(f'{self.bin_pod}/trimcor {self.obs_dir}/{obsFiles[i]} -rnxn {self.obs_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p')
                 else:
                     logger.info (f'{obsFiles[i]}.orig already exists, skip it.')
-            logger.info(f"This hour has {len(cmd_trimcor_obs)} sites!")
             return cmd_trimcor_obs
         else:
             logger.info(f'No obs of {self.t.year():04} {self.t.doy():03}, skip this day.')
-
-    def trimcor_multi(self):
-        cmd_trimcor_obs=self.trimcor_obs()
-        new_list=bisector_list(cmd_trimcor_obs,self.thread)
-
-        if len(new_list) == self.thread:
-            with ThreadPoolExecutor(max_workers=10) as pool:    
-                all_works=[pool.submit(self.multi_cmd,new_list[i]) for i in range(self.thread)]
-                normal_end = True
-                for future in concurrent.futures.as_completed(all_works):
-                    try:
-                        res = future.result()
-                    except Exception as e:
-                        normal_end = False
-                        logger.exception("Trimcor obs Thread Process fail! ")
-
-            if  normal_end==False:
-                raise RuntimeError("Some trimcor obs Thread Fail! Checkt the Log File!")
 
     def merge_nav(self,time_length=24):
         utc = hour_sub(self.t+1,self.hour)
@@ -189,6 +178,7 @@ class Prepare_data():
         if not os.path.exists(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p"):
             logger.info("No nav file, begin merge nav......")
             cmd_merge_nav=f"{self.bin_pod}/check_rnxnav -listfile {self.nav_dir}/navlist -time {self.t.year()} {self.t.doy()} {self.hour} {time_length} -ver 3.03 -out {self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p > {self.nav_dir}/check_rnxnav.log"
+            print (cmd_merge_nav)
             res=os.system(cmd_merge_nav)
             if res != 0:
                 logger.error("Merge brdm failed!")
@@ -234,34 +224,21 @@ class Prepare_data():
             if not os.path.exists(f"{self.obs_dir}/{output[i]}"):
                 cmd_merge_obs.append(f"{self.bin_pod}/gfzrnx -vo 3 -finp {input_list[i]} -fout {self.obs_dir}/{output[i]} -f -q -prn G01-32,E01-36,C01-37,R01-26")
             else:
-                logger.info(f"{output[i]} already exists, skip this site!")
-        logger.info(f"This hour has {len(cmd_merge_obs)} sites!")
+                logger.info(f"{output[i]} already exists, skip merge!")
         return cmd_merge_obs
 
-    def multi_cmd(self,cmd_list):        
-        for i in range(len(cmd_list)):
-            res=os.system(cmd_list[i])
-            if res != 0:
-                logger.error(f"{cmd_list[i]} failed, please check!")
-
     def merge_obs_multi(self):
+        '''
+        1. merge obs by multi thread
+        2. trimcor obs by multi thread
+        '''
+
         cmd_merge_obs=self.merge_obs()
-        new_list=bisector_list(cmd_merge_obs,self.thread)
+        execute_multi(cmd_merge_obs,self.thread)
 
-        if len(new_list) == self.thread:
-            with ThreadPoolExecutor(max_workers=10) as pool:    
-                all_works=[pool.submit(self.multi_cmd,new_list[i]) for i in range(self.thread)]
-                normal_end = True
-                for future in concurrent.futures.as_completed(all_works):
-                    try:
-                        res = future.result()
-                    except Exception as e:
-                        normal_end = False
-                        logger.exception("Merge obs Thread Process fail! ")
+        cmd_trimcor_obs=self.trimcor_obs()
+        execute_multi(cmd_trimcor_obs,self.thread)
 
-            if  normal_end==False:
-                raise RuntimeError("Some merge obs Thread Fail! Checkt the Log File!")
-        
 def get_all(path,outfile):
     path_list = []
     paths = os.listdir(path) 
@@ -276,54 +253,44 @@ def get_all(path,outfile):
         for obs in path_list:
             f.write(f'{obs}\n')
 
-def bisector_list(tabulation:list,num:int):
-    new_list = []
+def multi_cmd(cmd_list):        
+    for i in range(len(cmd_list)):
+        os.system(cmd_list[i])
 
-    '''列表长度大于等于份数'''
-    if len(tabulation)>=num:
-        '''remainder:列表长度除以份数，取余'''
-        remainder = len(tabulation)%num
-        if remainder == 0:
-            '''merchant:列表长度除以分数'''
-            merchant = int(len(tabulation) / num)
-            '''将列表平均拆分'''
-            for i in range(1,num+1):
-                if i == 1:
-                    new_list.append(tabulation[:merchant])
-                else:
-                    new_list.append(tabulation[(i-1)*merchant:i*merchant])
-            return new_list
-        else:
-            '''merchant：列表长度除以分数 取商'''
-            merchant = int(len(tabulation)//num)
-            '''remainder:列表长度除以份数，取余'''
-            remainder = int(len(tabulation) % num)
-            '''将列表平均拆分'''
-            for i in range(1, num + 1):
-                if i == 1:
-                    new_list.append(tabulation[:merchant])
-                else:
-                    new_list.append(tabulation[(i - 1) * merchant:i * merchant])
-                    '''将剩余数据的添加前面列表中'''
-                    if int(len(tabulation)-i*merchant)<=merchant:
-                        for j in tabulation[-remainder:]:
-                            new_list[tabulation[-remainder:].index(j)].append(j)
-            return new_list
+def execute_multi(cmd_list,thread):
+    '''execute command by multi thread'''
+
+    if len(cmd_list) > thread:
+        new_list = list_of_groups(cmd_list,int(len(cmd_list)/thread))
+        thread = min(len(new_list),thread)
+        with ThreadPoolExecutor(max_workers=thread) as pool:    
+            all_works=[pool.submit(multi_cmd,new_list[i]) for i in range(thread)]
+            wait(all_works,return_when=ALL_COMPLETED)
+    elif len(cmd_list) < thread and len(cmd_list) > 0:
+        for cmd in cmd_list:
+            os.system(cmd)
     else:
-        '''如果列表长度小于份数'''
-        for i in range(1, len(tabulation) + 1):
-            tabulation_subset = []
-            tabulation_subset.append(tabulation[i - 1])
-            new_list.append(tabulation_subset)
-        return new_list
+        logger.info("No process to execute!")
+    
+def list_of_groups(list_info, per_list_len):
+    '''
+    :param list_info:   列表
+    :param per_list_len:  每个小列表的长度
+    :return:
+    '''
+    list_of_group = zip(*(iter(list_info),) *per_list_len) 
+    end_list = [list(i) for i in list_of_group] # i is a tuple
+    count = len(list_info) % per_list_len
+    end_list.append(list_info[-count:]) if count !=0 else end_list
+    return end_list
 
 def prepare_navobs(utc):
     igu_cf=igu_config(utc)
     data,proj,config=igu_cf.read_config()
     set_pod_log(utc,proj['jour_dir'])
+
     prep=Prepare_data(utc,igu_cf)
-    prep.download_other()
+    prep.download_main()
     prep.merge_nav()
     prep.merge_obs_multi()
-    prep.trimcor_multi()
     tb_main(utc)

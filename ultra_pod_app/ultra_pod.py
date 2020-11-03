@@ -124,7 +124,8 @@ class gnss_igu():
         self.site_list=read_sitelist(f"{self.sys_dir}/site_list")
 
         self.work_dir=f"{proj['pro_dir']}/{self.satsys}"
-        self.pdu_dir=f"{proj['pdu_dir']}/{self.satsys}"
+        #self.pdu_dir=f"{proj['pdu_dir']}/{self.satsys}"
+        self.pdu_dir=proj['pdu_dir']
         if not os.path.exists(self.work_dir):
             os.makedirs(self.work_dir)
 
@@ -133,7 +134,7 @@ class gnss_igu():
             "nav": nav_file(self.t,config),
             "nav_pre":nav_file(self.t - 1,config),
             "snx": snx_file(self.t - 32, config),
-            "snx_pre": snx_file(self.t - 38, config),
+            "snx_pre": snx_file(self.t - 40, config),
             "sp3":[],
             "sp3_pre":[],
             "obs":obs_file(self.t,self.site_list,config,1),
@@ -170,13 +171,18 @@ class gnss_igu():
         slr_File=[]
         if not os.path.exists(f'{self.work_dir}/slr'):
             os.makedirs(f'{self.work_dir}/slr')
-        for i in range(len(self.syslist)):
-                if self.syslist[i] =='GAL':
-                    for j in range(26):
-                        slr_File.append(self.gnss_files['slr'].src_files[j])
-                elif self.syslist[i]=='BDS':
-                    for k in range(34,39):
-                        slr_File.append(self.gnss_files['slr'].src_files[k])
+        for j in range(26):
+            slr_File.append(self.gnss_files['slr'].src_files[j])
+        for k in range(34,39):
+            slr_File.append(self.gnss_files['slr'].src_files[k])
+
+        #for i in range(len(self.syslist)):
+        #        if self.syslist[i] =='GAL':
+        #            for j in range(26):
+        #                slr_File.append(self.gnss_files['slr'].src_files[j])
+        #        elif self.syslist[i]=='BDS':
+        #            for k in range(34,39):
+        #                slr_File.append(self.gnss_files['slr'].src_files[k])
                    
         for m in range(len(slr_File)):
             copyfile(self.slr_dir+'/'+slr_File[m],f'{self.work_dir}/slr/{slr_File[m]}')
@@ -185,7 +191,6 @@ class gnss_igu():
     def copy_file(self):
         self.copy_sys_file()
         self.copy_log_file()
-        self.copy_slr_file()
         logger.info("Prepare data has finished!")
 
     def edit_preedit(self,fname):
@@ -268,7 +273,7 @@ class gnss_igu():
 
         inputs=root.find('inputs')
         ics=inputs.find('ics')
-        ics.text=f' {self.work_dir}/ics_{gnss_t.year():04}{gnss_t.doy():03} '
+        ics.text=f' ics_{gnss_t.year():04}{gnss_t.doy():03} '
         jpl=inputs.find('de')
         jpl.text=f" {self.sys_dir}/jpleph_de405_win "
         sat_par=inputs.find('satpars')
@@ -286,7 +291,7 @@ class gnss_igu():
 
         outputs=root.find('outputs')
         orb=outputs.find('orb')
-        orb.text=f' {self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03} '
+        orb.text=f' orb_{gnss_t.year():04}{gnss_t.doy():03} '
         tree.write(fname)
         logger.info(f"Edit {fname} has finished!")
 
@@ -355,7 +360,7 @@ class gnss_igu():
 
         inputs=root.find('inputs')
         orb=inputs.find('orb')
-        orb.text=f' {self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03} '
+        orb.text=f' orb_{gnss_t.year():04}{gnss_t.doy():03} '
         sp3=inputs.find('sp3')
         sp3.text='\n'
         sp3.text+=f"{self.gnss_files['sp3_pre'][0].save_dir[0]}/{self.gnss_files['sp3_pre'][0].src_files[0]}\n"
@@ -556,14 +561,14 @@ class gnss_igu():
         atx.text=f" {self.sys_dir}/igs_absolute_14.atx "
     
         orb=inputs.find('orb')
-        orb.text=f" {self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03} "
+        orb.text=f" orb_{gnss_t.year():04}{gnss_t.doy():03} "
         ics=inputs.find('ics')
-        ics.text=f" {self.work_dir}/ics_{gnss_t.year():04}{gnss_t.doy():03} "
+        ics.text=f" ics_{gnss_t.year():04}{gnss_t.doy():03} "
         outputs = root.find('outputs')
         result = outputs.find('RESULT')
-        result.text = f" {self.work_dir}/slr_{gnss_t.year():04}{gnss_t.doy():03} "
+        result.text = f" slr_{gnss_t.year():04}{gnss_t.doy():03} "
         slrLog = outputs.find('slr')
-        slrLog.text = f"{self.work_dir}/great-slr.log"
+        slrLog.text = f" great-slr.log "
         tree.write(fname)
         logger.info(f"Edit {fname} has finished!")
 
@@ -607,13 +612,13 @@ class gnss_igu():
             sys.text+=self.syslist[i]+' '
         inputs=root.find('inputs')
         orb=inputs.find('orb')
-        orb.text=f' {self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03} '
+        orb.text=f' orb_{gnss_t.year():04}{gnss_t.doy():03} '
         erp=inputs.find('poleut1')
         erp.text=f" {self.sys_dir}/poleut1 "
         
         outputs=root.find('outputs')
         sp3=outputs.find('sp3')
-        sp3.text=f" {self.work_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}{self.hour:02}00_01D_05M_ORB.SP3 "
+        sp3.text=f" GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}{self.hour:02}00_01D_05M_ORB.SP3 "
         tree.write(fname)
         logger.info(f"Edit {fname} has finished!")
 
@@ -647,7 +652,7 @@ class gnss_igu():
         self.edit_editres(f'{self.work_dir}/xml/editres_1.xml')
         self.edit_editres(f'{self.work_dir}/xml/editres_2.xml')
         self.edit_ambfix(f'{self.work_dir}/xml/ambfix.xml')
-        self.edit_slr(f'{self.work_dir}/xml/slr.xml')
+        #self.edit_slr(f'{self.work_dir}/xml/slr.xml')
         self.edit_orbsp3(f'{self.work_dir}/xml/orbsp3.xml')
         logger.info("Edit all xml files finished!")
 
@@ -701,26 +706,24 @@ class gnss_igu():
         self.run_great(self.cmd.cmd_pod_fix(f"{self.work_dir}/xml/pod_fix.xml"),"podlsq_fix")
         self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/xml/oi.xml"),"oi")
         #self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/xml/orbdif.xml"),"orbdif")
-        self.run_great(self.cmd.cmd_orbsp3(f"{self.work_dir}/xml/orbsp3.xml"),"orb2sp3")
-        if 'E' in self.satsys or 'C' in self.satsys:
-            if self.hour == 0:
-                self.run_great(self.cmd.cmd_slr(f"{self.work_dir}/xml/slr.xml"),"slr")
+        #self.run_great(self.cmd.cmd_orbsp3(f"{self.work_dir}/xml/orbsp3.xml"),"orb2sp3")
+        #if 'E' in self.satsys or 'C' in self.satsys:
+        #    if self.hour == 0:
+        #        self.run_great(self.cmd.cmd_slr(f"{self.work_dir}/xml/slr.xml"),"slr")
         self.backup_prodoc(4)
-
-        self.copy_product()
         
     def overlap(self,loop):
+        os.chdir(self.work_dir)
         if not os.path.exists(self.pdu_dir):
             os.makedirs(self.pdu_dir)
-        self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/xml/orbdif.xml"),"orbdif")
-        copyfile(f'{self.work_dir}/orbdif_{self.aclist[0]}',f"{self.work_dir}/backup/orbdif_{self.aclist[0]}")
+        
+        self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/orbdif.xml"),"orbdif")
         copyfile(f"{self.work_dir}/orbdif_{self.aclist[0]}",f"{self.pdu_dir}/orbdif_{self.aclist[0]}")
         if loop == 4:
             for i in range(1,len(self.aclist)):
-                os.system(f"sed -i 's#{self.aclist[i-1]}#{self.aclist[i]}#g' {self.work_dir}/xml/orbdif.xml")
-                os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_{self.aclist[i]} </orbdif>#' {self.work_dir}/xml/orbdif.xml")
-                self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/xml/orbdif.xml"),f"orbdif of {self.aclist[i]}")
-                copyfile(f'{self.work_dir}/orbdif_{self.aclist[i]}',f"{self.work_dir}/backup/orbdif_{self.aclist[i]}")
+                os.system(f"sed -i 's#{self.aclist[i-1]}#{self.aclist[i]}#g' {self.work_dir}/orbdif.xml")
+                os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_{self.aclist[i]} </orbdif>#' {self.work_dir}/orbdif.xml")
+                self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/orbdif.xml"),f"orbdif of {self.aclist[i]}")
                 copyfile(f"{self.work_dir}/orbdif_{self.aclist[i]}",f"{self.pdu_dir}/orbdif_{self.aclist[i]}")
 
     def backup_prodoc(self,loop):
@@ -757,14 +760,122 @@ class gnss_igu():
         elif loop == 4:
             copyfile(f'{self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03}',f'{backup_dir}/orb_fix')
 
+    def generate_pdu(self):
+        os.chdir(self.work_dir)
+        '''merge three ics file'''
+        gnss_t=self.t-1
+        inpFile = {f'{self.work_dir}/GC/ics_{gnss_t.year():04}{gnss_t.doy():03}':'C',
+        f'{self.work_dir}/GE/ics_{gnss_t.year():04}{gnss_t.doy():03}':'GE',
+        f'{self.work_dir}/GR/ics_{gnss_t.year():04}{gnss_t.doy():03}':'R'}
+        merge_ics(inpFile,f'{self.work_dir}/ics_{gnss_t.year():04}{gnss_t.doy():03}')
+
+        '''edit oi.xml orbsp3.xml slr.xml'''
+        files = ['oi.xml','orbsp3.xml','slr.xml','orbdif.xml']
+        for f in files:
+            copyfile(f'GC/xml/{f}',f)
+            tree = et.parse(f)
+            root = tree.getroot()
+            gen = root.find('gen')
+            sys = gen.find('sys')
+            if f == 'slr.xml':
+                sys.text = ' GAL BDS '
+            else:
+                sys.text = ' GPS GAL BDS GLO '
+            tree.write(f)
+
+        '''run oi and orb2sp3 and slr'''
+        self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/oi.xml"),"oi")
+        self.run_great(self.cmd.cmd_orbsp3(f"{self.work_dir}/orbsp3.xml"),"orb2sp3")
+        if self.hour == 0:
+            self.copy_slr_file()
+            self.edit_slr(f'{self.work_dir}/slr.xml')
+            self.run_great(self.cmd.cmd_slr(f"{self.work_dir}/slr.xml"),"slr")
+        
+        '''copy orb and slr products to pdu_dir'''
+        self.copy_product()
+
     def copy_product(self):
         if not os.path.exists(self.pdu_dir):
             os.makedirs(self.pdu_dir)
         gnss_t=self.t-1
-        if 'E' in self.satsys or 'C' in self.satsys:
-            if self.hour == 0:
-                copyfile(f"{self.work_dir}/slr_{gnss_t.year():04}{gnss_t.doy():03}",f"{self.pdu_dir}/slr_{gnss_t.year():04}{gnss_t.doy():03}")
+        if self.hour == 0:
+            copyfile(f"{self.work_dir}/slr_{gnss_t.year():04}{gnss_t.doy():03}",f"{self.pdu_dir}/slr_{gnss_t.year():04}{gnss_t.doy():03}")
         copyfile(f"{self.work_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}{self.hour:02}00_01D_05M_ORB.SP3",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}{self.hour:02}00_01D_05M_ORB.SP3")
+
+def get_ics_info(inpfile,satsys):
+    info = []
+    sat =[]
+    lines = []
+    if not os.path.exists(inpfile):
+        print (f'Not exists {inpfile}, skip this file!')
+        return 
+    else:
+        with open(inpfile,'r') as f:
+            Lines = f.readlines()
+            for line in Lines:
+                lines.append(line.strip())
+            
+            '''get sat prn, time'''
+            for line in lines:
+                if '%PRN' in line:
+                    for i in range(10):
+                        if not '+' in line[11+i*4:14+i*4] and len(line[11+i*4:14+i*4]) != 0:
+                            if satsys in ['GC','C','GR','R']:
+                                if not 'G' in line[11+i*4:14+i*4]:
+                                    sat.append(line[11+i*4:14+i*4])
+                            else:
+                                sat.append(line[11+i*4:14+i*4])
+            
+                if '%Time' in line:
+                    info_time = line.strip()
+
+            '''get pos and velocity'''
+            if satsys == 'GC' or satsys == 'C':
+                info_beg = lines.index(f'{sat[0]}                 BDS                GNS')
+                info_end = lines.index(f'{sat[len(sat)-1]}                 BDS                GNS')+13
+                info = lines[info_beg:info_end]
+            elif satsys == 'GR' or satsys == 'R':
+                info_beg = lines.index(f'{sat[0]}                 GLO                GNS') 
+                info_end = lines.index(f'{sat[len(sat)-1]}                 GLO                GNS')+13
+                info = lines[info_beg:info_end]
+            else:
+                info_beg = lines.index('## End Of Header') 
+                info_end = lines.index('END of FILE')
+                info = lines[info_beg+1:info_end]
+        return sat,info_time,info
+
+def merge_ics(inpFile,outFile):
+    '''
+    inpFile: is a dictionary, example: inputFiles = {file0 : C, file1 : GE, files : R}
+    outFile: is a file
+    '''
+    info = []
+    sat = []
+    for inp,satsys in inpFile.items():
+        if not os.path.exists(inp):
+            print (f'Not exists {inp}, skip this file!')
+        else:
+            SAT,info_time,INFO = get_ics_info(inp,satsys)
+            for ss in SAT:
+                sat.append(ss)
+            for line in INFO:
+                info.append(line+'\n')
+        
+    sat_text =''
+    for i in range(len(sat)):
+        if i%10 == 0:
+            sat_text+='%PRN			  = '
+        sat_text+=f'{sat[i]} '
+        if (i+1)%10 == 0 or (i+1) == len(sat):
+            sat_text+='++\n'
+
+    f = open(outFile,'w+') 
+    f.write('## Header Of Initial Control State Of Satellite\n')
+    f.write(f'%Satellite        = GNS  M  CEGR   {len(sat)}\n')
+    f.write(sat_text)
+    f.write(f'{info_time}\n## End Of Header\n')
+    f.writelines(info)
+    f.write('END of FILE\n')
 
 if __name__ == "__main__":
     pass

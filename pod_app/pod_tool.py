@@ -68,14 +68,14 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
         logger.info(f"Processing the {i+1}st day, {t.year()} {t.doy()}......")
         tb_main(t.year(),t.doy(),pod_type)
         pod=gnss_pod(t,config,command,dir,info,pod_type)
-
+        
         if not os.path.exists(pod.work_dir):
             os.makedirs(pod.work_dir)
         os.chdir(pod.work_dir)
 
         pod.clear_work_data(True)
         pod.prepare_data()
-
+        
         pod.edit_all_xml()
         if is_preare:
             continue
@@ -84,55 +84,41 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
         else:
             pod.run_pod_fix()
         
-        run_compare(t,pod_type)
-        copy_product(t,pod_type)
+        run_compare(t,'orb')
+        run_compare(t,'clk')
+
     time_finish=time.time()
     time_process=time_finish-time_start
     logger.info(f"Pod process finished, processing uesd {time_process}s.")
 
-def run_compare(t,pod_type,control=16):
-    '''run orbdif for project of 15 days earlier'''
-    t=t-control+1
+def run_compare(t,prod_type):
+    '''run orbdif of 15 days earlier'''    
+    '''run clkdif of 2 days eralier'''
 
-    logger.info(f"Begin orbdif of {t.year()} {t.doy()}......")
-    config_file=f"{dir['sys']}/pod_config_cs.ini"
-    cf=data_config(config_file)
-    command=cmd(config_file)
-    pod=gnss_pod(t,cf,command,dir,info,'tool')
+    if prod_type == 'orb':
+        control = 16
+    elif prod_type == 'clk':
+        control = 3
+    
+    t = t-control+1
+
+    logger.info(f"Begin {prod_type}dif of {t.year()} {t.doy()}......")
+    config_file = f"{dir['sys']}/pod_config_cs.ini"
+    cf = data_config(config_file)
+    command = cmd(config_file)
+    pod = gnss_pod(t,cf,command,dir,info,'tool')
 
     if os.path.exists(pod.work_dir):
         os.chdir(pod.work_dir)
-        pod.dif_orb(4)
+        if prod_type == 'orb':
+            pod.dif_orb(4)
+        elif prod_type == 'clk':
+            pod.dif_clk()
+    else:
+        logger.inf(f"No project of {t.year()} {t.doy()}!")
 
-def copy_product(t,pod_type,control=16):   
-    '''copy orb product'''
-    t_pre=t-control+1
-
-    pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
-    src_dir=f"{dir['project']}/{t.year():04}{t.doy():03}/backup"
-    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}{t_pre.doy():03}"
-    src_dir2=f"{dir['project']}/{t_pre.year():04}{t_pre.doy():03}/backup"
-
-    if not os.path.exists(pdu_dir):
-        os.makedirs(pdu_dir)
-    if not os.path.exists(pdu_dir2):
-        os.makedirs(pdu_dir2)
-    
-    if os.path.exists(src_dir):
-        copyfile(f"{src_dir[:-7]}/slr_{t.year():04}{t.doy():03}",f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
-        copyfile(f"{src_dir[:-7]}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3",f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
-        if pod_type == 'tool':
-            copyfile(f"{src_dir}/orbdif_wum",f"{pdu_dir}/orbdif_wum")
-            copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
-            copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod")
-        else:
-            copyfile(f"{src_dir2}/orbdif_wum",f"{pdu_dir2}/orbdif_wum")   
-            copyfile(f"{src_dir2}/orbdif_gbm",f"{pdu_dir2}/orbdif_gbm")
-            copyfile(f"{src_dir2}/orbdif_cod",f"{pdu_dir2}/orbdif_cod") 
-
-def upload_test(year,doy):
-    t=gnss_time(year,doy)
-    t_pre=t-16
+def upload_test(t):
+    t_pre = t-16
 
     host = "172.18.120.0"
     username = "zhenghongjie"
