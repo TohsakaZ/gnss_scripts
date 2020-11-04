@@ -129,9 +129,15 @@ class gnss_igu():
         self.pdu_dir=proj['pdu_dir']
         if not os.path.exists(self.work_dir):
             os.makedirs(self.work_dir)
+        if not os.path.exists(self.pdu_dir):
+            os.makedirs(self.pdu_dir)
+        #self.jour_dir = proj['jour_dir']
+        #if not os.path.exists(self.jour_dir):
+        #    os.makedirs(self.jour_dir)
 
         self.gnss_files = {
             "dcb": dcb_file(self.t - 32, config),
+            "dcb_pre": dcb_file(self.t -40, config),
             "nav": nav_file(self.t,config),
             "nav_pre":nav_file(self.t - 1,config),
             "snx": snx_file(self.t - 32, config),
@@ -145,7 +151,7 @@ class gnss_igu():
             self.gnss_files['sp3_pre'].append(sp3_file(self.t-1,config,sp3_ac,1))
         
         self.end_hour=get_time_nav(f"{self.nav_dir}/{self.gnss_files['nav_pre'].src_files[2]}",self.satsys,self.hour)
-        logger.info(f"Process length from {self.hour} to {self.end_hour}!")
+        logger.info(f"Process length from {self.hour} to {self.end_hour+1}!")
 
     def copy_sys_file(self):
         if not os.path.exists(f"{self.work_dir}/xml"):
@@ -443,8 +449,13 @@ class gnss_igu():
             sinex.text= f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
         dcb = inputs.find('biabern')
         dcb.text='\n'
-        for i in range(3):
-            dcb.text+=f"{self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[i]}\n"
+        dcbFiles = [f for f in os.listdir(self.gnss_files['dcb'].save_dir[0])]
+        if len(dcbFiles) == 3:
+            for i in range(3):
+                dcb.text+=f"{self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[i]}\n"
+        else:
+            for i in range(3):
+                dcb.text+=f"{self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[i]}\n"
         orb=inputs.find('orb')
         orb.text=f' {self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03} '
 
@@ -501,8 +512,13 @@ class gnss_igu():
             
         dcb = inputs.find('biabern')
         dcb.text='\n'
-        for i in range(3):
-            dcb.text+=f"{self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[i]}\n"
+        dcbFiles = [f for f in os.listdir(self.gnss_files['dcb'].save_dir[0])]
+        if len(dcbFiles) == 3:
+            for i in range(3):
+                dcb.text+=f"{self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[i]}\n"
+        else:
+            for i in range(3):
+                dcb.text+=f"{self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[i]}\n"
         sinex=inputs.find('sinex')
         if os.path.exists(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0]):
             sinex.text= f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
@@ -715,8 +731,6 @@ class gnss_igu():
         
     def overlap(self,loop):
         os.chdir(self.work_dir)
-        if not os.path.exists(self.pdu_dir):
-            os.makedirs(self.pdu_dir)
         
         self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/orbdif.xml"),"orbdif")
         copyfile(f"{self.work_dir}/orbdif_{self.aclist[0]}",f"{self.pdu_dir}/orbdif_{self.aclist[0]}")

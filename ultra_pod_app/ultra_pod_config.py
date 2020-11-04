@@ -80,12 +80,6 @@ class igu_config():
         data['obs_dir'] = f"{proj['pro_dir']}/obs"
         data['log_dir'] = f"{proj['pro_dir']}/log"
 
-        if not os.path.exists(proj['pro_dir']):
-            os.makedirs(proj['pro_dir'])
-        if not os.path.exists(proj['pdu_dir']):
-            os.makedirs(proj['pdu_dir'])
-        if not os.path.exists(proj['jour_dir']):
-            os.makedirs(proj['jour_dir'])
         return data,proj,config
 
 if __name__ == "__main__":
