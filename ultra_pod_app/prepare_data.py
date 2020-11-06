@@ -98,7 +98,7 @@ class Prepare_data():
     def __init__(self,utc,igu_cf):
         self.utc=utc
         self.t=utc.t-1
-        self.hour=utc.hour
+        self.hour=self.utc.hour
         self.thread=10
 
         data,proj,config=igu_cf.read_config()
@@ -113,6 +113,9 @@ class Prepare_data():
         self.mixobs=data['mixobs']
         self.zipnav=data['zipnav']
         self.zipobs=data['zipobs']
+        
+        if not os.path.exists(self.nav_dir):
+            os.makedirs(self.nav_dir)
         
     def download_main(self):
         gnss_files={"sp3":"",
