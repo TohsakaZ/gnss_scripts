@@ -57,14 +57,19 @@ class utc_time():
 
         if len(args) == 0:
             gmt = time.gmtime()
-            self.t=gnss_time(gmt.tm_year,gmt.tm_yday) 
-            self.hour=int(gmt.tm_hour/2)*2
+            self.t = gnss_time(gmt.tm_year,gmt.tm_yday) 
+            self.hour = int(gmt.tm_hour/2)*2
+            if gmt.tm_hour%2 == 1:
+                self.odd_hour = gmt.tm_hour
         elif len(args) == 1:
-            self.t=args[0]
-            self.hour=int(gmt.tm_hour/2)*2
+            self.t = args[0]
+            self.hour = int(gmt.tm_hour/2)*2
+            if gmt.tm_hour%2 == 1:
+                self.odd_hour = gmt.tm_hour
         elif len(args) == 2:
-            self.t=args[0]
-            self.hour=args[1]
+            self.t = args[0]
+            self.hour = args[1]
+            self.odd_hour = args[1]
         else:
             raise ValueError("Wrong input number, input arguments should not more than 2!") 
     
@@ -72,20 +77,20 @@ def hour_sub(t,hour):
     '''only for subtract 1 hour'''
     if hour == 0:
         hour = 23
-        t=t-1
+        t = t-1
     else:
-        hour=hour-1
-    utc_sub=utc_time(t,hour)
+        hour = hour-1
+    utc_sub = utc_time(t,hour)
     return utc_sub
 
 def hour_add(t,hour):
     '''only for add 1 hour'''     
     if hour == 23:
         hour = 0
-        t=t+1
+        t = t+1
     else:
         hour = hour+1
-    utc_add=utc_time(t,hour)
+    utc_add = utc_time(t,hour)
     return utc_add
 
 def rm_nav_I(navFile):
@@ -96,26 +101,28 @@ def rm_nav_I(navFile):
 
 class Prepare_data():
     def __init__(self,utc,igu_cf):
-        self.utc=utc
-        self.t=utc.t-1
-        self.hour=self.utc.hour
-        self.thread=10
+        self.utc = utc
+        self.t = utc.t-1
+        self.hour = self.utc.hour
+        self.thread = 10
 
-        data,proj,config=igu_cf.read_config()
-        self.config=config
-        self.sys_dir=proj['sys_dir']
-        self.ac_list=proj['AC']
-        self.bin_pod=proj['bin_pod']
-        self.sys_dir=proj['sys_dir']
-        self.obs_dir=data['obs_dir']
-        self.nav_dir=data['nav_dir']
-        self.mixnav=data['mixnav']
-        self.mixobs=data['mixobs']
-        self.zipnav=data['zipnav']
-        self.zipobs=data['zipobs']
+        data,proj,config = igu_cf.read_config()
+        self.config = config
+        self.sys_dir = proj['sys_dir']
+        self.ac_list = proj['AC']
+        self.bin_pod = proj['bin_pod']
+        self.sys_dir = proj['sys_dir']
+        self.obs_dir = data['obs_dir']
+        self.nav_dir = data['nav_dir']
+        self.mixnav = data['mixnav']
+        self.mixobs = data['mixobs']
+        self.zipnav = data['zipnav']
+        self.zipobs = data['zipobs']
         
         if not os.path.exists(self.nav_dir):
             os.makedirs(self.nav_dir)
+        if not os.path.exists(self.obs_dir):
+            os.makedirs(self.obs_dir)
         
     def download_main(self):
         gnss_files={"sp3":"",
@@ -136,11 +143,13 @@ class Prepare_data():
                 gnss_files['sp3']=sp3_file(self.t-15,self.config,sp3_ac,3)
                 gnss_files['sp3'].download()
         
+        ### download obs and nav files
         utc_sub = hour_sub(self.t+1,self.hour)
+        utc_pre = hour_sub(utc_sub.t,utc_sub.hour)
+        download_hour_main(utc_pre,'obs',self.mixobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
+        download_hour_main(utc_pre,'nav',self.mixnav,'','',self.thread)
         download_hour_main(utc_sub,'obs',self.mixobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
         download_hour_main(utc_sub,'nav',self.mixnav,'','',self.thread)
-        download_hour_main(self.utc,'obs',self.mixobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
-        download_hour_main(self.utc,'nav',self.mixnav,'','',self.thread) 
         if os.path.exists(f'{self.mixobs}/.urs_cookies'):
             os.remove(f'{self.mixobs}/.urs_cookies')
         if os.path.exists(f'{self.mixnav}/.urs_cookies'):
@@ -174,14 +183,11 @@ class Prepare_data():
         else:
             logger.info(f'No obs of {self.t.year():04} {self.t.doy():03}, skip this day.')
 
-    def merge_nav(self,time_length=24):
-        utc = hour_sub(self.t+1,self.hour)
-        #cp_unzip_nav(utc.t,f'{self.zipnav}/{utc.t.year():04}/{utc.t.doy():03}/{utc.hour:02}',self.mixnav,dst_time=False)
+    def merge_nav(self,time_length=24):        
         get_all(self.mixnav,f'{self.nav_dir}/navlist')
         if not os.path.exists(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p"):
             logger.info("No nav file, begin merge nav......")
-            cmd_merge_nav=f"{self.bin_pod}/check_rnxnav -listfile {self.nav_dir}/navlist -time {self.t.year()} {self.t.doy()} {self.hour} {time_length} -ver 3.03 -out {self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p > {self.nav_dir}/check_rnxnav.log"
-            print (cmd_merge_nav)
+            cmd_merge_nav = f"{self.bin_pod}/check_rnxnav -listfile {self.nav_dir}/navlist -time {self.t.year()} {self.t.doy()} {self.hour} {time_length} -ver 3.03 -out {self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p > {self.nav_dir}/check_rnxnav.log"
             res=os.system(cmd_merge_nav)
             if res != 0:
                 logger.error("Merge brdm failed!")
@@ -191,18 +197,12 @@ class Prepare_data():
             logger.info(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p already exists, skip merge!")
 
     def merge_obs(self):
-        if not os.path.exists(self.obs_dir):
-            os.makedirs(self.obs_dir)
-
-        utc = hour_sub(self.t+1,self.hour)
-        #site_list=cp_convert_obs(utc,f'{self.sys_dir}/site_list',f'{self.zipobs}/{utc.t.year():04}/{utc.t.doy():03}/{utc.hour:02}',self.mixobs,dst_time=False)
-
-        site_list=read_sitelist(f'{self.sys_dir}/site_list')
-        all_obshour=[]
-        input_list=[]
-        output=[]
-        letter_list=string.ascii_lowercase
-        gnss_t=self.t+1
+        site_list = read_sitelist(f'{self.sys_dir}/site_list')
+        all_obshour = []
+        input_list = []
+        output = []
+        letter_list = string.ascii_lowercase
+        gnss_t = self.t+1
 
         for i in range(len(site_list)):
             count=0

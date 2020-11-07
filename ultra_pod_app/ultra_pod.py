@@ -129,8 +129,6 @@ class gnss_igu():
         self.pdu_dir=proj['pdu_dir']
         if not os.path.exists(self.work_dir):
             os.makedirs(self.work_dir)
-        if not os.path.exists(self.pdu_dir):
-            os.makedirs(self.pdu_dir)
         #self.jour_dir = proj['jour_dir']
         #if not os.path.exists(self.jour_dir):
         #    os.makedirs(self.jour_dir)
@@ -150,7 +148,11 @@ class gnss_igu():
             self.gnss_files['sp3'].append(sp3_file(self.t,config,sp3_ac,1))
             self.gnss_files['sp3_pre'].append(sp3_file(self.t-1,config,sp3_ac,1))
         
-        self.end_hour=get_time_nav(f"{self.nav_dir}/{self.gnss_files['nav_pre'].src_files[2]}",self.satsys,self.hour)
+        #self.end_hour=get_time_nav(f"{self.nav_dir}/{self.gnss_files['nav_pre'].src_files[2]}",self.satsys,self.hour)
+        if self.hour == 0:
+            self.end_hour = 23
+        else:
+            self.end_hour = self.hour - 1
         logger.info(f"Process length from {self.hour} to {self.end_hour+1}!")
 
     def copy_sys_file(self):
