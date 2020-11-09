@@ -1,0 +1,56 @@
+<config>
+
+ <gen>
+   <beg>2019-03-14 21:00:00</beg>
+   <end>2019-03-16 03:00:00</end>
+   <sys> GPS </sys>   
+   <rec> grac </rec>
+   <int> 10 </int>
+ </gen>
+
+ <ambiguity>            
+   <is_ppprtk>   NO    </is_ppprtk>        
+   <fix_mode>    ROUND </fix_mode>     
+   <part_fix>    YES   </part_fix> 
+   <upd_mode>    IRC   </upd_mode>       
+   <ratio>       2.0   </ratio>             
+   <add_leo>     NO    </add_leo>
+   <dd_mode> IF_CB_WN </dd_mode>
+   <all_baselines>          NO    </all_baselines>
+   <min_common_time>        480   </min_common_time>     
+   <widelane_interval>      30    </widelane_interval>        
+   <baseline_length_limit>  3500  </baseline_length_limit>            
+   <widelane_decision   alpha="1000" maxdev="0.25" maxsig="0.10" />   
+   <narrowlane_decision alpha="1000" maxdev="0.15" maxsig="0.10" />   
+ </ambiguity>
+ 
+ <outputs verb="2">
+   <log>        LOGRT.log   </log>               
+   <ambcon_leo> ambcon      </ambcon_leo>
+ </outputs>
+ 
+ <gps>                           
+   <sat>
+	    G01 G02 G03 G05 G06 G07 G08 G09 G10 G11 
+	    G12 G13 G14 G15 G16 G17 G18 G19 G20 G21 
+		G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 
+		G32 
+   </sat>
+ </gps>
+ 
+ 
+ <process ambfix="false" crd_constr="KIN" grad_mf="chh" gradient="false" ion_model="SION" isleo="true" lsq_mode="LSQ" max_res_norm="5.0" minimum_elev="0" minimum_elev_leo="1" obs_combination="IONO_FREE" obs_weight="PARTELE" phase="true" ref_clk="G08" sig_init_crd="100" sig_init_ztd="0.1" sig_ref_clk="1" slip_model="turboedit" tropo="ture" tropo_mf="gmf" tropo_model="saastamoinen" turboedit_soft="/project/zhangwei/software/bin/turboedit" >
+ <freq_model>DOUBLE</freq_model>
+ <ifb_model>EST_REC_IFB</ifb_model>
+ <dcb_model>CAS</dcb_model>
+ </process>
+ 
+ <inputs>
+    <rinexo>  grac0730.19o   </rinexo>
+	<blq>	  oceanload 	 </blq>
+	<biabern> P1C11903.DCB    P2C21903_RINEX.DCB  </biabern>
+    <upd>     upd_wl         </upd>
+	<recover> resfile_temp_2019073 </recover>
+ </inputs>
+ 
+</config>

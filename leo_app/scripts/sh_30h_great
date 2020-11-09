@@ -1,0 +1,393 @@
+#!/bin/csh
+## Purpose: PANDA leo satellites dynamic orbit 
+## Originally written by Keke Zhang on 12/11/2016 @ SGG
+##===============================BEGIN PROGRAM=====================================##
+if ($#argv < 6) then
+more << EOF
+ Usage $0 yyyy doy satsys ndays leootype sslen 
+ Example: $0 2017 250  1 5 swaa 252000
+          $0 2017 250  21 5 jas2 252000
+EOF
+   exit
+endif
+set yyyy = $1
+set yy = `echo $yyyy | awk '{printf("%2.2d",$1-int($1/100)*100)}'`
+set doy  = $2
+set starttime = $3
+set count = $4
+set leoSl = $5
+set seslen = $6
+set pandabin = /home/iGMAS/software/PANDA/bin_wjq
+set date = `$pandabin/jday $doy $yyyy`
+set mm = `echo $date | cut -b 1-2`
+set TEMP = /home/iGMAS/project/leo_great
+set bin = /home/iGMAS/software/great_leo/build/Bin
+#set bin = /project/yjqin/GREAT_new/trunk/build/Bin
+set leo = /home/iGMAS/gnss_data
+set gbm = $leo/sp3/$yyyy
+set obs = $leo/leoobs/$yyyy
+set sp3 = $leo/sp3/$yyyy
+set clk = $leo/clk/$yyyy
+set att = $leo/leoatt/$yyyy
+set nav = $leo/nav/$yyyy
+set dcb = $leo/dcb/$mm
+set xml = /home/iGMAS/Scripts/leo_app/xml
+set sys_data = /home/iGMAS/Scripts/templates/leo_sysdata
+set pydir = /home/iGMAS/Scripts/leo_app/scripts
+set leoSu = `echo $leoSl | tr '[a-z]' '[A-Z]'`  #SWAA
+set leoLl = `$pydir/leo_trans.py $leoSl 1 lo`   #swarm-a
+set leoLu = `echo $leoLl | tr '[a-z]' '[A-Z]'`  #SWARM-A
+set leoS3 = `echo $leoSl | cut -b 1-3`          #swa
+while ($count)
+
+   @ doy1 = $doy + 1
+   @ doy2 = $doy + 2
+   set cdoy   = `echo $doy | awk '{printf("%3.3d\n",$1)}'`
+   set cdoy1  = `echo $doy1 | awk '{printf("%3.3d\n",$1)}'`
+   set cdoy2  = `echo $doy2 | awk '{printf("%3.3d\n",$1)}'`
+   set yy = `echo $yyyy | cut -b 3-4`
+   set leosp3_1 = $leoSl$cdoy'0.sp3'
+   set leosp3_2 = $leoSl$cdoy1'0.sp3'
+   set leosp3_3 = $leoSl$cdoy2'0.sp3'
+   set workdir = $TEMP/$leoLl/$yyyy/$cdoy
+
+   if (! -d $workdir) mkdir -p $workdir
+   cd $workdir
+   # copy template file into working directory
+   echo "\n orbit determination processing for Year: $yyyy, DOY: $cdoy ..."
+   echo "$leoSu  $leoLl  $leoLu  $leoS3"
+   echo $workdir
+   mkdir log_tb
+   mkdir save_great
+   mkdir orbfit_great2
+   mkdir tmp
+    
+   
+   set date = `$pandabin/jday $doy $yyyy`
+   set mm = `echo $date | cut -b 1-2`
+   set mm_n = `echo $date | cut -b 1-2`
+   set dd_n = `echo $date | cut -b 3-4`
+   set mm_n = `printf "%2s" "$mm_n"`
+   set dd_n = `printf "%2s" "$dd_n"`
+   set WEEKD  = `$pandabin/mjday $doy $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEK   = `echo $WEEKD | awk '{print substr($1,1,4)}'`
+   set WEEKD1 = `$pandabin/mjday $doy1 $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEKD2 = `$pandabin/mjday $doy2 $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEK1  = `echo $WEEKD1 | awk '{print substr($1,1,4)}'`
+   set WEEK2  = `echo $WEEKD2 | awk '{print substr($1,1,4)}'`
+   
+   set date1 = `$pandabin/jday $doy1 $yyyy`
+   set mm1 = `echo $date1 | cut -b 1-2`
+   set mm_n1 = `echo $date1 | cut -b 1-2`
+   set dd_n1 = `echo $date1 | cut -b 3-4`
+   set mm_n1 = `printf "%2s" "$mm_n1"`
+   set dd_n1 = `printf "%2s" "$dd_n1"`
+
+   set attfile1 = att_$yy$cdoy'_'$leoLl
+   #cp $att/$attfile1 $att/$attfile1"_great"
+   #
+   set attfile2 = att_$yy$cdoy1'_'$leoLl
+   #cp $att/$attfile2 $att/$attfile2"_great"
+   #
+   set attfile3 = att_$yy$cdoy2'_'$leoLl
+   #cp $att/$attfile3 $att/$attfile3"_great"
+   set obsfile1 = $obs/$cdoy/$leoSl$cdoy'0.'$yy'o'
+   set obsfile2 = $obs/$cdoy1/$leoSl$cdoy1'0.'$yy'o'
+   set obsfile3 = $obs/$cdoy2/$leoSl$cdoy2'0.'$yy'o'
+   set leosp3_1 = $leo/leosp3/$yyyy/$cdoy/$leoSl$cdoy'0.sp3'
+   set leosp3_2 = $leo/leosp3/$yyyy/$cdoy1/$leoSl$cdoy1'0.sp3'
+   set leosp3_3 = $leo/leosp3/$yyyy/$cdoy2/$leoSl$cdoy2'0.sp3'
+   #set logfile = $leoSl$cdoy'0.'$yy'o.log'
+   set navfile1 = $nav/$cdoy/brdc$cdoy'0.'$yy'n'
+   set navfile2 = $nav/$cdoy1/brdc$cdoy1'0.'$yy'n'
+   set navfile3 = $nav/$cdoy2/brdc$cdoy2'0.'$yy'n'
+   set sp3file1 = $sp3/$cdoy/grm$WEEKD.sp3
+   set sp3file2 = $sp3/$cdoy1/grm$WEEKD1.sp3
+   set sp3file3 = $sp3/$cdoy2/grm$WEEKD2.sp3
+   set clkfile1 = $clk/$cdoy/grm$WEEKD.clk
+   set clkfile2 = $clk/$cdoy1/grm$WEEKD1.clk
+   set clkfile3 = $clk/$cdoy2/grm$WEEKD2.clk
+
+   sed -i "s/+    1      /+    1   202/" $leosp3_1
+   sed -i "s/+    1      /+    1   202/" $leosp3_2
+   sed -i "s/+    1      /+    1   202/" $leosp3_3
+
+   cp $xml/gnut-preedit.xml gnut-preedit.xml
+   cp $xml/gnut-tb.xml gnut-tb.xml
+   cp $xml/gnut-ppp.xml gnut-ppp.xml
+   cp $xml/gnut-ppp2.xml gnut-ppp2.xml
+   cp $xml/gnut-sp3orbnav.xml gnut-sp3orbnav.xml
+   cp $xml/gnut-sp3orb.xml gnut-sp3orb.xml
+   cp $xml/gnut-sp3orb.xml gnut-sp3orb2.xml
+   cp $xml/gnut-oi_leo.xml gnut-oi_leo.xml
+   cp $xml/gnut-orblsqleo.xml gnut-orblsqleo.xml
+   cp $xml/gnut-orblsqleo_ambcon.xml gnut-orblsqleo_ambcon.xml
+   cp $xml/gnut-orbfitD.xml gnut-orbfitD.xml
+   cp $xml/gnut-orbfitK.xml gnut-orbfitK.xml
+   cp $xml/gnut-editres1.xml gnut-editres1.xml
+   cp $xml/gnut-editres2.xml gnut-editres2.xml
+   cp $xml/gnut-editres3.xml gnut-editres3.xml
+   cp $xml/gnut-ambfix.xml gnut-ambfix.xml
+   cp $xml/gnut-ambchk.xml gnut-ambchk.xml
+   cp $pydir/Pod_gnut-prepare.py Pod_gnut-prepare.py
+   cp $pydir/Pod_gnut-podleo.py Pod_gnut-podleo.py
+   cp $pydir/PodItera_Batch.py PodItera_Batch.py
+   cp $pydir/PodBatch_win.py PodBatch_win.py
+   cp $pydir/generate_xmlfile.py generate_xmlfile.py
+   cp $pydir/RnxoDownload.py RnxoDownload.py
+   cp $pydir/bash_derive_wlupd bash_derive_wlupd
+
+   cp $sys_data/jpleph_de405_great jpleph_de405_great
+   cp $sys_data/geomag_kp_great geomag_kp_great
+   cp $sys_data/solar_flux_great solar_flux_great
+   cp $sys_data/igs_absolute_08.atx igs_absolute_08.atx
+   cp $sys_data/igs_absolute_14.atx igs_absolute_14.atx
+   cp $sys_data/leap_seconds leap_seconds
+   cp $sys_data/oceanload oceanload
+   cp $sys_data/ocean_tide ocean_tide
+   cp $sys_data/poleut1 poleut1
+   cp $sys_data/leo_pannels leo_pannels
+   cp $sys_data/EGM EGM
+   cp $sys_data/RECEIVER.txt RECEIVER.txt
+   cp $sys_data/sat_parameters_new sat_parameters_new
+   cp $sys_data/desaiscopolecoef desaiscopolecoef
+
+   cp $obsfile1 ./
+   cp $obsfile2 ./
+   cp $obsfile3 ./
+   cp $navfile1 ./
+   cp $navfile2 ./
+   cp $navfile3 ./
+   cp $sp3file1 ./
+   cp $sp3file2 ./
+   cp $sp3file3 ./
+   cp $clkfile1 ./
+   cp $clkfile2 ./
+   cp $clkfile3 ./
+   cp $leosp3_1 ./
+   cp $leosp3_2 ./
+   cp $leosp3_3 ./
+   cp $att/$cdoy/$attfile1 ./$attfile1'_great'
+   cp $att/$cdoy1/$attfile2 ./$attfile2'_great'
+   cp $att/$cdoy2/$attfile3 ./$attfile3'_great'
+   cp $leo/dcb/$yyyy/$mm/* ./
+
+
+   set obsfile = $obs/$leoSl$cdoy'0.'$yy'o'
+   sed -i 's/GRACLEOANNTE    NONE                    ANT/GRACLEOANNTE                            ANT/' $obsfile
+   sed -i 's/GRADLEOANNTE    NONE                    ANT/GRADLEOANNTE                            ANT/' $obsfile
+   
+   set res_ppp = $leoSu'_resfile'
+   set res_pod = 'resfile_temp_'$yyyy$cdoy
+   set kinfile = kin_$yyyy$cdoy'_'$leoLl
+  
+   rm rec_$yyyy$cdoy
+   rm orbdif
+   rm $kinfile
+   rm kin_*
+   mkdir log_tb
+   mkdir log_save
+   mkdir orbfit_panda
+   mkdir orbfit_great2
+   mkdir tmp
+   mkdir save_panda
+   mkdir save_great
+   chmod 777 Pod_gnut-prepare.py    
+   python3 Pod_gnut-prepare.py $yyyy $doy $starttime 0 0 $seslen $leoLl
+   $bin/great_preedit -x gnut-preedit.xml
+   
+   chmod 777 Pod_gnut-podleo.py   
+   python3 Pod_gnut-podleo.py $yyyy $doy $starttime 0 0 $seslen $leoLl
+   
+   
+   echo "-------------prepare--------------------"
+   $bin/great_turboedit -x gnut-tb.xml
+   cp log_tb/* log_save/log_turboedit
+   $bin/great_sp3orb -x gnut-sp3orbnav.xml
+   
+   python3 Pod_gnut-podleo.py $yyyy $doy $starttime 0 0 $seslen $leoLl
+   
+   #cp /workfs/yjqin/PROJ/HOI/grace-a/panda/$yyyy/kin/$kinfile $kinfile
+   #$bin/great_sp3orb -x gnut-sp3orb.xml
+   #$bin/great_orbfitleo -x gnut-orbfit.xml    
+   #cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-ppp'
+   #
+   #if(! -e $kinfile)then
+	#@ count --
+   # @ doy ++
+   #else
+   
+   
+   
+   echo "------------K mode--------------------"
+   $bin/great_podlsq -x gnut-ppp.xml
+   cp kin_* save_great/kin_spp
+   
+   $bin/great_podlsq -x gnut-ppp.xml 
+   cp $res_ppp save_great/$res_ppp'_1'
+   $bin/great_sp3orb -x gnut-sp3orb2.xml
+   $bin/great_orbfitleo -x gnut-orbfitK.xml    
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-ppp1'
+   
+   $bin/great_podlsq -x gnut-ppp.xml 
+   cp $res_ppp save_great/$res_ppp'_2'   
+   $bin/great_podlsq -x gnut-ppp.xml
+   cp $res_ppp save_great/$res_ppp'_3'
+   #$bin/great_sp3orb -x gnut-sp3orb2.xml
+   $bin/great_orbfitleo -x gnut-orbfitK.xml    
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-ppp3'
+   
+   
+   
+   $bin/great_podlsq -x gnut-ppp.xml
+   cp $res_ppp save_great/$res_ppp'_4'
+   #$bin/great_podlsq -x gnut-ppp.xml
+   #cp $res_ppp save_great/$res_ppp'_5'
+   #cp $res_ppp $res_pod
+   #$bin/great_editres -x gnut-editres1.xml
+   #$bin/great_podlsq -x gnut-ppp.xml
+   #cp $res_ppp save_great/$res_ppp'_6'
+   #cp $res_ppp $res_pod
+   #$bin/great_editres -x gnut-editres2.xml
+   #$bin/great_podlsq -x gnut-ppp2.xml
+   #cp kin_* save_great/kin_ppp
+   #cp $res_ppp save_great/$res_ppp'_7'
+   #$bin/great_orbfitleo -x gnut-orbfitK.xml 
+   #cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-ppp7'
+   
+   #$bin/great_editres -x gnut-editres1.xml
+   #$bin/great_editres -x gnut-editres1.xml
+   #$bin/great_editres -x gnut-editres1.xml
+   #$bin/great_podlsq -x gnut-ppp2.xml
+   #cp $res_ppp save_great/$res_ppp'_7'
+   #cp kin_* save_great/kin_ppp2
+   
+   $bin/great_sp3orb -x gnut-sp3orb.xml
+   $bin/great_orbfitleo -x gnut-orbfitD.xml 
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-ppp7'
+   cp kin_* save_great/kin_ppp
+
+     
+   echo "------------D mode--------------------"
+   cp ics_leo save_great/ics_leo-0
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-0
+   
+   
+   rm temp*
+   rm rec_*
+   echo "-------------first1 LSQ--------------------"
+   $bin/great_podlsq -x gnut-orblsqleo.xml
+   cp ics_leo save_great/ics_leo-11
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-11'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-11
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-11
+   $bin/great_orbfitleo -x gnut-orbfitD.xml 
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-11'
+   
+   echo "-------------first2 LSQ--------------------"
+   $bin/great_podlsq -x gnut-orblsqleo.xml
+   cp ics_leo save_great/ics_leo-12
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-12'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-12
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-12
+   $bin/great_orbfitleo -x gnut-orbfitD.xml 
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-12'
+   
+   echo "-------------first3 LSQ--------------------"
+   $bin/great_podlsq -x gnut-orblsqleo.xml
+   cp ics_leo save_great/ics_leo-13
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-13'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-13
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-13
+   $bin/great_orbfitleo -x gnut-orbfitD.xml 
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-13'
+   
+   echo "-------------second LSQ--------------------"
+   $bin/great_podlsq -x gnut-orblsqleo.xml 
+   cp ics_leo save_great/ics_leo-2
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-2'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-2
+   cp 'rec_'$yyyy$cdoy 'rec_'$yyyy$cdoy'-2'
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-2
+   $bin/great_orbfitleo -x gnut-orbfitD.xml
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-2'
+   $bin/great_editres -x gnut-editres1.xml
+   
+   echo "-------------third LSQ--------------------"
+   $bin/great_podlsq -x gnut-orblsqleo.xml 
+   cp ics_leo save_great/ics_leo-3
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-3'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-3
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-3
+   $bin/great_orbfitleo -x gnut-orbfitD.xml 
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-3'
+   $bin/great_editres -x gnut-editres2.xml
+   
+   echo "-------------forth LSQ--------------------"
+   $bin/great_podlsq -x gnut-orblsqleo.xml 
+   cp ics_leo save_great/ics_leo-4
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-4'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-4
+   cp resfile_temp_$yyyy$cdoy res-flt
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-4
+   $bin/great_orbfitleo -x gnut-orbfitD.xml 
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-4'
+   
+   #$bin/great_editres -x gnut-editres3.xml
+   #$bin/great_editres -x gnut-editres3.xml
+   #$bin/great_editres -x gnut-editres3.xml
+   
+   echo "-------------fifth LSQ--------------------"
+   $bin/great_podlsq -x gnut-orblsqleo.xml 
+   cp ics_leo save_great/ics_leo-5
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-5'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-5
+   cp resfile_temp_$yyyy$cdoy res-flt
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-5
+   $bin/great_orbfitleo -x gnut-orbfitD.xml 
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-5'
+
+   grep WL grm$WEEKD1.clk >> wl_tmp
+   sh bash_derive_wlupd wl_tmp
+
+   echo "-------------first Ambfix--------------------"
+   $bin/great_ambfixD -x gnut-ambfix.xml >tmp/ambfix1 
+   cp ambcon ambcon-1
+   $bin/great_podlsq -x gnut-orblsqleo_ambcon.xml -ambfix
+   cp ics_leo save_great/ics_leo-6
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-6'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-5
+   cp resfile_temp_$yyyy$cdoy res-fix
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-6
+   $bin/great_orbfitleo -x gnut-orbfitD.xml
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-ambcon1'
+   
+   echo "-------------second Ambfix--------------------"
+   $bin/great_ambfixD -x gnut-ambfix.xml >tmp/ambfix2 
+   cp ambcon ambcon-2
+   $bin/great_podlsq -x gnut-orblsqleo_ambcon.xml -ambfix
+   cp ics_leo save_great/ics_leo-7
+   cp 'rec_'$yyyy$cdoy save_great/'rec_'$yyyy$cdoy'-7'
+   cp resfile_temp_$yyyy$cdoy save_great/resfile-7 
+   $bin/great_oi -x gnut-oi_leo.xml -leo
+   cp orb_leo save_great/orb_leo-7
+   $bin/great_orbfitleo -x gnut-orbfitD.xml
+   cp orbdif orbfit_great2/orbdif$yyyy$cdoy'_'$leoLl'-ambcon2'
+   
+   
+   
+   @ count --
+   @ doy ++
+   #endif
+end
+#
+##================================END PROGRAM======================================##

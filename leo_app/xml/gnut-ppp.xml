@@ -1,0 +1,54 @@
+<config>
+
+ <gen>
+   <beg>2019-03-14 20:00:00</beg>
+   <end>2019-03-16 04:00:00</end>
+   <sys> GPS </sys>
+   <rec type="leo" mode="K">
+        grac  
+</rec>
+   <refsat sigclk="1"> G08 </refsat>
+   <int> 10 </int>
+   <model> LSQ </model>
+   
+ </gen>
+
+ <inputs>
+   <rinexo>     grac0730.19o        </rinexo>
+   <!--icsleo>  ics_leo             </icsleo-->
+   <blq>		oceanload 		    </blq>
+   <sp3>        grm20444.sp3    
+                grm20445.sp3  
+				grm20446.sp3   
+                kin_2019073_grace-c 
+   </sp3>
+   <poleut1>	poleut1 		    </poleut1>
+   <leapsecond> leap_seconds    	</leapsecond>
+   <satpars>    sat_parameters_new  </satpars>
+   <orb>        orb_gnss            </orb> 
+   <rinexc>     clk_2019073  rec_2019073  </rinexc>
+   <atx>        igs_absolute_14.atx  </atx>
+   <attitude>   att_19073_grace-c_great  </attitude>
+   <biabern>    P1C11903.DCB P1P21903.DCB P2C21903_RINEX.DCB  </biabern>
+ </inputs>
+
+ <outputs>
+   <recclk>   rec_2019073         </recclk>
+   <sp3>      kin_2019073_grace-c </sp3>
+   <log>      LOGRT.log           </log>                
+   <ppp>      $(date)-LEO.clk     </ppp> 
+   <flt>      $(date)-LEO.orblsq  </flt>
+ </outputs>
+ 
+ <process ambfix="false" crd_constr="KIN" grad_mf="chh" gradient="false" ion_model="SION" isleo="true" lsq_mode="LSQ" max_res_norm="5.0" minimum_elev="0" minimum_elev_leo="1" obs_combination="IONO_FREE" obs_weight="PARTELE" phase="true" ref_clk="G08" sig_init_crd="100" sig_init_ztd="0.1" sig_ref_clk="1" slip_model="turboedit" tropo="ture" tropo_mf="gmf" tropo_model="saastamoinen" turboedit_soft="/project/zhangwei/software/bin/turboedit" >
+ <freq_model>DOUBLE</freq_model>
+ <ifb_model>EST_REC_IFB</ifb_model>
+ <dcb_model>CAS</dcb_model>
+ </process>
+ 
+ 
+ <gps sigma_C_LEO="3.00" sigma_L_LEO="0.010">                           
+   <sat> G01 G02 G03 G05 G06 G07 G08 G09 G10 G11 G12 G13 G14 G15 G17 G18 G19 G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32</sat>
+  </gps>
+
+</config>

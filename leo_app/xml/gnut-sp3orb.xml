@@ -1,0 +1,37 @@
+<config>
+
+ <gen>
+   <beg>2019-03-14 21:00:00</beg>
+   <end>2019-03-16 03:00:00</end>
+   <sys> GPS </sys>
+   
+ </gen>
+
+ <inputs>
+   <sp3>    kin_2019073_grace-c     </sp3>
+   <poleut1>	poleut1 		    </poleut1>
+   
+ </inputs>
+
+ <sp3orb> 
+	 <sat>  GRACE-C  </sat>
+     <frame> crs     </frame> 
+ </sp3orb>
+ 
+ <force_model>
+    <spacecraft ID="LEO">
+        <integrator order="7" step_in="5" step_out="30" />
+        <gravity model="EGM08_120" valid="True" > 
+			<ocean_tide degree="30"/> 
+			<ocean_pole_tide valid="True" degree="30"/>
+		</gravity>
+		<customer valid="True"> EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90</customer>
+        <atmosphere model="DTM94" valid="True"> DRAG_c:90</atmosphere>
+        <relativity model="Default" valid="True" />
+        <point_mass model="Default" valid="True" />
+        <solar_radiation model="BOX-WING" valid="True" />
+        <earth_radiation model="NONE" valid="False" />
+    </spacecraft>
+ </force_model>
+ 
+</config>

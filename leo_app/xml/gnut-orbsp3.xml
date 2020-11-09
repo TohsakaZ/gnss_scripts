@@ -1,0 +1,30 @@
+<config>
+
+ <gen>
+   <beg>2019-03-07 22:00:00</beg>
+   <end>2019-03-08 02:00:00</end>
+   <sys> GPS </sys>
+   
+ </gen>
+
+ <inputs>
+   <orb>        orb_before           </orb>
+   <poleut1>	poleut1 		    </poleut1>
+   
+ </inputs>
+
+ <orbsp3> 
+	 <sat>     GRACE-C  </sat>
+	 <intv>30</intv> 
+	 <frame>trs</frame> 
+ </orbsp3>
+ 
+ <outputs>
+   <sp3> leo-sp3 </sp3>
+   
+ </outputs>
+ 
+ 
+ 
+ 
+</config>

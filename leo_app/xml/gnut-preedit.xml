@@ -1,0 +1,36 @@
+<config>
+
+ <gen>
+   <beg>2014-01-01 21:00:00</beg>
+   <end>2014-01-03 03:00:00</end>
+   <sys>GPS </sys>
+   <int> 300 </int>
+ </gen>
+
+ <inputs>
+	<rinexn>
+   /workfs/yjqin/data/nav/2014/brdc0010.14n
+   /workfs/yjqin/data/nav/2014/brdc0020.14n
+   /workfs/yjqin/data/nav/2014/brdc0030.14n
+   </rinexn>
+	<poleut1>	poleut1 			</poleut1>
+ </inputs>
+ 
+ <outputs verb="2">
+   <ics>ics_2014001_gps</ics>               
+ </outputs>
+ 
+ <force_model_nav>
+    <spacecraft ID="GNS">
+        <solar_radiation model="ECOM_5" valid="True" />
+    </spacecraft>
+ </force_model_nav>
+ <gps>                           
+   <sat>
+     G01 G02 G03 G05 G06 G07 G08 G09 G10 
+     G11 G12 G13 G14 G15 G16 G17 G18 G19 
+     G20 G21 G22 G23 G24 G25 G26 G27 G28 G29 G30 G31 G32
+   </sat>
+  <band> 1 2 </band>
+ </gps>
+</config>

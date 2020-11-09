@@ -1,0 +1,51 @@
+<config>
+ <gen>
+   <beg>2020-01-14 21:00:00</beg>
+   <end>2020-01-16 03:00:00</end>
+ </gen>
+
+ <inputs>
+	<icsleo>     ics_leo            </icsleo>
+	<pannel>	 leo_pannels 	    </pannel>
+	<blq>		 oceanload 		    </blq>
+	<poleut1>	 poleut1 		    </poleut1>
+	<oceantide>	 ocean_tide 		</oceantide>
+	<leapsecond> leap_seconds       </leapsecond>
+	<satpars>    sat_parameters_new </satpars>
+	<de>		 jpleph_de405_great	</de>
+	<egm>        EGM                </egm>
+	<solar>      solar_flux_great   </solar>
+    <solar>      geomag_kp_great    </solar> 
+	<attitude>
+    /home/chenzichao/workfs/data/leoatt/2020/att_20014_swarm-a_great
+    /home/chenzichao/workfs/data/leoatt/2020/att_20015_swarm-a_great
+    /home/chenzichao/workfs/data/leoatt/2020/att_20016_swarm-a_great
+    </attitude>
+	<desaiscopolecoef> desaiscopolecoef </desaiscopolecoef>
+ </inputs>
+ 
+ <outputs>
+   <orb> orb_leo </orb>                  
+ </outputs>
+ 
+ <force_model>
+    <spacecraft ID="LEO">
+        <integrator order="7" step_in="5" step_out="30" />
+        <gravity model="EGM08_120" valid="True"> 
+			<ocean_tide degree="30" /> 
+			<ocean_pole_tide degree="30" valid="True" />
+		</gravity>
+		<customer valid="True">EMP_Sc1:90 EMP_Cc1:90 EMP_Sa1:90 EMP_Ca1:90</customer>
+        <atmosphere model="DTM94" valid="True"> DRAG_c:90</atmosphere>
+        <relativity model="Default" valid="True" />
+        <point_mass model="Default" valid="True" />
+        <solar_radiation model="BOX-WING" valid="True" />
+        <earth_radiation model="NONE" valid="False" />
+    </spacecraft>
+ </force_model>
+ 
+  <LEO>
+ 	 <sat>     SWARM-A  </sat>  
+ </LEO>
+
+</config>

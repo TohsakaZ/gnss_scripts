@@ -1,0 +1,34 @@
+<config>
+
+ <gen>
+   <beg>2007-01-02 00:00:00</beg>
+   <end>2007-01-03 00:00:00</end>
+   <sys> GPS </sys>
+ </gen>
+
+ <inputs>
+    <orb>    orb_leo      </orb>
+	<sp3>   /workfs/yjqin/data/leo/graa/pod/2007/graa0020.sp3</sp3>
+	<poleut1>	poleut1   </poleut1>
+ </inputs>
+ 
+ <outputs verb="2">
+   <log> LOGRT.log </log>
+   <orbdif> orbdif </orbdif>
+ </outputs>
+
+ 
+ <orbdifleo>
+	<leo>     GRACE-A  </leo>
+	<trans>   </trans>
+	<fit> false </fit>
+	<inter> false </inter>
+ </orbdifleo>
+ 
+ <GPS>                           
+   <sat>   
+  </sat>
+ </GPS>
+ 
+
+</config>
