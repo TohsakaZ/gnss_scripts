@@ -4,7 +4,9 @@ import os
 import sys
 import logging
 import linecache
+import operator
 import pandas as pd
+from  collections import Counter
 from pod_app.pod_config import read_config
 from utils.gnss_time import gnss_time
 from utils.file_operation import removefile
@@ -66,6 +68,8 @@ class filter_pod():
     
     def filter_res(self,loop):
         resFile=f"{self.work_dir}/backup/recover_{loop}"
+        if not os.path.exists(resFile):
+            resFile = f"{self.work_dir}/recover"
         SAT=[]
         SITE=[]
         pc_res=[]
@@ -142,20 +146,26 @@ class filter_pod():
             
             if max_lc >= lc_thres:
                 that_epoch,big_sat,big_sta=find_over_thres(lei[i],'lc',lc_thres,pc_thres)
-                big_sat_lc.append(big_sat)
-                big_sta_lc.append(big_sta)
+                big_sat_lc = big_sat_lc + big_sat
+                big_sta_lc = big_sta_lc + big_sta
                 #print (that_epoch,big_sat,big_sta) 
             if max_pc >= pc_thres:
                 that_epoch,big_sat,big_sta=find_over_thres(lei[i],'pc',lc_thres,pc_thres)
-                big_sat_pc.append(big_sat)
-                big_sta_pc.append(big_sta)
-                #print (that_epoch,big_sat,big_sta)       
+                big_sat_pc = big_sat_pc + big_sat
+                big_sta_pc = big_sta_pc + big_sta
+                #print (that_epoch,big_sat,big_sta)     
+        #print (big_sat_lc,big_sta_lc)  
         #print (len(big_sat_lc),len(big_sta_lc))   
+        #print (big_sat_pc,big_sta_pc)
         #print (len(big_sat_pc),len(big_sta_pc))
 
-        '''find satellite or sation whose lc or pc bigger than given threshold'''
-        find_max_freq(big_sta_pc,big_sta_lc,big_sat_pc,big_sat_lc,thres=True)
-        find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc)
+        '''find satellite or sation whose lc or pc bigger than given threshold by frequency'''
+        remove_sat_pc = find_freq_ove_thres(big_sta_pc)
+        remove_sta_pc = find_freq_ove_thres(big_sta_lc)
+        remove_sat_lc = find_freq_ove_thres(big_sat_pc)
+        remove_sta_lc = find_freq_ove_thres(big_sat_lc)
+        #remove_sat_pc,remove_sta_pc,remove_sat_lc,remove_sta_lc = find_max_freq(big_sta_pc,big_sta_lc,big_sat_pc,big_sat_lc,thres=True)
+        #find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc)
 
         #for i in range(288):
         #    this_epoch,max_lc,max_pc,index_max_lc,index_max_pc=find_max_res(lei[i])
@@ -168,10 +178,16 @@ class filter_pod():
         #    if max_sta_lc == lei[i].sta[index_max_lc]:
         #        print ('lc for sta : ',this_epoch,lei[i].sat[index_max_lc],lei[i].sta[index_max_lc],max_lc)
 
-        find_max_cons(bad_sta_pc,'sat')
-        find_max_cons(bad_sta_lc,'sta')
-        find_max_cons(bad_sat_pc,'sat')
-        find_max_cons(bad_sat_lc,'sat')
+        #find_max_cons(bad_sta_pc,'sat')
+        #find_max_cons(bad_sta_lc,'sta')
+        #find_max_cons(bad_sat_pc,'sat')
+        #find_max_cons(bad_sat_lc,'sat')
+        '''find satellite or sation whose lc or pc bigger than given threshold by consecutive'''
+        con_sta_pc = find_max_cons(big_sta_pc,'sat')
+        con_sta_lc = find_max_cons(big_sta_lc,'sta')
+        con_sat_pc = find_max_cons(big_sat_pc,'sat')
+        con_sat_lc = find_max_cons(big_sat_lc,'sat')
+        return remove_sat_pc,remove_sta_pc,remove_sat_lc,remove_sta_lc,con_sta_pc,con_sta_lc,con_sat_pc,con_sat_lc
 
     def filter_brd(self):
         orbfit_file=f"{self.work_dir}/orbfit{self.t.year():04}{self.t.doy():03}"
@@ -216,6 +232,7 @@ class filter_pod():
         for ss in badsat:
             remove_sat(ss)
         removefile(tmp)
+        return badsat
             
     def filter_log(self,pod_pro='great',max_thread=4):
         #delete bad log files and obs files
@@ -396,6 +413,9 @@ class filter_pod():
 def remove_sat(sat):
     if sat =='C12' or sat == 'C22':
         if not os.path.exists('xml'):
+            os.system(f"sed -i 's\{sat} \   \g' preedit.xml")
+            os.system(f"sed -i 's\{sat} \   \g' oi.xml")
+            os.system(f"sed -i 's\{sat} \   \g' orbfit.xml")
             os.system(f"sed -i 's\{sat} \   \g' pod_fix.xml")
             os.system(f"sed -i 's\{sat} \   \g' ambfix.xml")
             os.system(f"sed -i 's\{sat} \   \g' pod_1.xml")
@@ -403,6 +423,9 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat} \   \g' pod.xml")
             os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
         else:
+            os.system(f"sed -i 's\{sat} \   \g' xml/preedit.xml")
+            os.system(f"sed -i 's\{sat} \   \g' xml/oi.xml")
+            os.system(f"sed -i 's\{sat} \   \g' xml/orbfit.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/pod_fix.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/ambfix.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/pod_1.xml")
@@ -411,6 +434,9 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")            
     elif sat != 'G08':
         if not os.path.exists('xml'):
+            os.system(f"sed -i 's\{sat}\   \g' preedit.xml")
+            os.system(f"sed -i 's\{sat}\   \g' oi.xml")
+            os.system(f"sed -i 's\{sat}\   \g' orbfit.xml")
             os.system(f"sed -i 's\{sat}\   \g' pod_fix.xml")
             os.system(f"sed -i 's\{sat}\   \g' ambfix.xml")
             os.system(f"sed -i 's\{sat}\   \g' pod_1.xml")
@@ -418,6 +444,9 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat}\   \g' oi.xml")
             os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
         else:
+            os.system(f"sed -i 's\{sat}\   \g' xml/preedit.xml")
+            os.system(f"sed -i 's\{sat}\   \g' xml/oi.xml")
+            os.system(f"sed -i 's\{sat}\   \g' xml/orbfit.xml")
             os.system(f"sed -i 's\{sat}\   \g' xml/pod_fix.xml")
             os.system(f"sed -i 's\{sat}\   \g' xml/ambfix.xml")
             os.system(f"sed -i 's\{sat}\   \g' xml/pod_1.xml")
@@ -427,29 +456,43 @@ def remove_sat(sat):
 
 def remove_sta(sta):
     if not os.path.exists('xml'):
-        if sta.upper() != 'ALGO':
-            os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
-            os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
-            os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
-            os.system(f"sed -i 's\{sta.upper()} \   \g' pod.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' preedit.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' oi.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' orbfit.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' pod.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' pce.xml")
 
-            os.system(f"sed -i '/{sta.upper()}/d' pod_fix.xml")
-            os.system(f"sed -i '/{sta.upper()}/d' ambfix.xml")
-            os.system(f"sed -i '/{sta.upper()}/d' pod_1.xml")
-            os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
-            os.system(f"sed -i '/{sta.lower()}/d' pod.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' preedit.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' oi.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' orbfit.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' pod_fix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' ambfix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' pod_1.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' pod.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' pce.xml")
     else:
-        if sta.upper() != 'ALGO':
-            os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_fix.xml")
-            os.system(f"sed -i 's\{sta.upper()} \   \g' xml/ambfix.xml")
-            os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_1.xml")
-            os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod.xml")
-    
-            os.system(f"sed -i '/{sta.upper()}/d' xml/pod_fix.xml")
-            os.system(f"sed -i '/{sta.upper()}/d' xml/ambfix.xml")
-            os.system(f"sed -i '/{sta.upper()}/d' xml/pod_1.xml")
-            os.system(f"sed -i '/{sta.lower()}/d' xml/ambfix.xml")
-            os.system(f"sed -i '/{sta.lower()}/d' xml/pod.xml")        
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/preedit.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/oi.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/orbfit.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_fix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/ambfix.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_1.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pce.xml")
+
+        os.system(f"sed -i '/{sta.upper()}/d' xml/preedit.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' xml/oi.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' xml/orbfit.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' xml/pod_fix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' xml/ambfix.xml")
+        os.system(f"sed -i '/{sta.upper()}/d' xml/pod_1.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' xml/ambfix.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' xml/pod.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' xml/pce.xml")           
 
 def find_max_res(epoch_res):
     if len(epoch_res.lc) != 0 and len(epoch_res.pc) != 0:
@@ -461,6 +504,23 @@ def find_max_res(epoch_res):
     else:
         return epoch_res.epoch,0,0,0,0
 
+def sort_lis(lis):
+    a = dict(Counter(lis))
+    sort_lis = sorted(a.items(), key=operator.itemgetter(1),reverse=True)
+    return sort_lis
+
+def find_freq_ove_thres(lis):
+    remove_list = []
+    ### by change the freq_thres to change the weight
+    freq_thres = 20
+    lis_sort = sort_lis(lis)
+    for i in range(len(lis_sort)):
+        if lis_sort[i][1] > freq_thres:
+            remove_sat(lis_sort[i][0])
+            remove_list.append(lis_sort[i][0])
+            logger.info (f'Filter_res: find_freq_ove_thres: remove {lis_sort[i][0]} for lc {lis_sort[i][1]} times!')
+    return remove_list
+    
 def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False):
     if len(bad_sta_pc) != 0:
         max_sta_pc = max(bad_sta_pc,key=bad_sta_pc.count)
@@ -490,7 +550,7 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False):
         freq = 10
         logger.info ('Filter_res: find_max_freq for threshold......')
     else:
-        freq = 25
+        freq = 30
         logger.info ('Filter_res: find_max_freq for frequency......')
     if bad_sat_pc.count(max_sat_pc) >= freq:
         remove_sat(max_sat_pc)
@@ -500,7 +560,7 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False):
         logger.info (f'Filter_res: find_max_freq: remove satllite: {max_sat_lc} for lc {bad_sat_lc.count(max_sat_lc)} times!')
     if bad_sta_lc.count(max_sta_lc) >= freq:     
         remove_sta(max_sta_lc)
-        logger.info (f'Filter_res: find_max_freq: remove station:  {max_sta_lc} for lc {bad_sta_lc.count(max_sta_lc)} times!')
+        logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_lc} for lc {bad_sta_lc.count(max_sta_lc)} times!')
     if bad_sta_pc.count(max_sta_pc) >= freq:         
         remove_sta(max_sta_pc)
         logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_pc} for pc {bad_sta_pc.count(max_sta_pc)} times!')
@@ -524,41 +584,56 @@ def sum_index(count):
 
 def find_max_cons(bad_sta_pc,tar_type):
     dict1={}
-    for i in set(bad_sta_pc):
-        dict1[i]=1
-    
-    for i in range(len(bad_sta_pc)):
-        count = 1
-        for j in range(i+1,len(bad_sta_pc)):
-            if bad_sta_pc[i] == bad_sta_pc[j]:
-                count += 1
-                if dict1.get(bad_sta_pc[i]) <= count:
-                    dict1[bad_sta_pc[i]]=count
-            else:
-                break
+    if len(bad_sta_pc) > 0:
+        for i in set(bad_sta_pc):
+            dict1[i]=1
 
-    value=max(dict1, key=dict1.get)
-    num=dict1[value]
-    #logger.info(f"Filter_res: find_max_consecutive: {value} presents consecutively {num} times!")
-    if num >= 15:
-        if tar_type == 'sat':
-            remove_sat(value)
+        for i in range(len(bad_sta_pc)):
+            count = 1
+            for j in range(i+1,len(bad_sta_pc)):
+                if bad_sta_pc[i] == bad_sta_pc[j]:
+                    count += 1
+                    if dict1.get(bad_sta_pc[i]) <= count:
+                        dict1[bad_sta_pc[i]]=count
+                else:
+                    break
+
+        value=max(dict1, key=dict1.get)
+        num=dict1[value]
+        #logger.info(f"Filter_res: find_max_consecutive: {value} presents consecutively {num} times!")
+        if num >= 20:
+            if tar_type == 'sat':
+                remove_sat(value)
+            else:
+                remove_sta(value)
+            logger.info(f"Filter_res: find_max_consecutive: remove {value} for res too big consecutively {num} times!")
+            return value
         else:
-            remove_sta(value)
-        logger.info(f"Filter_res: find_max_consecutive: remove {value} for res too big consecutively {num} times!")
+            return 'nan'
+    else:
+        return 'nan'
 
 def find_over_thres(epoch_res,tar_type,lc_thres=0.3,pc_thres=10):
+    big_sat_epoch = []
+    big_sta_epoch = []
+
     if tar_type == 'pc':
         selected = [x for x in epoch_res.pc if x > pc_thres] 
     elif tar_type == 'lc':
         selected = [x for x in epoch_res.lc if x > lc_thres] 
-    for ss in selected:
-        if tar_type == 'lc':
-            index_max=epoch_res.lc.index(ss)
-        elif tar_type == 'pc':
-            index_max=epoch_res.pc.index(ss)
-        big_sat = epoch_res.sat[index_max]
-        big_sta = epoch_res.sta[index_max]
-        #logger.info(f"Filter_res: find_over_thres_{tar_type}: remove {big_sat} for res bigger than given threshold!")
-        #logger.info(f"Filter_res: find_over_thres_{tar_type}: remove {big_sta} for res bigger than given threshold!")
-    return epoch_res.epoch,big_sat,big_sta
+    if len(selected) > 0:
+        for ss in selected:
+            if tar_type == 'lc':
+                index_max=epoch_res.lc.index(ss)
+            elif tar_type == 'pc':
+                index_max=epoch_res.pc.index(ss)
+            big_sat = epoch_res.sat[index_max]
+            big_sta = epoch_res.sta[index_max]
+            big_sat_epoch.append(big_sat)
+            big_sta_epoch.append(big_sta)
+            #logger.info(f"Filter_res: find_over_thres_{tar_type}: {epoch_res.epoch} {big_sat} for res bigger than given threshold!")
+            #logger.info(f"Filter_res: find_over_thres_{tar_type}: {epoch_res.epoch} {big_sta}  for res bigger than given threshold!")         
+    else:
+        pass
+        #logger.info(f"Filter_res: find_over_thres_{tar_type}: {epoch_res.epoch} This is a good epoch!")
+    return epoch_res.epoch,big_sat_epoch,big_sta_epoch
