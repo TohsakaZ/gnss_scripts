@@ -474,6 +474,8 @@ def remove_sta(sta):
         os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
         os.system(f"sed -i '/{sta.lower()}/d' pod.xml")
         os.system(f"sed -i '/{sta.lower()}/d' pce.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' editres_1.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' editres_2.xml")
     else:
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/preedit.xml")
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/oi.xml")
@@ -492,7 +494,9 @@ def remove_sta(sta):
         os.system(f"sed -i '/{sta.upper()}/d' xml/pod_1.xml")
         os.system(f"sed -i '/{sta.lower()}/d' xml/ambfix.xml")
         os.system(f"sed -i '/{sta.lower()}/d' xml/pod.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' xml/pce.xml")           
+        os.system(f"sed -i '/{sta.lower()}/d' xml/pce.xml")     
+        os.system(f"sed -i '/{sta.lower()}/d' xml/editres_1.xml")    
+        os.system(f"sed -i '/{sta.lower()}/d' xml/editres_2.xml")  
 
 def find_max_res(epoch_res):
     if len(epoch_res.lc) != 0 and len(epoch_res.pc) != 0:

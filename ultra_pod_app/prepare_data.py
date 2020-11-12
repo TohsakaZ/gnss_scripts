@@ -13,7 +13,6 @@ from ultra_pod_app.ultra_pod_config import igu_config
 from utils.file_operation import copyfile,read_sitelist
 from ultra_pod_app.tb_log import tb_main
 from pod_app.filter import filter_pod
-from pod_app.download_gnss import glo_id
 from utils.gnss_file import dcb_file,snx_file,sp3_file,slr_file
 from utils.download_hour import download_hour_main
 
@@ -124,7 +123,7 @@ class Prepare_data():
         if not os.path.exists(self.obs_dir):
             os.makedirs(self.obs_dir)
         
-    def download_main(self):
+    def download_main(self,clear=False):
         gnss_files={"sp3":"",
             "dcb":"",
             "snx":"",
@@ -155,6 +154,12 @@ class Prepare_data():
         if os.path.exists(f'{self.mixnav}/.urs_cookies'):
             os.remove(f'{self.mixnav}/.urs_cookies')
 
+        ### clear old nav and obs hour files
+        if clear:
+            if self.hour == 0:
+                os.system(f"rm -rf {self.mixnav}/*{(self.t-2).year():04}{(self.t-2).doy():03}*")
+                os.system(f"rm -rf {self.mixobs}/*{(self.t-2).doy():03}*")
+
     def trimcor_obs(self):
         FP=filter_pod(self.t,'',self.obs_dir,'')
         FP.get_rinex_version()
@@ -163,7 +168,6 @@ class Prepare_data():
             logger.info(f"Begin trimcor of {self.t.year()} {self.t.doy()}......")
             os.chdir(self.obs_dir)
             obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.isfile(f) and os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
-            #glo_id(obsFiles[0],sys_path=self.sys_dir)
             rm_nav_I(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p")    
             copyfile(f"{self.sys_dir}/sat_parameters_new",f"{self.obs_dir}/sat_parameters_new", True)
             copyfile(f"{self.sys_dir}/file_table",f"{self.obs_dir}/file_table",True)
@@ -188,11 +192,14 @@ class Prepare_data():
         if not os.path.exists(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p"):
             logger.info("No nav file, begin merge nav......")
             cmd_merge_nav = f"{self.bin_pod}/check_rnxnav -listfile {self.nav_dir}/navlist -time {self.t.year()} {self.t.doy()} {self.hour} {time_length} -ver 3.03 -out {self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p > {self.nav_dir}/check_rnxnav.log"
-            res=os.system(cmd_merge_nav)
-            if res != 0:
-                logger.error("Merge brdm failed!")
+            try:
+                os.system(cmd_merge_nav)
+            except:
+                logger.error("Merge brdm failed,try to excute again!")
                 get_all(self.mixnav,f'{self.nav_dir}/navlist')
                 os.system(cmd_merge_nav)
+            else:
+                logger.info("Merge brdm success!")
         else:
             logger.info(f"{self.nav_dir}/brdm{self.t.doy():03}0.{self.t.str_yr()}p already exists, skip merge!")
 
@@ -293,7 +300,7 @@ def prepare_navobs(utc):
     set_pod_log(utc,proj['jour_dir'])
 
     prep=Prepare_data(utc,igu_cf)
-    prep.download_main()
+    #prep.download_main()
     prep.merge_nav()
     prep.merge_obs_multi()
     tb_main(utc)
