@@ -733,16 +733,32 @@ class gnss_igu():
         
     def overlap(self,loop):
         os.chdir(self.work_dir)
-        
+
         self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/orbdif.xml"),"orbdif")
         copyfile(f"{self.work_dir}/orbdif_{self.aclist[0]}",f"{self.pdu_dir}/orbdif_{self.aclist[0]}")
+        
+        #if loop == 4:
+        #    ### overlap rms (observed)
+        #    for i in range(1,len(self.aclist)):
+        #        os.system(f"sed -i 's#{self.aclist[i-1]}#{self.aclist[i]}#g' {self.work_dir}/orbdif.xml")
+        #        os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_{self.aclist[i]} </orbdif>#' {self.work_dir}/orbdif.xml")
+        #        self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/orbdif.xml"),f"orbdif of {self.aclist[i]}")
+        #        copyfile(f"{self.work_dir}/orbdif_{self.aclist[i]}",f"{self.pdu_dir}/orbdif_{self.aclist[i]}")
         if loop == 4:
-            for i in range(1,len(self.aclist)):
-                os.system(f"sed -i 's#{self.aclist[i-1]}#{self.aclist[i]}#g' {self.work_dir}/orbdif.xml")
-                os.system(f"sed -i 's#<orbdif>.*</orbdif>#<orbdif> orbdif_{self.aclist[i]} </orbdif>#' {self.work_dir}/orbdif.xml")
-                self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/orbdif.xml"),f"orbdif of {self.aclist[i]}")
-                copyfile(f"{self.work_dir}/orbdif_{self.aclist[i]}",f"{self.pdu_dir}/orbdif_{self.aclist[i]}")
-
+            ### overlap rms (predict)
+            tree = et.parse('orbdif.xml')
+            root = tree.getroot()
+            gen = root.find('gen')
+            beg = gen.find('beg')
+            beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} {self.end_hour:02}:00:00'
+            end = gen.find('end')
+            end.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} {self.end_hour:02}:20:00' 
+            outputs = root.find('outputs')
+            orbdif = outputs.find('orbdif')
+            orbdif.text = 'orbdif_predict'
+            self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/orbdif.xml"),"orbdif")
+            copyfile(f"{self.work_dir}/orbdif_predict",f"{self.pdu_dir}/orbdif_predict")
+ 
     def backup_prodoc(self,loop):
         logfile_dir=self.work_dir+'/INFO'
         if not os.path.exists(logfile_dir):

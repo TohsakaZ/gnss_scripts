@@ -4,7 +4,7 @@ import os
 import time
 import logging
 import concurrent.futures
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor,wait,ALL_COMPLETED
 from utils.gnss_time import gnss_time
 from utils.file_operation import removefile
 from ultra_pod_app.ultra_pod_config import igu_config
@@ -77,22 +77,29 @@ def clear_cache(utc,control=25):
 def copy_overlap(utc,control=16):
     t=utc.t-control+1
     utc_pre=utc_time(t,utc.hour)
+    igu=gnss_igu(utc_pre,'')
 
-    if os.path.exists(f"/home/iGMAS/project/pod_ultra/{utc_pre.t.year():04}{utc_pre.t.doy():03}/work{utc_pre.hour:02}/brdm{utc_pre.t.doy():03}0.{utc_pre.t.str_yr()}p"):
-        igu=gnss_igu(utc_pre,'')
-        logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}......")
+    try:
         igu.overlap(4)
+    except:
+        ogger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour} finished!")
     else:
-        logger.info(f"Run scheduler: no overlap file of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}!")
+        logger.info(f"Run scheduler: no {igu.work_dir}!")
+
+    #if os.path.exists(f"/home/iGMAS/project/pod_ultra/{utc_pre.t.year():04}{utc_pre.t.doy():03}/work{utc_pre.hour:02}"):
+    #    igu=gnss_igu(utc_pre,'')
+    #    logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}......")
+    #    igu.overlap(4)
+    #else:
+    #    logger.info(f"Run scheduler: no overlap file of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}!")
 
 def igu_main():
-    #=gnss_time(2020,301)
-    #our=14
-    #utc=utc_time(t,hour)
-    
+    #t = gnss_time(2020,313)
+    #hour = 4
+    #utc = utc_time(t,hour)
+        
     utc=utc_time()
     prepare_navobs(utc)
-    #igu_tool(utc,'GC')
 
     sat_list=['GC','GE','GR']
     max_thread=len(sat_list)
@@ -109,11 +116,12 @@ def igu_main():
     
     if  normal_end==False:
         raise RuntimeError("Some ultra-pod Thread Fail! Checkt the Log File!")
-
+     
     igu=gnss_igu(utc,'')
     igu.generate_pdu()
     copy_overlap(utc)
     clear_cache(utc)
+    logger.info("Generate product finished!")
 
 if __name__ == "__main__":
     pass
