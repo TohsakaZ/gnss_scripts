@@ -540,14 +540,20 @@ class gnss_pod():
         '''
         if filter_type == 'res':
             re_count = 1
-            res_ref = [[],[],[],[],'nan','nan','nan','nan']
-            res = [[],[],[],[],'nan','nan','nan','nan']
+            res_ref = ['nan','nan','nan','nan','nan','nan','nan','nan']
+            res = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
-            while res != res_ref and re_count <= 3:
-                re_count = re_count + 1
+            #while res != res_ref and re_count <= 4:
+            while res != res_ref:
                 logger.info(f"re_process the {re_count} time for quality control!")
-                self.run_great(self.cmd.cmd_pod(),f"podlsq for quality control the {re_count-1} loop")
+                self.run_great(self.cmd.cmd_preedit(),"preedit")
+                self.run_great(self.cmd.cmd_oi(),"oi")
+                self.run_great(self.cmd.cmd_orbfit(),"orbfit")
+                self.run_great(self.cmd.cmd_oi(),"oi")
+                self.run_great(self.cmd.cmd_pod(),f"podlsq for quality control")
                 res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
+                copyfile('recover',f'backup/recover_qc{re_count}')
+                re_count = re_count + 1
             else:
                 logger.info("No satellite and station to delete!")
         elif filter_type == 'brd':
