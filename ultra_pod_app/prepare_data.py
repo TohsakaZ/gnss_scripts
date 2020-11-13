@@ -300,7 +300,7 @@ def prepare_navobs(utc):
     set_pod_log(utc,proj['jour_dir'])
 
     prep=Prepare_data(utc,igu_cf)
-    #prep.download_main()
+    prep.download_main()
     prep.merge_nav()
     prep.merge_obs_multi()
     tb_main(utc)
