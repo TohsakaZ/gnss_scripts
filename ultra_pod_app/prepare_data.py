@@ -123,7 +123,7 @@ class Prepare_data():
         if not os.path.exists(self.obs_dir):
             os.makedirs(self.obs_dir)
         
-    def download_main(self,clear=False):
+    def download_main(self,clear=True):
         gnss_files={"sp3":"",
             "dcb":"",
             "snx":"",
