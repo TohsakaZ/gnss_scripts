@@ -749,7 +749,7 @@ class gnss_igu():
         self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/xml/oi.xml"),"oi(the second loop)")
         #self.run_great(self.cmd.cmd_orbdif(f"{self.work_dir}/xml/orbdif.xml"),"orbdif")
         self.backup_prodoc(2)
-        FP.filter_res(2)
+        #FP.filter_res(2)
         
         self.run_great(self.cmd.cmd_pod_1(f"{self.work_dir}/xml/pod_1.xml"),"podlsq (the third loop)")
         self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/xml/oi.xml"),"oi (the third loop)")
