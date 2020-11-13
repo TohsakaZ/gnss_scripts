@@ -160,11 +160,11 @@ class filter_pod():
         #print (len(big_sat_pc),len(big_sta_pc))
 
         '''find satellite or sation whose lc or pc bigger than given threshold by frequency'''
-        remove_sat_pc = find_freq_ove_thres(big_sta_pc)
-        remove_sta_pc = find_freq_ove_thres(big_sta_lc)
-        remove_sat_lc = find_freq_ove_thres(big_sat_pc)
-        remove_sta_lc = find_freq_ove_thres(big_sat_lc)
-        #remove_sat_pc,remove_sta_pc,remove_sat_lc,remove_sta_lc = find_max_freq(big_sta_pc,big_sta_lc,big_sat_pc,big_sat_lc,thres=True)
+        #remove_sat_pc = find_freq_ove_thres(big_sta_pc)
+        #remove_sta_pc = find_freq_ove_thres(big_sta_lc)
+        #remove_sat_lc = find_freq_ove_thres(big_sat_pc)
+        #remove_sta_lc = find_freq_ove_thres(big_sat_lc)
+        remove_sat_pc,remove_sta_pc,remove_sat_lc,remove_sta_lc = find_max_freq(big_sta_pc,big_sta_lc,big_sat_pc,big_sat_lc,thres=True)
         #find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc)
 
         #for i in range(288):
@@ -551,25 +551,35 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False):
     #logger.info (f'Filter_res: find_max_freq: lc for satllite: {max_sat_lc} , {bad_sat_lc.count(max_sat_lc)} times!')
     #logger.info (f'Filter_res: find_max_freq: lc for station : {max_sta_lc}, {bad_sta_lc.count(max_sta_lc)} times!')
     if thres:
-        freq = 10
+        freq = 20
         logger.info ('Filter_res: find_max_freq for threshold......')
     else:
         freq = 30
         logger.info ('Filter_res: find_max_freq for frequency......')
-    if bad_sat_pc.count(max_sat_pc) >= freq:
-        remove_sat(max_sat_pc)
-        logger.info (f'Filter_res: find_max_freq: remove satllite: {max_sat_pc} for pc {bad_sat_pc.count(max_sat_pc)} times!')
-    if bad_sat_lc.count(max_sat_lc) >= freq:
-        remove_sat(max_sat_lc)
-        logger.info (f'Filter_res: find_max_freq: remove satllite: {max_sat_lc} for lc {bad_sat_lc.count(max_sat_lc)} times!')
-    if bad_sta_lc.count(max_sta_lc) >= freq:     
-        remove_sta(max_sta_lc)
-        logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_lc} for lc {bad_sta_lc.count(max_sta_lc)} times!')
-    if bad_sta_pc.count(max_sta_pc) >= freq:         
-        remove_sta(max_sta_pc)
-        logger.info (f'Filter_res: find_max_freq: remove station: {max_sta_pc} for pc {bad_sta_pc.count(max_sta_pc)} times!')
     
-    return max_sat_pc,max_sta_pc,max_sat_lc,max_sta_lc
+    remove_sat_pc = 'nan'
+    remove_sat_lc = 'nan'
+    remove_sta_pc = 'nan'
+    remove_sta_lc = 'nan'
+
+    if bad_sat_pc.count(max_sat_pc) >= freq:
+        remove_sat_pc = max_sat_pc
+        remove_sat(remove_sat_pc)
+        logger.info (f'Filter_res: find_max_freq: remove satllite: {remove_sat_pc} for pc {bad_sat_pc.count(remove_sat_pc)} times!')
+    if bad_sat_lc.count(max_sat_lc) >= freq:
+        remove_sat_lc = max_sat_lc
+        remove_sat(remove_sat_lc)
+        logger.info (f'Filter_res: find_max_freq: remove satllite: {remove_sat_lc} for lc {bad_sat_lc.count(remove_sat_lc)} times!')
+    if bad_sta_lc.count(max_sta_lc) >= freq:     
+        remove_sta_lc = max_sta_lc
+        remove_sta(remove_sta_lc)
+        logger.info (f'Filter_res: find_max_freq: remove station: {remove_sta_lc} for lc {bad_sta_lc.count(remove_sta_lc)} times!')
+    if bad_sta_pc.count(max_sta_pc) >= freq:  
+        remove_sta_pc = max_sta_pc
+        remove_sta(remove_sta_pc)
+        logger.info (f'Filter_res: find_max_freq: remove station: {remove_sta_pc} for pc {bad_sta_pc.count(remove_sta_pc)} times!')
+    
+    return remove_sat_pc,remove_sta_pc,remove_sat_lc,remove_sta_lc
 
 def sum_index(count):
     count_end=[]
