@@ -21,7 +21,7 @@ class cmd():
 
     def cmd_orbfit(self):
         cmd_orbfit = f"{self.bin_dir}/great_orbfit -x orbfit.xml 2>&1"
-        cmd_orbfit = "/home/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_orbfit -x orbfit.xml"
+        #cmd_orbfit = "/home/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_orbfit -x orbfit.xml"
         return cmd_orbfit
 
     def cmd_pod(self):

@@ -591,7 +591,7 @@ class gnss_pod():
         #FP.delete_bad_sat(1)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the second loop)")
-        FP.filter_res(2)
+        #FP.filter_res(2)
         self.run_great(self.cmd.cmd_editres_2(),"editres (the second loop)")
         self.run_great(self.cmd.cmd_oi(),"oi(the second loop)")
         if self.pod_type == 'tool':
@@ -600,7 +600,7 @@ class gnss_pod():
         #FP.delete_bad_sat(2)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the third loop)")
-        FP.filter_res(3)
+        #FP.filter_res(3)
         self.run_great(self.cmd.cmd_oi(),"oi (the third loop)")
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_orbdif(),"orbdif")
