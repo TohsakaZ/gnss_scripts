@@ -543,13 +543,19 @@ class gnss_pod():
             res_ref = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
+            copyfile('recover','backup/recover_0')
             #while res != res_ref and re_count <= 4:
             while res != res_ref:
                 logger.info(f"re_process the {re_count} time for quality control!")
-                self.run_great(self.cmd.cmd_preedit(),"preedit")
-                self.run_great(self.cmd.cmd_oi(),"oi")
-                self.run_great(self.cmd.cmd_orbfit(),"orbfit")
-                self.run_great(self.cmd.cmd_oi(),"oi")
+                copyfile('backup/orb_0',f"orb_{self.t.year():04}{self.t.doy():03}")
+                copyfile('backup/ics_0',f"ics_{self.t.year():04}{self.t.doy():03}")
+                removefile(f"clk_{self.t.year():04}{self.t.doy():03}")
+                removefile(f"rec_{self.t.year():04}{self.t.doy():03}")
+                removefile("recover")
+                #self.run_great(self.cmd.cmd_preedit(),"preedit")
+                #self.run_great(self.cmd.cmd_oi(),"oi")
+                #self.run_great(self.cmd.cmd_orbfit(),"orbfit")
+                #self.run_great(self.cmd.cmd_oi(),"oi")
                 self.run_great(self.cmd.cmd_pod(),f"podlsq for quality control")
                 res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
                 copyfile('recover',f'backup/recover_qc{re_count}')
@@ -559,13 +565,14 @@ class gnss_pod():
         elif filter_type == 'brd':
             bad_orbfit = FP.filter_brd()
             re_count = 1
-            while len(bad_orbfit) != 0 and re_count < 3:
-                logger.info(f"re_process the {re_count} time for quality control!")
+            if len(bad_orbfit) != 0:
+                #while len(bad_orbfit) != 0 and re_count < 3:
+                #logger.info(f"re_process the {re_count} time for quality control!")
                 self.run_great(self.cmd.cmd_preedit(),"preedit")
                 self.run_great(self.cmd.cmd_oi(),"oi")
                 self.run_great(self.cmd.cmd_orbfit(),"orbfit")
-                bad_orbfit = FP.filter_brd()
-                re_count = re_count + 1
+                #bad_orbfit = FP.filter_brd()
+                #re_count = re_count + 1
 
     def run_pod_float(self):
         FP=filter_pod(self.t,self.log_dir,self.obs_dir,self.work_dir)
@@ -576,13 +583,12 @@ class gnss_pod():
         self.edit_pod()
         '''quality control for orbfit'''
         self.quality_control(FP,'brd')
-        self.backup_applog()
-        
         self.run_great(self.cmd.cmd_oi(),"oi")
+        self.backup_applog()
+
         self.run_great(self.cmd.cmd_pod(),"podlsq (the first loop)")
         '''quality control for res'''
         self.quality_control(FP,'res')
-        
         self.run_great(self.cmd.cmd_editres_1(),"editres (the first loop)")
         self.run_great(self.cmd.cmd_oi(),"oi (the first loop)")
         if self.pod_type == 'tool':

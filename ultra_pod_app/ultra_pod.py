@@ -9,7 +9,7 @@ from utils.gnss_time import gnss_time
 from ultra_pod_app.ultra_pod_config import igu_config
 from ultra_pod_app.command import cmd
 from ultra_pod_app.prepare_data import utc_time
-from utils.file_operation import read_sitelist,copyfile
+from utils.file_operation import read_sitelist,copyfile,removefile
 from utils.gnss_file import dcb_file,snx_file,slr_file,sp3_file,nav_file,obs_file
 
 logger = logging.getLogger("main.ultra_pod_process")
@@ -701,12 +701,16 @@ class gnss_igu():
             res_ref = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
-            #while res != res_ref and re_count <= 4:
+            copyfile(f'{self.work_dir}/recover',f'{self.work_dir}/backup/recover_0')
             while res != res_ref:
                 logger.info(f"re_process the {re_count} time for quality control!")
-                self.run_great(self.cmd.cmd_preedit(f"{self.work_dir}/xml/preedit.xml"),"preedit")
-                self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/xml/oi.xml"),"oi")
-                self.run_great(self.cmd.cmd_orbfit(f"{self.work_dir}/xml/orbfit.xml"),"orbfit")
+                gnss_t = self.t - 1
+                copyfile(f'{self.work_dir}/backup/ics_0',f'{self.work_dir}/ics_{gnss_t.year():04}{gnss_t.doy():03}')
+                copyfile(f'{self.work_dir}/backup/orb_0',f'{self.work_dir}/orb_{gnss_t.year():04}{gnss_t.doy():03}')
+                removefile(f'{self.work_dir}/clk_{gnss_t.year():04}{gnss_t.doy():03}')
+                removefile(f'{self.work_dir}/rec_{gnss_t.year():04}{gnss_t.doy():03}')
+                removefile(f'{self.work_dir}/recover')
+
                 self.run_great(self.cmd.cmd_pod(f"{self.work_dir}/xml/pod.xml"),"podlsq for quality control")
                 res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
                 copyfile('recover',f'backup/recover_qc{re_count}')
@@ -716,13 +720,10 @@ class gnss_igu():
         elif filter_type == 'brd':
             bad_orbfit = FP.filter_brd()
             re_count = 1
-            while len(bad_orbfit) != 0 and re_count < 3:
-                logger.info(f"re_process the {re_count} time for quality control!")
+            if len(bad_orbfit) != 0:
                 self.run_great(self.cmd.cmd_preedit(f"{self.work_dir}/xml/preedit.xml"),"preedit")
                 self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/xml/oi.xml"),"oi")
                 self.run_great(self.cmd.cmd_orbfit(f"{self.work_dir}/xml/orbfit.xml"),"orbfit")
-                bad_orbfit = FP.filter_brd()
-                re_count = re_count + 1
     
     def run_igu(self):
         FP=filter_pod(self.t-1,self.log_dir,self.obs_dir,self.work_dir,self.hour,self.end_hour)
@@ -733,9 +734,9 @@ class gnss_igu():
         self.edit_pod_rec()
         #FP.filter_brd()
         self.quality_control(FP,'brd')
-        self.backup_prodoc(0)
-
         self.run_great(self.cmd.cmd_oi(f"{self.work_dir}/xml/oi.xml"),"oi")
+        self.backup_prodoc(0)
+        
         self.run_great(self.cmd.cmd_pod(f"{self.work_dir}/xml/pod.xml"),"podlsq (the first loop)")
         self.quality_control(FP,'res')
         self.run_great(self.cmd.cmd_editres(f"{self.work_dir}/xml/editres_1.xml"),"editres (the first loop)")
