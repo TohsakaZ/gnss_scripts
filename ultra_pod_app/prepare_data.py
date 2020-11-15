@@ -232,7 +232,7 @@ class Prepare_data():
         cmd_merge_obs=[]
         for i in range(len(input_list)):
             if not os.path.exists(f"{self.obs_dir}/{output[i]}"):
-                cmd_merge_obs.append(f"{self.bin_pod}/gfzrnx -vo 3 -finp {input_list[i]} -fout {self.obs_dir}/{output[i]} -f -q -prn G01-32,E01-36,C01-37,R01-26")
+                cmd_merge_obs.append(f"{self.bin_pod}/gfzrnx -vo 3 -finp {input_list[i]} -fout {self.obs_dir}/{output[i]} -f -q -prn G01-32,E01-36,C01-37,R01-24")
             else:
                 logger.info(f"{output[i]} already exists, skip merge!")
         return cmd_merge_obs

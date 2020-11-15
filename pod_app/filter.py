@@ -225,7 +225,7 @@ class filter_pod():
             if strr1 != '' and len(strr2[i]) < 5:
                 sat.append(strr1[i])
             else:
-                badsat.append(strr1[i])
+                badsat.append(strr1[i+1])
             if strr2 != '' and len(strr2[i]) < 5:
                 rms.append(strr2[i])
         logger.info (f"Filter_brd: badsat: {badsat} in orbfit!")
