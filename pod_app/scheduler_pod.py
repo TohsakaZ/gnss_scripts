@@ -21,17 +21,18 @@ logger = logging.getLogger("main.pod_process")
 dir,info=read_config()
 
 def clear_cache(control=25):
-    project=dir['project']
-
     '''delete project of 25 days earlier'''
-    strr=' -exec rm -rf {} \;'
-    os.system(f"find {project} -maxdepth 1 -type d -mtime +{control}  -name '*'  {strr}")
+    gmt = time.gmtime()
+    temp = gnss_time(gmt.tm_year,gmt.tm_yday)
+    t = temp - control
+    project = f"{dir['project']}/{t.year():04}{t.doy():03}"
+    os.system(f"rm -rf {project}")
+    logger.info(f"clear cache of {project}!")
 
 def run_pod_scheduler():
     gmt = time.gmtime()
-    temp=gnss_time(gmt.tm_year,gmt.tm_yday)
-    control=1
-    t=temp-control
+    temp = gnss_time(gmt.tm_year,gmt.tm_yday)
+    t = temp - 1
 
     pod_tool(t.year(),t.doy(),1,'scheduler')  
     clear_cache()
