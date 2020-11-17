@@ -422,6 +422,7 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat} \   \g' oi.xml")
             os.system(f"sed -i 's\{sat} \   \g' pod.xml")
             os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
+            os.system(f"sed -i 's\{sat} \   \g' gns_pod.xml")
         else:
             os.system(f"sed -i 's\{sat} \   \g' xml/preedit.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/oi.xml")
@@ -431,7 +432,8 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat} \   \g' xml/pod_1.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/oi.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/pod.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")            
+            os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")       
+            os.system(f"sed -i 's\{sat} \   \g' xml/gns_pod.xml")      
     elif sat != 'G08':
         if not os.path.exists('xml'):
             os.system(f"sed -i 's\{sat}\   \g' preedit.xml")
@@ -443,6 +445,7 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat}\   \g' pod.xml")
             os.system(f"sed -i 's\{sat}\   \g' oi.xml")
             os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
+            os.system(f"sed -i 's\{sat}\   \g' gns_pod.xml")
         else:
             os.system(f"sed -i 's\{sat}\   \g' xml/preedit.xml")
             os.system(f"sed -i 's\{sat}\   \g' xml/oi.xml")
@@ -452,7 +455,8 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat}\   \g' xml/pod_1.xml")
             os.system(f"sed -i 's\{sat}\   \g' xml/pod.xml")
             os.system(f"sed -i 's\{sat}\   \g' xml/oi.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/orbdif.xml")            
+            os.system(f"sed -i 's\{sat}\   \g' xml/orbdif.xml")    
+            os.system(f"sed -i 's\{sat}\   \g' xml/gns_pod.xml")       
 
 def remove_sta(sta):
     if not os.path.exists('xml'):
@@ -464,6 +468,7 @@ def remove_sta(sta):
         os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
         os.system(f"sed -i 's\{sta.upper()} \   \g' pod.xml")
         os.system(f"sed -i 's\{sta.upper()} \   \g' pce.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' gns_pod.xml")
 
         os.system(f"sed -i '/{sta.lower()}/d' preedit.xml")
         os.system(f"sed -i '/{sta.lower()}/d' oi.xml")
@@ -476,6 +481,7 @@ def remove_sta(sta):
         os.system(f"sed -i '/{sta.lower()}/d' pce.xml")
         os.system(f"sed -i '/{sta.lower()}/d' editres_1.xml")
         os.system(f"sed -i '/{sta.lower()}/d' editres_2.xml")
+        os.system(f"sed -i '/{sta.lower()}/d' gns_pod.xml")
     else:
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/preedit.xml")
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/oi.xml")
@@ -485,6 +491,7 @@ def remove_sta(sta):
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_1.xml")
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod.xml")
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pce.xml")
+        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/gns_pod.xml")
 
         os.system(f"sed -i '/{sta.upper()}/d' xml/preedit.xml")
         os.system(f"sed -i '/{sta.upper()}/d' xml/oi.xml")
@@ -496,7 +503,8 @@ def remove_sta(sta):
         os.system(f"sed -i '/{sta.lower()}/d' xml/pod.xml")
         os.system(f"sed -i '/{sta.lower()}/d' xml/pce.xml")     
         os.system(f"sed -i '/{sta.lower()}/d' xml/editres_1.xml")    
-        os.system(f"sed -i '/{sta.lower()}/d' xml/editres_2.xml")  
+        os.system(f"sed -i '/{sta.lower()}/d' xml/editres_2.xml") 
+        os.system(f"sed -i '/{sta.lower()}/d' xml/gns_pod.xml")  
 
 def find_max_res(epoch_res):
     if len(epoch_res.lc) != 0 and len(epoch_res.pc) != 0:

@@ -49,6 +49,12 @@ def set_pod_log(t):
     main_logger.addHandler(infofile_handler)
     main_logger.addHandler(errorfile_handler)
 
+def clear_work_data(work_dir,removeall=False):
+    if removeall:
+        os.system(f"rm -rf {work_dir}/* ")
+        logger.info("Clear the work_dir......")
+        return
+    
 def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
     t=gnss_time(year,doy_beg)
     config_file=f"{dir['sys']}/pod_config_cs.ini"
@@ -62,21 +68,26 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
             t.add(0)
         else:
             t.add(1)
-
+        
         download_main(t.year(),t.doy(),pod_type)
         set_pod_log(t)
         logger.info(f"Processing the {i+1}st day, {t.year()} {t.doy()}......")
-        tb_main(t.year(),t.doy(),pod_type)
-        pod=gnss_pod(t,config,command,dir,info,pod_type)
-        
+
+        pod = gnss_pod(t,config,command,dir,info,pod_type)
         if not os.path.exists(pod.work_dir):
             os.makedirs(pod.work_dir)
+        clear_work_data(pod.work_dir,True)
         os.chdir(pod.work_dir)
 
-        pod.clear_work_data(True)
-        pod.prepare_data()
+        '''new'''
+        #pod.pod_prepare()
+        #pod.pod_main()
         
+        pod.pod_prepare_tmp()
+        os.chdir(pod.work_dir)
+        pod.prepare_data()
         pod.edit_all_xml()
+        
         if is_preare:
             continue
         if pod.amb_mode=='0':
@@ -111,7 +122,7 @@ def run_compare(t,prod_type):
     if os.path.exists(pod.work_dir):
         os.chdir(pod.work_dir)
         if prod_type == 'orb':
-            pod.dif_orb(4)
+            pod.dif_orb()
         elif prod_type == 'clk':
             pod.dif_clk()
     else:

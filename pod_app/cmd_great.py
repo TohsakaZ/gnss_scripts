@@ -81,3 +81,13 @@ class cmd():
         cmd_clkdif = "/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_clkdif -x clkdif.xml"
         return cmd_clkdif
 
+    def cmd_clockrepair(self,fname):
+        cmd_clockrepair = f"{self.bin_dir}/great_clockrepair -x {fname}"
+        return cmd_clockrepair
+    
+    def cmd_gnspod(self,xmlfile,process,para=''):
+        if para != '':
+            cmd_gnspod = f"{self.bin_dir}/{process} -x {xmlfile} -{para}"
+        else:
+            cmd_gnspod = f"{self.bin_dir}/{process} -x {xmlfile}"
+        return cmd_gnspod
