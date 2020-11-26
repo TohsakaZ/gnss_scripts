@@ -229,6 +229,7 @@ def great_tb(year,doy,tb_file,max_thread=4):
     command = cmd(config_file)
     log_dir = f"{dir['log']}/{t.year():04}/{t.doy():03}"
 
+    os.system(f"cp {dir['sys']}/turboedit12.xml {tb_file}")
     edit_turboedit(tb_file,t)
     edit_tb_files(t,obs_dir,tb_file)
 
@@ -394,7 +395,7 @@ def tb_main(year,doy,pod_type,tb_file):
         logger.info(f"No enough log files, turboedit by panda!")
         panda_tb(year,doy,pod_type)
 
-    #FP.filter_obs()
+    FP.filter_obs()
 
 if __name__ == "__main__":
     pass

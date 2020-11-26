@@ -79,11 +79,12 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
         clear_work_data(pod.work_dir,True)
         os.chdir(pod.work_dir)
 
-        '''new'''
+        '''new version'''
         #pod.pod_prepare()
         #pod.pod_main()
         
         pod.pod_prepare_tmp()
+        tb_main(t.year(),t.doy(),pod_type,f'{pod.work_dir}/turboedit12.xml')
         os.chdir(pod.work_dir)
         pod.prepare_data()
         pod.edit_all_xml()
@@ -138,8 +139,8 @@ def upload_test(t):
     slr=[]
     overlap=[]
 
-    pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
-    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}{t_pre.doy():03}"
+    pdu_dir=f"{dir['pdu']}/{t.year():04}/{t.doy():03}"
+    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}/{t_pre.doy():03}"
     dst_dir=f"http://172.18.120.0/products/download/directory/products/gnss_orbit/rapid/{t.gwk()}"
 
     pdu.append(f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")

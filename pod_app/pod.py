@@ -64,7 +64,7 @@ class gnss_pod():
         self.syschar,self.syslist=sat_sys(self.satsys)
         self.site_list=read_sitelist(self.sys_dir+'/site_list')
         self.work_dir = f"{dir['project']}/{self.t.year():04}{self.t.doy():03}"
-        self.pdu_dir=f"{dir['pdu']}/{self.t.year():04}{self.t.doy():03}"
+        self.pdu_dir=f"{dir['pdu']}/{self.t.year():04}/{self.t.doy():03}"
         if not os.path.exists(self.pdu_dir):
             os.makedirs(self.pdu_dir)
         if not os.path.exists(self.work_dir):
@@ -526,13 +526,14 @@ class gnss_pod():
             logger.info(f'Run {fname} is OK!')
         else:
             logger.error(f'Run {fname} is failed!')
-            if 'slr' in fname or 'orbdif' in fname:
+            if 'slr' in fname or 'dif' in fname:
                 pass
             else:
                 exit(1)
         great_time_end=time.time()
         great_dur=great_time_end-great_time_beg
         logger.info (f"Running {fname} has used {great_dur}s")
+        return result
 
     def quality_control(self,FP,filter_type,new_version=False):
         '''
@@ -657,18 +658,20 @@ class gnss_pod():
                 os.system(f"mv {applogFiles[6]} {logfile_dir}")
                 os.system(f"mv {applogFiles[7]} {logfile_dir}")
                 os.system(f"mv {applogFiles[8]} {logfile_dir}")
-                os.system(f"mv {applogFiles[11]} {logfile_dir}")
         
         '''copy processing files to backup dir'''
         copyfile(f'ics_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/ics_{loop}')
         copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_{loop}')
         copyfile(f'clk_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/clk_{loop}')
         copyfile(f'rec_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/rec_{loop}')
-        copyfile('orbdif',f'{backup_dir}/orbdif_{loop}')
         copyfile(f'recover',f'{backup_dir}/recover_{loop}')
+        if os.path.exists('xml'):
+            copyfile(f'orbdif{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orbdif_{loop}')
+        else:
+            copyfile(f'orbdif',f'{backup_dir}/orbdif_{loop}')
         if loop == 3:
             copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_float')
-            copyfile('orbdif',f'{backup_dir}/orbdif_float')
+            copyfile(f'orbdif{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orbdif_float')
         elif loop == 4:
             copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_fix')
             copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
@@ -679,14 +682,15 @@ class gnss_pod():
             copyfile(f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
             copyfile(f"{backup_dir}/clk_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
 
-    def dif_orb(self,fname='orbdif.xml'):
+    def dif_orb(self):
+        if not os.path.exists('xml'):
+            fname = 'orbdif.xml'
+        else:
+            fname = 'xml/gns_pod.xml'
+        
         if not os.path.exists(fname):
             logger.error(f"No {fname}, please check!")
         else:
-            if 'orbdif' in fname:
-                new_version = False
-            else:
-                new_version = True
             '''edit orbdif.xml'''
             for sp3_ac in self.ac:
                 t_pre = self.t - 1
@@ -695,25 +699,19 @@ class gnss_pod():
                 root = tree.getroot()
                 inputs = root.find('inputs')
                 sp3 = inputs.find('sp3')
-                sp3.text = '\n'
-                sp3.text+= f"{self.gnss_files['sp3_pre'].save_dir[0]}/{sp3_ac}{t_pre.gwk()}{t_pre.gwkd()}.sp3\n"
-                sp3.text+= f"{self.gnss_files['sp3'].save_dir[0]}/{sp3_ac}{self.t.gwk()}{self.t.gwkd()}.sp3\n"
-                sp3.text+= f"{self.gnss_files['sp3_post1'].save_dir[0]}/{sp3_ac}{t_post.gwk()}{t_post.gwkd()}.sp3"
-                outputs = root.find('outputs')
-                if new_version:
-                    orbdif = outputs.find('orbdif')
-                else:
-                    orbdif = outputs.find('dif')
-                orbdif.text = f"orbdif_{sp3_ac}"
+                sp3.text = f"{self.gnss_files['sp3_pre'].save_dir[0]}/{sp3_ac}{t_pre.gwk()}{t_pre.gwkd()}.sp3 {self.gnss_files['sp3'].save_dir[0]}/{sp3_ac}{self.t.gwk()}{self.t.gwkd()}.sp3 {self.gnss_files['sp3_post1'].save_dir[0]}/{sp3_ac}{t_post.gwk()}{t_post.gwkd()}.sp3 "
                 tree.write(fname)
 
-                if new_version:
-                    self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
+                result = self.run_great(self.cmd.cmd_gnspod(fname,'great_orbdif'),'orbdif')
+                if result == 0:
+                    '''copy orbdif to pdu_dir'''
+                    if os.path.exists('xml'):
+                        copyfile(f'orbdif{self.t.year():04}{self.t.doy():02}',f'backup/orbdif_{sp3_ac}')
+                    else:
+                        copyfile(f'orbdif',f'backup/orbdif_{sp3_ac}')
+                    copyfile(f"backup/orbdif_{sp3_ac}",f"{self.pdu_dir}/orbdif_{sp3_ac}")
                 else:
-                    self.run_great(self.cmd.cmd_orbdif(),f"orbdif of {sp3_ac}")
-                '''copy orbdif to pdu_dir'''
-                copyfile(f'orbdif_{sp3_ac}',f'backup/orbdif_{sp3_ac}')
-                copyfile(f"backup/orbdif_{sp3_ac}",f"{self.pdu_dir}/orbdif_{sp3_ac}")
+                    logger.info(f"No sp3 for {sp3_ac}!")
 
     def edit_pod(self,src_file):
         strr=''
@@ -834,7 +832,7 @@ class gnss_pod():
         for i in range(len(obsFiles)):
             rno.text+=f'{self.obs_dir}/{obsFiles[i]}\n'
         rnn = inputs.find('rinexn')
-        rnn.text = '\n'
+        rnn.text = ' '
         if self.pod_type == 'tool':
             if self.time_length == 1:
                 rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
@@ -850,7 +848,7 @@ class gnss_pod():
             rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
             rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
         sp3=inputs.find('sp3')
-        sp3.text = '\n'
+        sp3.text = ' '
         if self.pod_type=="tool":
             if self.time_length==1:
                 sp3.text+= f" {self.pdu_dir[:-8]}/{(self.t-1).year():04}{(self.t-1).doy():03}/GRT0MGXRAP_{(self.t-1).year():04}{(self.t-1).doy():03}0000_01D_05M_ORB.SP3\n"
@@ -914,7 +912,7 @@ class gnss_pod():
 
     def dif_clk(self):
         '''clkdif to get the precision'''
-        if os.path.exists('xml'):
+        if not os.path.exists('xml'):
             self.run_great(self.cmd.cmd_clkdif(),"clkdif")
         else:
             self.run_great(self.cmd.cmd_gnspod("xml/clkdif.xml","great_clkdif"),"pcelsq")
@@ -923,15 +921,10 @@ class gnss_pod():
         copyfile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"backup/clkdif_{self.t.year():04}{self.t.doy():03}")
         copyfile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/clkdif_{self.t.year():04}{self.t.doy():03}")
 
-    def edit_gnspod(self,process,loop=0):
-        fname=f"{self.sys_dir}/gns_pod.xml"
-        if not os.path.exists(fname):
-            logger.error(f"Don't give {fname}")
+    def edit_gnspod(self,process,cfname,loop=0):
+        if not os.path.exists(cfname):
+            logger.error(f"Don't give {cfname}")
             exit(1)
-
-        xmldir = self.work_dir+'/xml'
-        cfname = f"{xmldir}/gns_pod.xml"
-        copyfile(fname,cfname)
         
         tree = et.parse(cfname)
         root = tree.getroot()
@@ -943,9 +936,12 @@ class gnss_pod():
         end = gen.find('end')
         end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
         sys = gen.find('sys')
-        sys.text=' '
-        for i in range(0,len(self.syslist)):
-            sys.text+=self.syslist[i]+' '
+        if 'clock' in process or 'repair' in process:
+            sys.text = ' GPS GAL GLO BDS '
+        else:
+            sys.text=' '
+            for i in range(0,len(self.syslist)):
+                sys.text+=self.syslist[i]+' '
 
         obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
         sites = []
@@ -985,9 +981,9 @@ class gnss_pod():
         orb = outputs.find('orb')
         orb.text = f' orb_{self.t.year():04}{self.t.doy():03} '
         con = outputs.find('con')
-        con.text = f' ambcon_{self.t.year():04}{self.t.doy():03} '
+        con.text = f' grt{self.t.year():04}{self.t.doy():03}.con '
         dif = outputs.find('dif')
-        dif.text = ' orbdif '
+        dif.text = f' orbdif{self.t.year():04}{self.t.doy():03} '
         obs_dir = outputs.find('obs_dir')
         obs_dir.text  = f" {self.obs_dir} "
 
@@ -1053,7 +1049,7 @@ class gnss_pod():
         orb = inputs.find('orb')
         orb.text = f' orb_{self.t.year():04}{self.t.doy():03} '
         con = inputs.find('con')
-        con.text = f' ambcon_{self.t.year():04}{self.t.doy():03} '
+        con.text = f' grt{self.t.year():04}{self.t.doy():03}.con '
         snx=inputs.find('snx')
         if os.path.exists(self.gnss_files['snx'].src_files[0]):
             snx.text = f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
@@ -1092,15 +1088,18 @@ class gnss_pod():
         if not os.path.exists(backup_dir):
             os.makedirs(backup_dir)
         
+        copyfile(self.sys_dir+'/gns_pod.xml',xmldir+'/gns_pod.xml')
+        copyfile(self.sys_dir+'/turboedit12.xml',f'{xmldir}/turboedit12.xml')
+
         os.chdir(self.obs_dir)
         if os.path.exists('great_clockrepair.app_log'):
             logger.info('Already repair clock, skip it!')
         else:
             logger.info('Begin repair clock......')
-            self.edit_gnspod('clockrepair')
+            self.edit_gnspod('clockrepair',f"{xmldir}/gns_pod.xml")
             self.run_great(self.cmd.cmd_gnspod(f"{xmldir}/gns_pod.xml",'great_clockrepair'),'great_clockrepair')
+        
         os.chdir(self.work_dir)
-        copyfile(self.sys_dir+'/turboedit12.xml',f'{xmldir}/turboedit12.xml')
         tb_main(self.t.year(),self.t.doy(),self.pod_type,f'{xmldir}/turboedit12.xml')
 
         # copy file, only need to copy log file and slr file
@@ -1111,7 +1110,7 @@ class gnss_pod():
 
         # edit xml file, only need to edit gns_pod.xml, pce.xml, orbsp3.xml, slr.xml, clkdif.xml
         os.chdir(self.work_dir)
-        self.edit_gnspod('')
+        self.edit_gnspod('',f'{xmldir}/gns_pod.xml')
         copyfile(self.sys_dir+'/slr.xml',f'{xmldir}/slr.xml')
         copyfile(self.sys_dir+'/orbsp3.xml',f'{xmldir}/orbsp3.xml')
         copyfile(self.sys_dir+'/pce.xml',f'{xmldir}/pce.xml')
@@ -1143,7 +1142,7 @@ class gnss_pod():
         self.backup_applog(1)
 
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq'),'podlsq 2nd')
-        self.edit_gnspod('editres',2)
+        self.edit_gnspod('editres','xml/gns_pod.xml',2)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_editres'),'editres 2nd')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
         if self.pod_type == 'tool':
@@ -1156,10 +1155,10 @@ class gnss_pod():
             self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
         self.backup_applog(3)
 
-        self.edit_gnspod('ambifx')
-        self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_ambfixDd','ambfix'),'ambfixDd')
-        self.edit_gnspod('')
-        self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq'),'podlsq')
+        self.edit_gnspod('ambfix','xml/gns_pod.xml')
+        self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_ambfixDd'),'ambfixDd')
+        self.edit_gnspod('','xml/gns_pod.xml')
+        self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq','ambfix'),'podlsq')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
@@ -1168,7 +1167,7 @@ class gnss_pod():
         if 'E' in self.satsys or 'C' in self.satsys:
             self.run_great(self.cmd.cmd_gnspod("xml/slr.xml","great_slr"),"slr")
         if self.pod_type == 'tool':
-            self.dif_orb(fname='xml/gns_pod.xml')
+            self.dif_orb()
         
         '''generate clk file'''
         self.run_great(self.cmd.cmd_gnspod("xml/pce.xml","great_pcelsq"),"pcelsq")
@@ -1185,16 +1184,20 @@ class gnss_pod():
         if not os.path.exists(backup_dir):
             os.makedirs(backup_dir)
         
+        os.chdir(self.work_dir)
+        copyfile(self.sys_dir+'/gns_pod.xml',self.work_dir+'/gns_pod.xml')
+        copyfile(self.sys_dir+'/turboedit12.xml',self.work_dir+'/turboedit12.xml')
+
         os.chdir(self.obs_dir)
         if os.path.exists('great_clockrepair.app_log'):
             logger.info('Already repair clock, skip it!')
         else:
             logger.info('Begin repair clock......')
-            self.edit_gnspod('clockrepair')
+            self.edit_gnspod('clockrepair',f'{self.work_dir}/gns_pod.xml')
             self.run_great(self.cmd.cmd_gnspod(f"{self.work_dir}/gns_pod.xml",'great_clockrepair'),'great_clockrepair')
-        os.chdir(self.work_dir)
-        copyfile(self.sys_dir+'/turboedit12.xml','turboedit12.xml')
-        tb_main(self.t.year(),self.t.doy(),self.pod_type,'turboedit12.xml')
+        #os.chdir(self.work_dir)
+        #copyfile(self.sys_dir+'/turboedit12.xml',self.work_dir+'/turboedit12.xml')
+        #tb_main(self.t.year(),self.t.doy(),self.pod_type,self.work_dir+'/turboedit12.xml')
     
 if __name__ == "__main__":
     pass

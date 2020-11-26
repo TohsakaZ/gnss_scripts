@@ -303,12 +303,31 @@ class filter_pod():
                 if not os.path.exists(f"{self.log_dir}/{logFiles[i]}"):
                     logger.info(f"Filter_obs: remove {obsFiles[i]} for no log files!")
                     removefile(f"{self.obs_dir}/{obsFiles[i]}")
-                if not os.path.exists(f"{self.obs_dir}/{obsFiles[i]}.orig"):
-                    '''this is for delete obs file trimcor failed'''
-                    removefile(f"{self.obs_dir}/{obsFiles[i]}")
+                #if not os.path.exists(f"{self.obs_dir}/{obsFiles[i]}.orig"):
+                #    '''this is for delete obs file trimcor failed'''
+                #    removefile(f"{self.obs_dir}/{obsFiles[i]}")
         else:
             logger.error(f"Filter_obs: no obs files for {self.t.year():04} {self.t.doy():03}!")
-        
+    
+    def filter_clockrepair(self):
+        '''delete obs files for clock repair failed'''
+        logFile = self.obs_dir + '/great_clockrepair.app_log'
+        count = 0
+        if os.path.exists(self.obs_dir) and os.path.exists(logFile):
+            with open(logFile) as f:
+                lines = f.readlines()
+                for i in range(len(lines)):
+                    if 'Run Turboedit at' in lines[i]:
+                        if 'normal end' in lines[i+2] or 'normal end' in lines[i+3]:
+                            pass
+                        else:
+                            obsFiles = f'{lines[i][-5:-1].lower()}{self.t.doy():03}0.{self.t.str_yr()}o'
+                            remove_sat(f"{self.obs_dir}/{obsFiles}")
+                            count = count + 1
+            logger.info(f"Filter_clockrepair: remove {count} obs files for clock repair failed!")
+        else:
+            logger.error(f"Filter_clockrepair: no obs files for {self.t.year():04} {self.t.doy():03} or no great_clockrepair.app_log file!")
+
     def filter_rms(self,loop):
         '''mainly use for post process'''
         des_dir=f'{self.work_dir}/backup'
@@ -413,16 +432,19 @@ class filter_pod():
 def remove_sat(sat):
     if sat =='C12' or sat == 'C22':
         if not os.path.exists('xml'):
-            os.system(f"sed -i 's\{sat} \   \g' preedit.xml")
-            os.system(f"sed -i 's\{sat} \   \g' oi.xml")
-            os.system(f"sed -i 's\{sat} \   \g' orbfit.xml")
-            os.system(f"sed -i 's\{sat} \   \g' pod_fix.xml")
-            os.system(f"sed -i 's\{sat} \   \g' ambfix.xml")
-            os.system(f"sed -i 's\{sat} \   \g' pod_1.xml")
-            os.system(f"sed -i 's\{sat} \   \g' oi.xml")
-            os.system(f"sed -i 's\{sat} \   \g' pod.xml")
-            os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
-            os.system(f"sed -i 's\{sat} \   \g' gns_pod.xml")
+            sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml']
+            for f in sysFiles:
+                os.system(f"sed -i 's\{sat} \   \g' {f}")
+                logger.info(f"remove {sat} in {f}!")
+            #os.system(f"sed -i 's\{sat} \   \g' preedit.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' orbfit.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' pod_fix.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' ambfix.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' pod_1.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' oi.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' pod.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' orbdif.xml")
+            #os.system(f"sed -i 's\{sat} \   \g' gns_pod.xml")
         else:
             os.system(f"sed -i 's\{sat} \   \g' xml/preedit.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/oi.xml")
@@ -430,22 +452,25 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat} \   \g' xml/pod_fix.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/ambfix.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/pod_1.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/oi.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/pod.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")       
             os.system(f"sed -i 's\{sat} \   \g' xml/gns_pod.xml")      
     elif sat != 'G08':
         if not os.path.exists('xml'):
-            os.system(f"sed -i 's\{sat}\   \g' preedit.xml")
-            os.system(f"sed -i 's\{sat}\   \g' oi.xml")
-            os.system(f"sed -i 's\{sat}\   \g' orbfit.xml")
-            os.system(f"sed -i 's\{sat}\   \g' pod_fix.xml")
-            os.system(f"sed -i 's\{sat}\   \g' ambfix.xml")
-            os.system(f"sed -i 's\{sat}\   \g' pod_1.xml")
-            os.system(f"sed -i 's\{sat}\   \g' pod.xml")
-            os.system(f"sed -i 's\{sat}\   \g' oi.xml")
-            os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
-            os.system(f"sed -i 's\{sat}\   \g' gns_pod.xml")
+            sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml']
+            for f in sysFiles:
+                os.system(f"sed -i 's\{sat} \   \g' {f}")
+                logger.info(f"remove {sat} in {f}!")
+            #os.system(f"sed -i 's\{sat}\   \g' preedit.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' oi.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' orbfit.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' pod_fix.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' ambfix.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' pod_1.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' pod.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' oi.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' orbdif.xml")
+            #os.system(f"sed -i 's\{sat}\   \g' gns_pod.xml")
         else:
             os.system(f"sed -i 's\{sat}\   \g' xml/preedit.xml")
             os.system(f"sed -i 's\{sat}\   \g' xml/oi.xml")
@@ -460,28 +485,33 @@ def remove_sat(sat):
 
 def remove_sta(sta):
     if not os.path.exists('xml'):
-        os.system(f"sed -i 's\{sta.upper()} \   \g' preedit.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' oi.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' orbfit.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' pod.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' pce.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' gns_pod.xml")
+        sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml']
+        for f in sysFiles:
+            os.system(f"sed -i 's\{sta.upper()} \   \g' {f}")
+            os.system(f"sed -i '/{sta.lower()}/d' {f}")
+            logger.info(f"remove {sta} in {f}!")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' preedit.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' oi.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' orbfit.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' pod_fix.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' ambfix.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' pod_1.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' pod.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' pce.xml")
+        #os.system(f"sed -i 's\{sta.upper()} \   \g' gns_pod.xml")
 
-        os.system(f"sed -i '/{sta.lower()}/d' preedit.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' oi.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' orbfit.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' pod_fix.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' ambfix.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' pod_1.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' pod.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' pce.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' editres_1.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' editres_2.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' gns_pod.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' preedit.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' oi.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' orbfit.xml")
+        #os.system(f"sed -i '/{sta.upper()}/d' pod_fix.xml")
+        #os.system(f"sed -i '/{sta.upper()}/d' ambfix.xml")
+        #os.system(f"sed -i '/{sta.upper()}/d' pod_1.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' ambfix.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' pod.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' pce.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' editres_1.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' editres_2.xml")
+        #os.system(f"sed -i '/{sta.lower()}/d' gns_pod.xml")
     else:
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/preedit.xml")
         os.system(f"sed -i 's\{sta.upper()} \   \g' xml/oi.xml")
