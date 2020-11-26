@@ -58,8 +58,8 @@ def read_config(config_file=f'{sys_path}/pod_config_cs.ini'):
     amb=conf.get("start","ambmode")
     info['amb']=amb
 
-    dir['project']=f'{project}/{satsys}'
-    dir['pdu']=f'{pdu}/{satsys}'
+    dir['project']=f'{project}'
+    dir['pdu']=f'{pdu}'
     return dir,info
 
 if __name__ == "__main__":

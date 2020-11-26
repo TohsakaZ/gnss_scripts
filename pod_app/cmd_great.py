@@ -57,8 +57,8 @@ class cmd():
         return cmd_crx2rnx
 
     def cmd_slr(self):
-        cmd_slr=f"{self.bin_dir}/great_slr -x great-slr.xml"
-        cmd_slr="/home/iGMAS/software/slr2/build/Bin/great_slr -x great-slr.xml"
+        cmd_slr=f"{self.bin_dir}/great_slr -x slr.xml"
+        cmd_slr="/home/iGMAS/software/slr2/build/Bin/great_slr -x slr.xml"
         return cmd_slr
 
     def cmd_turboedit(self,tb_file,max_thread=-1):
