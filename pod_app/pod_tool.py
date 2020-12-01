@@ -81,9 +81,9 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
 
         '''new version'''
         #pod.pod_prepare()
-        #pod.pod_main()
+        #pod.pod_main()  
+        #pod.pod_prepare_tmp()
         
-        pod.pod_prepare_tmp()
         tb_main(t.year(),t.doy(),pod_type,f'{pod.work_dir}/turboedit12.xml')
         os.chdir(pod.work_dir)
         pod.prepare_data()
