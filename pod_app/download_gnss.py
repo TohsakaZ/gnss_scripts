@@ -193,7 +193,9 @@ def trimcor_obs(year,doy):
         copyfile(f"{nav_dir}/brdm{t.doy():03}0.{t.str_yr()}p",f"brdm{t.doy():03}0.{t.str_yr()}p",True)
         os.system(f"sed -i '/I0/,+7d' brdm{t.doy():03}0.{t.str_yr()}p")
         os.system(f"sed -i '/I1/,+7d' brdm{t.doy():03}0.{t.str_yr()}p")
-        os.system(f"sed -i '/I2/,+7d' brdm{t.doy():03}0.{t.str_yr()}p")        
+        os.system(f"sed -i '/I2/,+7d' brdm{t.doy():03}0.{t.str_yr()}p") 
+        os.system(f"sed -i '/R25/,+3d' brdm{t.doy():03}0.{t.str_yr()}p") 
+        os.system(f"sed -i '/R26/,+3d' brdm{t.doy():03}0.{t.str_yr()}p")        
         if not os.path.exists(f'brdm{t.doy():03}0.{t.str_yr()}p'):
             logger.error ('No nav file for trimcor!')
             exit(1)
@@ -286,7 +288,15 @@ def download_main(year,doy,pod_type):
     gnss_files['clk']=clk_file(t-4,config,'gbm',2)
 
     logger.info(f"Begin download data of {t.year()}-{t.month()}-{t.day()}......")
-    gnss_files['obs'].download(thread_num=5)
+    if pod_type == 'tool':
+        if os.path.exists(obs_dir):
+            obsFiles = [f for f in os.listdir(obs_dir) if os.path.isfile(obs_dir + '/' + f) and os.path.splitext(f)[1]==f'.{t.str_yr()}o']
+            if len(obsFiles) < 85:
+                gnss_files['obs'].download(thread_num=10)
+            else:
+                logger.info('Enough obs files, skip download!')
+        else:
+            gnss_files['obs'].download(thread_num=10)
     gnss_files['nav'].download()
     gnss_files['nav_pre'].download()
     gnss_files['snx'].download()
@@ -331,8 +341,8 @@ def download_main(year,doy,pod_type):
     #        os.remove(obs_dir+'/'+org)
     #else:
     #    logger.info(f"Enough obs files, skip crx2rnx!")
-    #'''trimcor obs files'''
-    #trimcor_multi(t.year(),t.doy())
+    '''trimcor obs files'''
+    trimcor_multi(t.year(),t.doy())
 
     for sp3_ac in info['ac_list']:
         logger.info(f"Begin download sp3 files of {t.year()} {t.doy()} from {sp3_ac}......")
