@@ -686,7 +686,7 @@ class gnss_pod():
             copyfile(f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
             copyfile(f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
             copyfile(f'{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK',f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
-            
+
     def dif_orb(self):
         if not os.path.exists('xml'):
             fname = 'orbdif.xml'
@@ -808,7 +808,7 @@ class gnss_pod():
         beg = gen.find('beg')
         beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} 00:00:00'
         end = gen.find('end')
-        end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
+        end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:30'
         sys = gen.find('sys')
         sys.text=' '
         for i in range(0,len(self.syslist)):

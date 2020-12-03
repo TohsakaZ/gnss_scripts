@@ -297,6 +297,8 @@ def download_main(year,doy,pod_type):
                 logger.info('Enough obs files, skip download!')
         else:
             gnss_files['obs'].download(thread_num=10)
+    else:
+        gnss_files['obs'].download(thread_num=10)
     gnss_files['nav'].download()
     gnss_files['nav_pre'].download()
     gnss_files['snx'].download()
