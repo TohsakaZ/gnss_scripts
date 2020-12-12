@@ -122,7 +122,7 @@ class filter_pod():
                 lei[i].sat.append(sat[j])
                 lei[i].sta.append(site[j])
         
-        pc_thres = 40.0
+        pc_thres = 30.0
         lc_thres = 1.0
         big_sat_pc=[]
         big_sta_pc=[]
@@ -155,6 +155,7 @@ class filter_pod():
                 bad_sta_pc.append(lei[i].sta[index_max_pc])
         #print (big_sat_lc,big_sta_lc)  
         #print (sort_lis(big_sat_lc),sort_lis(big_sta_lc))
+        #print (sort_lis(big_sat_pc),sort_lis(big_sta_pc))
         #print (len(big_sat_lc),len(big_sta_lc))   
         #print (big_sat_pc,big_sta_pc)
         #print (len(big_sat_pc),len(big_sta_pc))
@@ -562,7 +563,7 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False,loop=0
         freq_lc = 10
         logger.info ('Filter_res: find_max_freq for threshold......')
     else:
-        freq_pc = 60
+        freq_pc = 100
         freq_lc = 10
         logger.info ('Filter_res: find_max_freq for frequency......')
     
@@ -572,7 +573,7 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False,loop=0
     remove_sta_lc = 'nan'
 
     if bad_sat_pc.count(max_sat_pc) >= freq_pc:
-        if loop < 2 or bad_sat_pc.count(max_sat_pc) > 1200:
+        if loop < 2 or bad_sat_pc.count(max_sat_pc) > 1500:
             remove_sat_pc = max_sat_pc
             remove_sat(remove_sat_pc)
             logger.info (f'Filter_res: find_max_freq: remove satllite: {remove_sat_pc} for pc {bad_sat_pc.count(remove_sat_pc)} times!')
