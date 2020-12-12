@@ -391,10 +391,17 @@ def tb_main(year,doy,pod_type,tb_file):
         if len(logFiles)<70:
             logger.info(f"No enough log files, turboedit by panda!")
             panda_tb(year,doy,pod_type)
+            FP.filter_log(pod_pro='panda',max_thread=1)
     else:
         logger.info(f"No enough log files, turboedit by panda!")
         panda_tb(year,doy,pod_type)
-
+        FP.filter_log(pod_pro='panda',max_thread=1)
+    
+    logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
+    if len(logFiles) < 70:
+        logger.error(f"Log files not satisfy quality, please check your obs files!")
+        exit(1)
+    
     FP.filter_obs()
 
 if __name__ == "__main__":
