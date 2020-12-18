@@ -78,6 +78,11 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
 
         pod.edit_all_xml()
         if is_preare:
+            pod.run_great(pod.cmd.cmd_preedit(),"preedit")
+            pod.run_great(pod.cmd.cmd_oi(),"oi")
+            pod.run_great(pod.cmd.cmd_orbfit(),"orbfit")
+            pod.edit_pod()
+            pod.run_great(pod.cmd.cmd_oi(),"oi")
             continue
         if pod.amb_mode=='0':
             pod.run_pod_float()
