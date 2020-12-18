@@ -23,8 +23,9 @@ def osb_main(t,length=1):
     logger.info("upload osb product")
     os.chdir("/home/iGMAS/gnss_product/osb/DCB/")
     for time,product_name in product_list: 
-        os.system(f"tar -zcvf {product_name}.tar.gz {product_name}")
-        upload([f"{product_name}.tar.gz"],"172.18.120.0","zhenghongjie","zhenghongjie",f"/data/iGMAS/gnss_product/products/osb/{time.gwk()}/")
+        if os.path.exists(product_name):
+            os.system(f"tar -zcvf {product_name}.tar.gz {product_name}")
+            upload([f"{product_name}.tar.gz"],"172.18.120.0","zhenghongjie","zhenghongjie",f"/data/iGMAS/gnss_product/products/osb/{time.gwk()}/")
 
 def download_ion_daily():
     gmt = datetime.now()
@@ -46,4 +47,4 @@ def osb_daily():
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    download_ion()
+    osb_main(gnss_time(2020,284),7)

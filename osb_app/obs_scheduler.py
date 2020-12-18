@@ -54,7 +54,7 @@ def scheduler_main():
 
     #Setting scheduler
     scheduler = BlockingScheduler(jobstores=jobstores,excutors=excutors)
-    scheduler.add_job(osb_daily,id='osb',trigger='cron',hour='18',minute='00')
+    scheduler.add_job(osb_daily,id='osb',trigger='cron',hour='23',minute='30')
     scheduler.add_job(download_ion_daily,id='download_ion',trigger='cron',hour='8',minute='00')
     scheduler.add_listener(error_listener,EVENT_JOB_ERROR)
     scheduler.start()

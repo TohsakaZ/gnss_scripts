@@ -28,8 +28,11 @@ while ( $count > 0 )
 	set obs_dir=/home/iGMAS/gnss_data/obs
 	set nav_dir=/home/iGMAS/gnss_data/nav
 	set upd_dir=/home/iGMAS/gnss_product/upd
-	cp -rf $obs_dir/$year/$cdoy $save_dir/$year
 	set mgex_path = $save_dir/$year/$cdoy
+	if (! -d $save_dir/$year) /bin/mkdir -p $save_dir/$year
+	if (! -d $mgex_path) /bin/mkdir -p $mgex_path
+    chmod 777 $mgex_path
+    cp -rf $obs_dir/$year/$cdoy/* $mgex_path
 	cp -rf $nav_dir/$year/$cdoy/* $mgex_path
 	cp -rf $upd_dir/$year/$cdoy/* $mgex_path
 	cp -rf $save_dir/site_list_GREC $mgex_path
