@@ -19,7 +19,7 @@ def osb_main(t,length=1):
     command = f"./OSB {t.str_year()} {t.str_doy()} {length} > {log_dir}/osb_{t.str_yeardoy()}_stdout.log 2>&1"
     logger.info(command)
     os.system(command)
-    product_list = [ [t+i,f"WHU{(t+i).gwk()}{(t+i).gwkd()}.BIA"] for i in range(length)]
+    product_list = [ [t+i,f"SGG{(t+i).gwk()}{(t+i).gwkd()}.BIA"] for i in range(length)]
     logger.info("upload osb product")
     os.chdir("/home/iGMAS/gnss_product/osb/DCB/")
     for time,product_name in product_list: 
