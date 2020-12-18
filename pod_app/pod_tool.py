@@ -49,6 +49,12 @@ def set_pod_log(t):
     main_logger.addHandler(infofile_handler)
     main_logger.addHandler(errorfile_handler)
 
+def clear_work_data(work_dir,removeall=False):
+    if removeall:
+        os.system(f"rm -rf {work_dir}/* ")
+        logger.info("Clear the work_dir......")
+        return
+    
 def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
     t=gnss_time(year,doy_beg)
     config_file=f"{dir['sys']}/pod_config_cs.ini"
@@ -62,21 +68,27 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
             t.add(0)
         else:
             t.add(1)
-
+        
         download_main(t.year(),t.doy(),pod_type)
         set_pod_log(t)
         logger.info(f"Processing the {i+1}st day, {t.year()} {t.doy()}......")
-        tb_main(t.year(),t.doy(),pod_type)
-        pod=gnss_pod(t,config,command,dir,info,pod_type)
 
+        pod = gnss_pod(t,config,command,dir,info,pod_type)
         if not os.path.exists(pod.work_dir):
             os.makedirs(pod.work_dir)
+        clear_work_data(pod.work_dir,True)
         os.chdir(pod.work_dir)
 
-        pod.clear_work_data(True)
+        '''new version'''
+        #pod.pod_prepare()
+        #pod.pod_main()  
+        #pod.pod_prepare_tmp()
+        
+        tb_main(t.year(),t.doy(),pod_type,f'{pod.work_dir}/turboedit12.xml')
+        os.chdir(pod.work_dir)
         pod.prepare_data()
-
         pod.edit_all_xml()
+        
         if is_preare:
             pod.run_great(pod.cmd.cmd_preedit(),"preedit")
             pod.run_great(pod.cmd.cmd_oi(),"oi")
@@ -89,77 +101,86 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
         else:
             pod.run_pod_fix()
         
-        run_compare(t,pod_type)
-        copy_product(t,pod_type)
+        run_compare(t,'orb')
+        run_compare(t,'clk')
+        upload_main(t)
+        
     time_finish=time.time()
     time_process=time_finish-time_start
     logger.info(f"Pod process finished, processing uesd {time_process}s.")
 
-def run_compare(t,pod_type,control=16):
-    '''run orbdif for project of 15 days earlier'''
-    t=t-control+1
+def run_compare(t,prod_type):
+    '''run orbdif of 15 days earlier'''    
+    '''run clkdif of 2 days eralier'''
 
-    logger.info(f"Begin orbdif of {t.year()} {t.doy()}......")
-    config_file=f"{dir['sys']}/pod_config_cs.ini"
-    cf=data_config(config_file)
-    command=cmd(config_file)
-    pod=gnss_pod(t,cf,command,dir,info,'tool')
+    if prod_type == 'orb':
+        control = 16
+    elif prod_type == 'clk':
+        control = 3
+    
+    t = t - control + 1
+
+    logger.info(f"Begin {prod_type}dif of {t.year()} {t.doy()}......")
+    config_file = f"{dir['sys']}/pod_config_cs.ini"
+    cf = data_config(config_file)
+    command = cmd(config_file)
+    pod = gnss_pod(t,cf,command,dir,info,'tool')
 
     if os.path.exists(pod.work_dir):
         os.chdir(pod.work_dir)
-        pod.dif_orb(4)
+        if prod_type == 'orb':
+            pod.dif_orb()
+        elif prod_type == 'clk':
+            pod.dif_clk()
+    else:
+        logger.inf(f"No project of {t.year()} {t.doy()}!")
 
-def copy_product(t,pod_type,control=16):   
-    '''copy orb product'''
-    t_pre=t-control+1
-
-    pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
-    src_dir=f"{dir['project']}/{t.year():04}{t.doy():03}/backup"
-    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}{t_pre.doy():03}"
-    src_dir2=f"{dir['project']}/{t_pre.year():04}{t_pre.doy():03}/backup"
-
-    if not os.path.exists(pdu_dir):
-        os.makedirs(pdu_dir)
-    if not os.path.exists(pdu_dir2):
-        os.makedirs(pdu_dir2)
-    
-    if os.path.exists(src_dir):
-        copyfile(f"{src_dir[:-7]}/slr_{t.year():04}{t.doy():03}",f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
-        copyfile(f"{src_dir[:-7]}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3",f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
-        if pod_type == 'tool':
-            copyfile(f"{src_dir}/orbdif_wum",f"{pdu_dir}/orbdif_wum")
-            copyfile(f"{src_dir}/orbdif_gbm",f"{pdu_dir}/orbdif_gbm")
-            copyfile(f"{src_dir}/orbdif_cod",f"{pdu_dir}/orbdif_cod")
-        else:
-            copyfile(f"{src_dir2}/orbdif_wum",f"{pdu_dir2}/orbdif_wum")   
-            copyfile(f"{src_dir2}/orbdif_gbm",f"{pdu_dir2}/orbdif_gbm")
-            copyfile(f"{src_dir2}/orbdif_cod",f"{pdu_dir2}/orbdif_cod") 
-
-def upload_test(year,doy):
-    t=gnss_time(year,doy)
-    t_pre=t-16
-
+def upload_main(t):
     host = "172.18.120.0"
     username = "zhenghongjie"
     password = "zhenghongjie"
-    pdu=[]
-    slr=[]
-    overlap=[]
+    
+    pdu = []
+    slr = []
+    overlap_code = []
+    overlap_gfz = []
+    overlap_wum = []
+    
+    pdu_dir = f"{dir['pdu']}/{t.year():04}/{t.doy():03}"
+    os.chdir(pdu_dir)
 
-    pdu_dir=f"{dir['pdu']}/{t.year():04}{t.doy():03}"
-    pdu_dir2=f"{dir['pdu']}/{t_pre.year():04}{t_pre.doy():03}"
-    dst_dir=f"http://172.18.120.0/products/download/directory/products/gnss_orbit/rapid/{t.gwk()}"
-
-    pdu.append(f"{pdu_dir}/GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
-    slr.append(f"{pdu_dir}/slr_{t.year():04}{t.doy():03}")
-    overlap.append(f"{pdu_dir}/orbdif_cod")
-    overlap.append(f"{pdu_dir}/orbdif_wum")
-    overlap.append(f"{pdu_dir}/orbdif_gbm")
-    overlap.append(f"{pdu_dir2}/orbdif_wum")
-    overlap.append(f"{pdu_dir2}/orbdif_cod")
-    overlap.append(f"{pdu_dir2}/orbdif_gbm")
-
+    ### upload orb and clk
+    pdu.append(f"GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3.gz")
+    pdu.append(f"GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_CLK.CLK.gz")
+    ### zip orb and sp3 files
+    os.system(f"zip GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3.gz GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
+    os.system(f"zip GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_CLK.CLK.gz GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_CLK.CLK")
+    dst_dir = f"/data/iGMAS/gnss_product/products/gnss_orbit/rapid/{t.gwk()}"
     upload(pdu,host,username,password,dst_dir)
+    logger.info(f"Upload orb and clk of {t.year()}-{t.doy()} finished!")
+
+    ### upload slr
+    slr.append(f"slr_{t.year():04}{t.doy():03}")
+    dst_dir = "/data/iGMAS/gnss_product/orb_rapid/quality/slr"
+    upload(slr,host,username,password,dst_dir)
+    logger.info(f"Upload slr of {t.year()}-{t.doy()} finished!")
+
+    t_pre = t - 16 + 1
+    pdu_dir_pre = f"{dir['pdu']}/{t_pre.year():04}/{t_pre.doy():03}"
+    os.chdir(pdu_dir_pre)
+
+    ### upload orbdif files of 16 days earlier
+    overlap = ["orbdif_cod","orbdif_gbm","orbdif_wum"]
+    ACs = ['code','gfz','wum']
+    dif = [f"orbcpr_{t_pre.year():04}{t_pre.doy():03}_fixg"]
+
+    for i in range(len(ACs)):
+        dst_dir = f'/data/iGMAS/gnss_product/orb_rapid/quality/{ACs[i]}'
+        os.system(f"cp {overlap[i]} {dif[0]}")
+        upload(dif,host,username,password,dst_dir) 
+        if os.path.exists(dif[0]):
+            os.remove(dif[0])
+    logger.info(f"Upload orbdif of {t_pre.year()}-{t_pre.doy()} finished!")
 
 if __name__ == "__main__":
     pass

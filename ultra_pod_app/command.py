@@ -21,6 +21,7 @@ class cmd():
 
     def cmd_orbfit(self,fname):
         cmd_orbfit = f"{self.bin_dir}/great_orbfit -x {fname} 2>&1"
+        #cmd_orbfit = f"/home/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_orbfit -x {fname}"
         return cmd_orbfit
 
     def cmd_pod(self,fname):
@@ -65,4 +66,5 @@ class cmd():
 
     def cmd_orbsp3(self,fname):
         cmd_orbsp3=f"{self.bin_dir}/great_orbsp3 -x {fname}"
+        cmd_orbsp3 = '/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_orbsp3 -x orbsp3.xml'
         return cmd_orbsp3

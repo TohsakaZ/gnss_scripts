@@ -4,7 +4,7 @@ import os
 import time
 import logging
 import concurrent.futures
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor,wait,ALL_COMPLETED
 from utils.gnss_time import gnss_time
 from utils.file_operation import removefile
 from ultra_pod_app.ultra_pod_config import igu_config
@@ -62,46 +62,44 @@ def igu_tool(utc,satsys):
     igu.edit_all()
     igu.run_igu()
     
-    copy_overlap(utc)
-    clear_cache(utc)
-    
     time_end=time.time()
     dur=time_end-time_start
-    logger.info(f"Ultra pod finished, processing during {dur}s!")
+    logger.info(f"Ultra pod main process finished, processing during {dur}s!")
 
 def clear_cache(utc,control=25):
     '''delete project of 25 days earlier'''
-    igu_cf=igu_config(utc)
+    t = utc.t - control
+    utc_pre = utc_time(t,utc.hour)
+    igu_cf=igu_config(utc_pre)
     data,proj,config=igu_cf.read_config()
+    
     project=proj['pro_dir']
-    strr=' -exec rm -rf {} \;'
-    os.system(f"find {project} -maxdepth 1 -type d -mtime +{control}  -name '*'  {strr}")
+    os.system(f"rm -rf {project}")
+    logger.info(f"clear cache of {project}!")
 
 def copy_overlap(utc,control=16):
-    t=utc.t-control+1
-    utc_pre=utc_time(t,utc.hour)
-    sat_list=['GC','GE','GR']
-    for satsys in sat_list:
-        if os.path.exists(f"/home/iGMAS/project/pod_ultra/{utc_pre.t.year():04}{utc_pre.t.doy():03}/work{utc_pre.hour:02}/brdm{utc_pre.t.doy():03}0.{utc_pre.t.str_yr()}p"):
-            igu=gnss_igu(utc_pre,satsys)
-            logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}......")
-            os.chdir(igu.work_dir)
-            igu.overlap(4)
-        else:
-            logger.info(f"Run scheduler: no overlap file of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour}!")
+    t = utc.t - control + 1
+    utc_pre = utc_time(t,utc.hour)
+    igu = gnss_igu(utc_pre,'')
 
-def igu_main():
-    #t=gnss_time(2020,295)
-    #hour=10
-    #utc=utc_time(t,hour)
+    try:
+        igu.overlap(4)
+    except:
+        logger.info(f"Run scheduler: no {igu.work_dir}!")
+    else:
+        logger.info(f"Run scheduler: orbdif of {utc_pre.t.year()} {utc_pre.t.doy()} {utc_pre.hour} finished!")    
     
-    utc=utc_time()
-    prepare_navobs(utc)
-    #igu_tool(utc,'GC')
+def igu_main():  
+    #t = gnss_time(2020,318)  
+    #hour = 0
+    #utc = utc_time(t,hour)
 
+    utc=utc_time()
     sat_list=['GC','GE','GR']
     max_thread=len(sat_list)
-    
+
+    prepare_navobs(utc)
+
     with ProcessPoolExecutor(max_workers=3) as pool:    
         all_works=[pool.submit(igu_tool,utc,sat_list[i]) for i in range(max_thread)]
         normal_end = True
@@ -114,6 +112,13 @@ def igu_main():
     
     if  normal_end==False:
         raise RuntimeError("Some ultra-pod Thread Fail! Checkt the Log File!")
+     
+    igu = gnss_igu(utc,'')
+    igu.generate_pdu()
+    copy_overlap(utc)
+    logger.info("Generate product finished!")
+    ### clear cache
+    clear_cache(utc)
 
 if __name__ == "__main__":
     pass

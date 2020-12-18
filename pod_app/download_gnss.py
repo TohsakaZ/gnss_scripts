@@ -193,7 +193,9 @@ def trimcor_obs(year,doy):
         copyfile(f"{nav_dir}/brdm{t.doy():03}0.{t.str_yr()}p",f"brdm{t.doy():03}0.{t.str_yr()}p",True)
         os.system(f"sed -i '/I0/,+7d' brdm{t.doy():03}0.{t.str_yr()}p")
         os.system(f"sed -i '/I1/,+7d' brdm{t.doy():03}0.{t.str_yr()}p")
-        os.system(f"sed -i '/I2/,+7d' brdm{t.doy():03}0.{t.str_yr()}p")        
+        os.system(f"sed -i '/I2/,+7d' brdm{t.doy():03}0.{t.str_yr()}p") 
+        os.system(f"sed -i '/R25/,+3d' brdm{t.doy():03}0.{t.str_yr()}p") 
+        os.system(f"sed -i '/R26/,+3d' brdm{t.doy():03}0.{t.str_yr()}p")        
         if not os.path.exists(f'brdm{t.doy():03}0.{t.str_yr()}p'):
             logger.error ('No nav file for trimcor!')
             exit(1)
@@ -210,7 +212,7 @@ def trimcor_obs(year,doy):
 
 def multi_cmd(cmd_list):        
     for i in range(len(cmd_list)):
-        res=os.system(cmd_list[i])
+        res = os.system(cmd_list[i])
         if res != 0:
             logger.error(f"{cmd_list[i]} failed, please check!")
 
@@ -251,16 +253,16 @@ def download_main(year,doy,pod_type):
         t=gnss_time(year,doy)
     elif pod_type == 'scheduler':
         gmt = time.gmtime()
-        control=1
-        t=gnss_time(gmt.tm_year,gmt.tm_yday-control)
+        control = 1
+        t = gnss_time(gmt.tm_year,gmt.tm_yday-control)
 
-    t_pre=t-1
-    t_post=t+1
-    t_preweek=t-16
+    t_pre = t - 1
+    t_post = t + 1
+    t_preweek = t - 16
 
     set_download_log(t)
-    config=data_config(f"{dir['sys']}/pod_config_cs.ini")
-    site_list=read_sitelist(f"{dir['sys']}/site_list")
+    config = data_config(f"{dir['sys']}/pod_config_cs.ini")
+    site_list = read_sitelist(f"{dir['sys']}/site_list")
     obs_dir = config.obs_dir(t)
 
     gnss_files={"nav":"",
@@ -273,7 +275,8 @@ def download_main(year,doy,pod_type):
                 "dcb":"",
                 "snx":"",
                 "obs":"",
-                "slr":""}
+                "slr":"",
+                "clk":""}
 
     gnss_files['nav']=nav_file(t,config)
     gnss_files['nav_pre']=nav_file(t_pre,config)
@@ -282,15 +285,26 @@ def download_main(year,doy,pod_type):
     gnss_files['dcb']=dcb_file(t-31,config)
     gnss_files['obs']=obs_file(t,site_list,config,source="mgex")
     gnss_files['slr']=slr_file(t,config)
+    gnss_files['clk']=clk_file(t-4,config,'gbm',2)
 
     logger.info(f"Begin download data of {t.year()}-{t.month()}-{t.day()}......")
-    gnss_files['obs'].download(thread_num=5)
+    if pod_type == 'tool':
+        if os.path.exists(obs_dir):
+            obsFiles = [f for f in os.listdir(obs_dir) if os.path.isfile(obs_dir + '/' + f) and os.path.splitext(f)[1]==f'.{t.str_yr()}o']
+            if len(obsFiles) < 85:
+                gnss_files['obs'].download(thread_num=10)
+            else:
+                logger.info('Enough obs files, skip download!')
+        else:
+            gnss_files['obs'].download(thread_num=10)
+    else:
+        gnss_files['obs'].download(thread_num=10)
     gnss_files['nav'].download()
     gnss_files['nav_pre'].download()
     gnss_files['snx'].download()
     gnss_files['dcb'].download()
     gnss_files['slr'].download(overwrite=True)
-
+    gnss_files['clk'].download()
     #'''download obs by ftpdown'''
     #ftpdowns_main(t,obs_dir)
     #'''unzip & rename & crx2rnx obs files'''
@@ -305,9 +319,9 @@ def download_main(year,doy,pod_type):
     #        if not crx[0:4].lower() in site_list:
     #            os.remove(obs_dir+'/'+crx)
     #    os.chdir(obs_dir)
-#
+    #
     #    zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
-#
+    #
     #    new_list=list_of_groups(zipFiles,2)
     #    thread=len(new_list)
     #    if not thread == 0:
@@ -323,7 +337,7 @@ def download_main(year,doy,pod_type):
     #
     #        #if  normal_end==False:
     #        #    raise RuntimeError("Some crx2rnx obs Thread Fail! Checkt the Log File!")
-#
+    #
     #    orgFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}d']
     #    for org in orgFiles:
     #        os.remove(obs_dir+'/'+org)
@@ -346,7 +360,6 @@ def download_main(year,doy,pod_type):
         if pod_type == 'scheduler':
             gnss_files['sp3_early'].download()
 
-    run_check(t,1)
     logger.info("Download data finished!")
 
 def crx2rnx(obs_dir,zip_list):

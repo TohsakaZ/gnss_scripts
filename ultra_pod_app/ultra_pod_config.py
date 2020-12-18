@@ -69,7 +69,7 @@ class igu_config():
         proj['sys_dir']=conf.get("project","sys")
         proj['bin_great']=conf.get("project","bin_great")
         proj['bin_pod']=conf.get("project","bin_pod")    
-        proj['jour_dir']=f"{conf.get('project','journal_dir')}/{self.t.year():04}{self.t.doy():03}"
+        proj['jour_dir']=f"{conf.get('project','journal_dir')}/{self.t.year():04}{self.t.doy():03}/{self.hour:02}"
         proj['AC']=get_ac(conf.get("project","AC"))
 
         project=conf.get("project","project")
@@ -80,12 +80,6 @@ class igu_config():
         data['obs_dir'] = f"{proj['pro_dir']}/obs"
         data['log_dir'] = f"{proj['pro_dir']}/log"
 
-        if not os.path.exists(proj['pro_dir']):
-            os.makedirs(proj['pro_dir'])
-        if not os.path.exists(proj['pdu_dir']):
-            os.makedirs(proj['pdu_dir'])
-        if not os.path.exists(proj['jour_dir']):
-            os.makedirs(proj['jour_dir'])
         return data,proj,config
 
 if __name__ == "__main__":

@@ -32,16 +32,14 @@ if __name__ == "__main__":
     #igu.edit_gnspod(0)
     #igu.prepare_file()
     #igu_tool()
-    #t=gnss_time(2020,289)
-    #hour=6
-    #utc=utc_time(t,hour)
-    ##print(utc.t.doy(),utc.hour)
-    ##print (utc.year())
-    #prepare_navobs(utc)
+
+    #t = gnss_time(2020,308)
+    #hour = [0]
+    #for hr in hour:
+    #    utc = utc_time(t,hr)
+    #    prepare_navobs(utc)
     #cp_unzip_nav(t,'/home/iGMAS/project/pod_ultra/2020283/work06/','/home/iGMAS/project/pod_ultra/2020283/work06/mixnav',dst_time=False)
     #new_sites=cp_convert_obs(utc,'/home/iGMAS/project/pod_ultra/2020283/work06/site_list','/home/iGMAS/project/pod_ultra/2020283/work06/','/home/iGMAS/project/pod_ultra/2020283/work06/mixobs',dst_time=False)
     #print (len(new_sites))
     #unzip_cp_obs(utc,'/home/iGMAS/project/pod_ultra/2020283/work06/site_list','/home/iGMAS/project/pod_ultra/2020283/work06/mgex','/home/iGMAS/project/pod_ultra/2020283/work06/mixobs')
     #get_obsfile('zimm2830.20p','/home/iGMAS/project/pod_ultra/2020283/work06/mixobs','/home/iGMAS/project/pod_ultra/2020283/work06/mgex')
-
-    

@@ -5,7 +5,6 @@ import argparse
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor
 from utils.gnss_time import gnss_time
-from pod_app.pod import sat_sys
 from pod_app.cmd_great import cmd
 from pod_app.pod_config import read_config
 from utils.gnss_file import snx_file,clk_file,sp3_file,nav_file,obs_file
@@ -15,6 +14,24 @@ from pod_app.filter import filter_pod
 logger = logging.getLogger("main.pod_process")
 
 dir,info=read_config()
+
+def sat_sys(sys):
+    syschar = ''
+    syslist = []
+
+    if 'G' in sys:
+        syschar += 'G'
+        syslist.append('GPS')
+    if 'R' in sys:
+        syschar += 'R'
+        syslist.append('GLO')
+    if 'E' in sys:
+        syschar += 'E'
+        syslist.append('GAL')
+    if 'C' in sys:
+        syschar += 'C'
+        syslist.append('BDS')
+    return syschar, syslist
 
 class Panda_tb():
     def __init__(self,fname,time,config,pod_type):
@@ -204,17 +221,17 @@ def panda_tb(year,doy,pod_type):
     tb_log.rm_nav_I()
     tb_log.run_tb()
 
-def great_tb(year,doy,max_thread=4):
+def great_tb(year,doy,tb_file,max_thread=4):
     t=gnss_time(year,doy)
-    config_file=f"{dir['sys']}/pod_config_cs.ini"
-    tb_file=f"{dir['sys']}/turboedit12.xml"
-    config=data_config(config_file)
+    config_file = f"{dir['sys']}/pod_config_cs.ini"
+    config = data_config(config_file)
     obs_dir = config.obs_dir(t)
-    command=cmd(config_file)
-    log_dir =f"{dir['log']}/{t.year():04}/{t.doy():03}"
+    command = cmd(config_file)
+    log_dir = f"{dir['log']}/{t.year():04}/{t.doy():03}"
 
+    os.system(f"cp {dir['sys']}/turboedit12.xml {tb_file}")
     edit_turboedit(tb_file,t)
-    edit_tb_files(t,obs_dir,tb_file=tb_file)
+    edit_tb_files(t,obs_dir,tb_file)
 
     if not os.path.exists(log_dir):
         os.makedirs(log_dir)
@@ -222,7 +239,7 @@ def great_tb(year,doy,max_thread=4):
 
     cmdd=[]
     for i in range(max_thread):
-        cmdd.append(command.cmd_turboedit(tb_file=f"{dir['sys']}/turboedit12",max_thread=int(i)))
+        cmdd.append(command.cmd_turboedit(tb_file=f"{tb_file[:-4]}",max_thread=int(i)))
     with ThreadPoolExecutor(max_workers=4) as pool:    
         all_works=[pool.submit(os.system,cmdd[i]) for i in range(max_thread)]
         normal_end = True
@@ -288,7 +305,7 @@ def edit_turboedit(fname,t):
 
     tree.write(fname)
 
-def edit_tb_files(t,obs_dir,max_thread=4,tb_file='turboedit12.xml'):
+def edit_tb_files(t,obs_dir,tb_file,max_thread=4):
     obsFiles = [f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}o']
     sites=[]
     for f in obsFiles:
@@ -347,7 +364,7 @@ def edit_tb_files(t,obs_dir,max_thread=4,tb_file='turboedit12.xml'):
     log.text=f"great_turboedit.app.log_{3}"
     tree.write(temp[3]) 
 
-def tb_main(year,doy,pod_type):
+def tb_main(year,doy,pod_type,tb_file):
     t=gnss_time(year,doy)
     log_dir=f"{dir['log']}/{t.year():04}/{t.doy():03}"  
     FP=filter_pod(t,dir)
@@ -360,12 +377,12 @@ def tb_main(year,doy,pod_type):
             if len(logFiles)<70:
                 logger.info(f"No enough log files, turboedit by great!")
                 os.system(f"rm -r {log_dir}")
-                great_tb(year,doy)
+                great_tb(year,doy,tb_file)
             else:
                 logger.info(f"Enough log files, skip turboedit!")
     else:
         logger.info(f"No log files, turboedit by great!")
-        great_tb(t.year(),t.doy())
+        great_tb(t.year(),t.doy(),tb_file)
     
     FP.filter_log(pod_pro='great',max_thread=4)
 
@@ -374,10 +391,17 @@ def tb_main(year,doy,pod_type):
         if len(logFiles)<70:
             logger.info(f"No enough log files, turboedit by panda!")
             panda_tb(year,doy,pod_type)
+            FP.filter_log(pod_pro='panda',max_thread=1)
     else:
         logger.info(f"No enough log files, turboedit by panda!")
         panda_tb(year,doy,pod_type)
-
+        FP.filter_log(pod_pro='panda',max_thread=1)
+    
+    logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
+    if len(logFiles) < 70:
+        logger.error(f"Log files not satisfy quality, please check your obs files!")
+        exit(1)
+    
     FP.filter_obs()
 
 if __name__ == "__main__":
