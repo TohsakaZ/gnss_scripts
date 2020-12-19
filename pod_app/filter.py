@@ -9,7 +9,7 @@ import pandas as pd
 from  collections import Counter
 from pod_app.pod_config import read_config
 from utils.gnss_time import gnss_time
-from utils.file_operation import removefile
+from utils.file_operation import removefile,movefile
 
 logger = logging.getLogger("main.pod_process")
 dir,info=read_config()
@@ -82,13 +82,13 @@ class filter_pod():
                     SITE.append(line[39:43])
                     SAT.append(line[48:51])
                     if line[57:59]=='PC':
-                        if not '*' in line.strip()[-8:]:
-                            pc_res.append(abs(float(line.strip()[-8:])))
+                        if not '*' in line.strip()[-10:]:
+                            pc_res.append(abs(float(line.strip()[-10:])))
                         else:
                             pc_res.append(100000000.0)
                     elif line[57:59]=='LC':
-                        if not '*' in line.strip()[-8:]:
-                            lc_res.append(abs(float(line.strip()[-8:])))
+                        if not '*' in line.strip()[-10:]:
+                            lc_res.append(abs(float(line.strip()[-10:])))
                         else:
                             lc_res.append(100000000.0)
         sat=[]
@@ -108,22 +108,38 @@ class filter_pod():
         else:
             gnss_t=self.t+1
             epoch_list=pd.date_range(f'{self.t.year():04}-{self.t.month():02}-{self.t.day():02} {self.hour:02}:00:00', f'{gnss_t.year():04}-{gnss_t.month():02}-{gnss_t.day():02} {self.end_hour:02}:55:00', freq= '5min')
+        
         for i in range(len(epoch_list)):
             COUNT.append(epoch.count(str(epoch_list[i])))
             lei.append(one_epoch())
             lei[i].epoch=str(epoch_list[i])
-
-        count_index_start,count_index_end=sum_index(COUNT)
-
-        for i in range(len(epoch_list)):
-            for j in range(count_index_start[i],count_index_end[i]):
-                lei[i].lc.append(lc_res[j])
-                lei[i].pc.append(pc_res[j])
-                lei[i].sat.append(sat[j])
-                lei[i].sta.append(site[j])
         
-        pc_thres = 30.0
-        lc_thres = 1.0
+        epoch_index = []
+        for i in range(len(epoch_list)):
+            epoch_index.append(str(epoch_list[i]))
+            lei.append(one_epoch())
+            lei[i].epoch = str(epoch_list[i])
+
+        for i in range(len(epoch)):
+            if epoch_index.count(epoch[i]) == 0:
+                continue
+            index = epoch_index.index(epoch[i])
+            lei[index].lc.append(lc_res[i])
+            lei[index].pc.append(pc_res[i])
+            lei[index].sat.append(sat[i])
+            lei[index].sta.append(site[i])
+
+        #count_index_start,count_index_end=sum_index(COUNT)
+        #
+        #for i in range(len(epoch_list)):
+        #    for j in range(count_index_start[i],count_index_end[i]):
+        #        lei[i].lc.append(lc_res[j])
+        #        lei[i].pc.append(pc_res[j])
+        #        lei[i].sat.append(sat[j])
+        #        lei[i].sta.append(site[j])
+        
+        pc_thres = 45.0
+        lc_thres = 2.0
         big_sat_pc=[]
         big_sta_pc=[]
         big_sat_lc=[]
@@ -154,15 +170,15 @@ class filter_pod():
                 bad_sat_pc.append(lei[i].sat[index_max_pc])
                 bad_sta_pc.append(lei[i].sta[index_max_pc])
         #print (big_sat_lc,big_sta_lc)  
-        #print (sort_lis(big_sat_lc),sort_lis(big_sta_lc))
-        #print (sort_lis(big_sat_pc),sort_lis(big_sta_pc))
+        print (sort_lis(big_sat_lc),sort_lis(big_sta_lc))
+        print (sort_lis(big_sat_pc),sort_lis(big_sta_pc))
         #print (len(big_sat_lc),len(big_sta_lc))   
         #print (big_sat_pc,big_sta_pc)
         #print (len(big_sat_pc),len(big_sta_pc))
         #print (bad_sat_lc,bad_sta_lc)
-        #print (sort_lis(bad_sat_lc),sort_lis(bad_sta_lc))
+        print (sort_lis(bad_sat_lc),sort_lis(bad_sta_lc))
         #print (len(bad_sat_lc),len(bad_sta_lc))
-        #print (sort_lis(bad_sat_pc),sort_lis(bad_sta_pc))
+        print (sort_lis(bad_sat_pc),sort_lis(bad_sta_pc))
         #print (len(bad_sat_pc),len(bad_sta_pc))
 
         '''find satellite or sation whose lc or pc bigger than given threshold by frequency'''
@@ -432,7 +448,7 @@ class filter_pod():
                     logger.info(f"Translate {obsFiles[i]} of {ver_rnxo} to 3.0.....")
                     os.system(f"{dir['bin_pod']}/gfzrnx_lx -vo 3 -finp {self.obs_dir}/{obsFiles[i]} -fout {self.obs_dir}/{obsFiles[i]}_new")
                     removefile(f"{self.obs_dir}/{obsFiles[i]}")
-                    os.system(f"mv {self.obs_dir}/{obsFiles[i]}_new {self.obs_dir}/{obsFiles[i]}")
+                    movefile(f"{self.obs_dir}/{obsFiles[i]}_new",f"{self.obs_dir}/{obsFiles[i]}")
         else:
             logger.error(f"No obs files for {self.t.year():04} {self.t.doy():03}!")
 
@@ -559,12 +575,12 @@ def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False,loop=0
     #logger.info (f'Filter_res: find_max_freq: lc for satllite: {max_sat_lc} , {bad_sat_lc.count(max_sat_lc)} times!')
     #logger.info (f'Filter_res: find_max_freq: lc for station : {max_sta_lc}, {bad_sta_lc.count(max_sta_lc)} times!')
     if thres:
-        freq_pc = 1000
-        freq_lc = 10
+        freq_pc = 30
+        freq_lc = 30
         logger.info ('Filter_res: find_max_freq for threshold......')
     else:
-        freq_pc = 100
-        freq_lc = 10
+        freq_pc = 30
+        freq_lc = 30
         logger.info ('Filter_res: find_max_freq for frequency......')
     
     remove_sat_pc = 'nan'
