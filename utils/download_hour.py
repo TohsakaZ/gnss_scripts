@@ -15,18 +15,22 @@ http_domain = "https://cddis.nasa.gov/archive/gnss/data/hourly"
 
 def get_download_file_hour(utc,siteFile,saveDir,fileType):
     '''only for download hour obs files'''
-    '''get download list from site_list_file'''
+    '''get download list from site_list_file or download all hour obs files'''
 
     remote_path = f"{http_domain}/{utc.t.year():04}/{utc.t.doy():03}/{utc.hour:02}"
     if fileType == 'obs':
         mode = "*MO.crx.gz"
         fileList = get_file_from_http(utc,mode)
         sites = [f[0:4].lower() for f in fileList]
-        siteList = read_sitelist(siteFile)
-        hour_obs_list = []
-        for site in sites:
-            if site in siteList:
-                hour_obs_list.append(fileList[sites.index(site)])
+        if siteFile != '':
+            siteList = read_sitelist(siteFile)
+            hour_obs_list = []
+            for site in sites:
+                if site in siteList:
+                    hour_obs_list.append(fileList[sites.index(site)])
+        else:
+            hour_obs_list = []
+            hour_obs_list = fileList
 
         letter_list=string.ascii_lowercase
         cmd_download = []

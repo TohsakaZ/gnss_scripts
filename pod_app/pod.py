@@ -5,13 +5,14 @@ import logging
 import time
 from utils.config import data_config
 from utils.gnss_time import gnss_time
+from utils.monitor import monitor_main
 from pod_app.panda_log import tb_main
 import configparser #读取ini配置文件
 import xml.etree.ElementTree as et #读取xml文件
 from pod_app.filter import filter_pod
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor
-from utils.file_operation import read_sitelist,copyfile,removefile,uncompressfile
+from utils.file_operation import read_sitelist,copyfile,removefile,uncompressfile,movefile
 from utils.gnss_file import dcb_file,snx_file,slr_file,sp3_file,nav_file,obs_file,clk_file
 from utils.merge_3d import merge_3d_nav,merge_3d_obs
 
@@ -179,7 +180,7 @@ class gnss_pod():
         for f in logFiles:
             copyfile(self.log_dir + '/' + f, log_tbdir+'/'+f)
         os.system("cp -r log_tb log")     
-        logger.info("Copy log files has finished")  
+        logger.info("Copy log files has finished!")  
 
     def copy_slr_file(self):
         slr_File=[]
@@ -195,7 +196,7 @@ class gnss_pod():
                    
         for m in range(len(slr_File)):
             copyfile(self.slr_dir+'/'+slr_File[m],f'slr/{slr_File[m]}')
-        logger.info("Copy slr files has finished")
+        logger.info("Copy slr files has finished!")
 
     def prepare_data(self):
         self.copy_sys_file()
@@ -517,7 +518,7 @@ class gnss_pod():
         '''this is for generate 30s clk product'''
         self.edit_pce("pce.xml")
         self.edit_clkdif('clkdif.xml')
-        logger.info("Edit all xml files has finished")
+        logger.info("Edit all xml files has finished!")
 
     def run_great(self,cmd,fname):
         great_time_beg=time.time()
@@ -561,6 +562,12 @@ class gnss_pod():
                 copyfile('recover',f'backup/recover_qc{re_count}')
                 re_count = re_count + 1
             if res != res_ref:
+                logger.info(f"re_process the {re_count} time for quality control!")
+                copyfile('backup/orb_0',f"orb_{self.t.year():04}{self.t.doy():03}")
+                copyfile('backup/ics_0',f"ics_{self.t.year():04}{self.t.doy():03}")
+                removefile(f"clk_{self.t.year():04}{self.t.doy():03}")
+                removefile(f"rec_{self.t.year():04}{self.t.doy():03}")
+                removefile("recover")
                 self.run_great(self.cmd.cmd_pod(),f"podlsq")
         elif filter_type == 'brd':
             bad_orbfit = FP.filter_brd()
@@ -595,25 +602,21 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_oi(),"oi (the first loop)")
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_orbdif(),"orbdif")
+        monitor_main(self.t.year(),self.t.doy(),f'ics_{self.t.year():04}{self.t.doy():03}',self.obs_dir,'pce.xml',f'ambcon_{self.t.year():04}{self.t.doy():03}','backup')
         self.backup_applog(1)
-        #FP.delete_bad_sat(1)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the second loop)")
-        #FP.filter_res(2)
         self.run_great(self.cmd.cmd_editres_2(),"editres (the second loop)")
         self.run_great(self.cmd.cmd_oi(),"oi(the second loop)")
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_orbdif(),"orbdif")
         self.backup_applog(2)
-        #FP.delete_bad_sat(2)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the third loop)")
-        #FP.filter_res(3)
         self.run_great(self.cmd.cmd_oi(),"oi (the third loop)")
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_orbdif(),"orbdif")
         self.backup_applog(3)
-        #FP.delete_bad_sat(3)
         
     def run_pod_fix(self):
         self.run_pod_float()
@@ -621,47 +624,47 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_ambfix(),"ambfix")
         self.run_great(self.cmd.cmd_pod_fix(),"podlsq_fix")
         self.run_great(self.cmd.cmd_oi(),"oi")
-
+        monitor_main(self.t.year(),self.t.doy(),f'ics_{self.t.year():04}{self.t.doy():03}',self.obs_dir,'pce.xml',f'ambcon_{self.t.year():04}{self.t.doy():03}','backup')
         self.run_great(self.cmd.cmd_orbsp3(),"orb2sp3")
         if 'E' in self.satsys or 'C' in self.satsys:
             self.run_great(self.cmd.cmd_slr(),"slr")
         if self.pod_type == 'tool':
             self.dif_orb()
-        copyfile(f'clk_{self.t.year():04}{self.t.doy():03}',f'backup/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK')
-        
-        '''generate clk file'''
+            self.dif_clk('5min')   
+        self.backup_applog(4)
+
+        '''generate 30s clk file'''
         os.system('mv log_tb log_tb_post')
         os.system('cp -rf log log_tb')
         self.run_great(self.cmd.cmd_pcelsq(),"pcelsq")
         if self.pod_type == 'tool':
-            self.dif_clk()
-        self.backup_applog(4)
+            self.dif_clk()   
 
     def backup_applog(self,loop=0):
         backup_dir=self.work_dir+'/backup'       
+        logfile_dir=self.work_dir+'/INFO'
         if not os.path.exists(backup_dir):
             os.makedirs(backup_dir)
-
-        logfile_dir=self.work_dir+'/INFO'
+        if not os.path.exists(logfile_dir):
+            os.makedirs(logfile_dir)
 
         applogFiles=['great_preedit.app_log','great_oi.app_log','great_orbfit.app_log','great_orbdif.app_log',
                      'great_podlsq.app_log','great_editres.app_log','great_ambfixDd.app_log','orbsp3.app_log',
-                     'slr.log','clk-lsq.log']
+                     'slr.log']
         if loop == 0:
-            os.system(f"mv {applogFiles[0]} {logfile_dir}")
-            os.system(f"mv {applogFiles[1]} {logfile_dir}")
-            os.system(f"mv {applogFiles[2]} {logfile_dir}")
+            movefile(applogFiles[0],logfile_dir+'/'+applogFiles[0])
+            movefile(applogFiles[1],logfile_dir+'/'+applogFiles[1])
+            movefile(applogFiles[2],logfile_dir+'/'+applogFiles[2])
         else:
-            os.system(f"mv {applogFiles[1]} {logfile_dir}/{applogFiles[1]}{loop}")
-            os.system(f"mv {applogFiles[3]} {logfile_dir}/{applogFiles[3]}{loop}")
-            os.system(f"mv {applogFiles[4]} {logfile_dir}/{applogFiles[4]}{loop}")
-            os.system(f"mv {applogFiles[5]} {logfile_dir}/{applogFiles[5]}{loop}")
+            movefile(applogFiles[1],f"{logfile_dir}/{applogFiles[1]}{loop}")
+            movefile(applogFiles[3],f"{logfile_dir}/{applogFiles[3]}{loop}")
+            movefile(applogFiles[4],f"{logfile_dir}/{applogFiles[4]}{loop}")
+            movefile(applogFiles[5],f"{logfile_dir}/{applogFiles[5]}{loop}")
             if loop == 4:
-                os.system(f"mv {applogFiles[6]} {logfile_dir}")
-                os.system(f"mv {applogFiles[7]} {logfile_dir}")
-                os.system(f"mv {applogFiles[8]} {logfile_dir}")
-                os.system(f"mv {applogFiles[9]} {logfile_dir}")
-        
+                movefile(applogFiles[6],logfile_dir+'/'+applogFiles[6])
+                movefile(applogFiles[7],logfile_dir+'/'+applogFiles[7])
+                movefile(applogFiles[8],logfile_dir+'/'+applogFiles[8])
+                        
         '''copy processing files to backup dir'''
         copyfile(f'ics_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/ics_{loop}')
         copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_{loop}')
@@ -673,19 +676,17 @@ class gnss_pod():
                 copyfile(f'orbdif{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orbdif_{loop}')
             else:
                 copyfile(f'orbdif',f'{backup_dir}/orbdif_{loop}')
-        if loop == 3:
-            copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_float')
-            copyfile(f'orbdif{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orbdif_float')
-        elif loop == 4:
-            copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_fix')
+        if loop == 1:
+            copyfile(f'{backup_dir}/statistic_{self.t.year():04}{self.t.doy():03}',f'{self.pdu_dir}/statistic_{self.t.year():04}{self.t.doy():03}')
+        if loop == 4:
             copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
             copyfile(f"GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3",f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
-            copyfile(f"clk_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
+            movefile(f"clk_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
             '''copy slr, sp3, clk to pdu_dir'''
+            copyfile(f'{backup_dir}/statistic_{self.t.year():04}{self.t.doy():03}',f'{self.pdu_dir}/statistic_{self.t.year():04}{self.t.doy():03}')
             copyfile(f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/slr_{self.t.year():04}{self.t.doy():03}")
             copyfile(f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
             copyfile(f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
-            copyfile(f'{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK',f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
 
     def dif_orb(self):
         if not os.path.exists('xml'):
@@ -771,6 +772,7 @@ class gnss_pod():
                     strr+=f"{line.strip()}\n"
         f = open('igs_xyz','w+')
         f.write(strr)
+        f.close()
 
         res = []
         with open('igs_xyz') as f:
@@ -915,16 +917,23 @@ class gnss_pod():
         tree.write(fname)
         logger.info(f"Edit {fname} has finished!")        
 
-    def dif_clk(self):
+    def dif_clk(self,loop='pce'):
         '''clkdif to get the precision'''
         if not os.path.exists('xml'):
             self.run_great(self.cmd.cmd_clkdif(),"clkdif")
         else:
             self.run_great(self.cmd.cmd_gnspod("xml/clkdif.xml","great_clkdif"),"pcelsq")
-        os.system('mv great_clkdif.app_log INFO')
-        '''copy clkdif to pdu_dir'''
-        copyfile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"backup/clkdif_{self.t.year():04}{self.t.doy():03}")
-        copyfile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/clkdif_{self.t.year():04}{self.t.doy():03}")
+        movefile('great_clkdif.app_log','INFO/great_clkdif.app_log')
+        movefile('clk-lsq.log','INFO/clk-lsq.log')
+        if loop == 'pce':
+            '''copy clk product and clkdif to pdu_dir'''
+            movefile(f"clk_{self.t.year():04}{self.t.doy():03}",f"backup/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_30S_CLK.CLK")
+            copyfile(f'backup/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_30S_CLK.CLK',f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_30S_CLK.CLK")
+            movefile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"backup/clkdif_{self.t.year():04}{self.t.doy():03}")
+            copyfile(f"backup/clkdif_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/clkdif_{self.t.year():04}{self.t.doy():03}")
+        else:
+            movefile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"backup/clkdif_{self.t.year():04}{self.t.doy():03}_5m")
+            copyfile(f"backup/clkdif_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/clkdif_{self.t.year():04}{self.t.doy():03}_5m")
 
     def edit_gnspod(self,process,cfname,loop=0):
         if not os.path.exists(cfname):
