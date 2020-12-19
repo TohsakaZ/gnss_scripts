@@ -3,17 +3,19 @@
 import os
 import logging
 import time
-from utils.config import data_config
-from utils.gnss_time import gnss_time
-from pod_app.panda_log import tb_main
 import configparser #读取ini配置文件
 import xml.etree.ElementTree as et #读取xml文件
-from pod_app.filter import filter_pod
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor
-from utils.file_operation import read_sitelist,copyfile,removefile,uncompressfile
-from utils.gnss_file import dcb_file,snx_file,slr_file,sp3_file,nav_file,obs_file,clk_file
+from pod_app.panda_log import tb_main
+from pod_app.filter import filter_pod
+from utils.file_operation import read_sitelist,copyfile,movefile,removefile,uncompressfile,create_dir
+from utils.gnss_file import dcb_file,snx_file,slr_file,sp3_file,nav_file,obs_file,clk_file,get_obsfilename
 from utils.merge_3d import merge_3d_nav,merge_3d_obs
+from utils.config import data_config
+from utils.gnss_time import gnss_time
+from utils.run import run
+
 
 logger = logging.getLogger("main.pod_process")
 
@@ -42,15 +44,6 @@ class gnss_pod():
         self.cmd=cmd
         self.pod_type=pod_type
 
-        #data
-        self.nav_dir = config.nav_dir(self.t)
-        self.dcb_dir = config.dcb_dir(self.t-31)
-        self.snx_dir = config.snx_dir(self.t-31)
-        self.obs_dir = config.obs_dir(self.t)
-        self.sp3_dir = config.sp3_dir(self.t)
-        self.slr_dir = config.slr_dir()
-        self.obs_3d_dir = f'{self.obs_dir[:-8]}3d/{self.t.year():04}/{self.t.doy():03}'
-
         #project
         self.sys_dir = dir['sys']
         self.bin_dir = dir['bin_great']
@@ -65,10 +58,18 @@ class gnss_pod():
         self.site_list=read_sitelist(self.sys_dir+'/site_list')
         self.work_dir = f"{dir['project']}/{self.t.year():04}{self.t.doy():03}"
         self.pdu_dir=f"{dir['pdu']}/{self.t.year():04}/{self.t.doy():03}"
-        if not os.path.exists(self.pdu_dir):
-            os.makedirs(self.pdu_dir)
-        if not os.path.exists(self.work_dir):
-            os.makedirs(self.work_dir)
+        create_dir(self.pdu_dir)
+        create_dir(self.work_dir)
+
+        #data
+        self.nav_dir = config.nav_dir(self.t)
+        self.dcb_dir = config.dcb_dir(self.t-31)
+        self.snx_dir = config.snx_dir(self.t-31)
+        self.obs_dir = config.obs_dir(self.t)
+        self.sp3_dir = config.sp3_dir(self.t)
+        self.slr_dir = config.slr_dir()
+        self.obs_3d_dir = f'{self.obs_dir[:-8]}3d/{self.t.year():04}/{self.t.doy():03}'
+
 
         self.gnss_files = {
             "dcb": dcb_file(self.t - 31, self.config),
@@ -172,10 +173,9 @@ class gnss_pod():
 
     def copy_log_file(self):
         log_tbdir=self.work_dir+'/log_tb'
-        if not os.path.exists(log_tbdir):
-            os.makedirs(log_tbdir)
+        create_dir(log_tbdir)
 
-        logFiles = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]=='.log']
+        logFiles = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]=='.log' and f[:4] in self.site_list]
         for f in logFiles:
             copyfile(self.log_dir + '/' + f, log_tbdir+'/'+f)
         os.system("cp -r log_tb log")     
@@ -520,6 +520,8 @@ class gnss_pod():
         logger.info("Edit all xml files has finished")
 
     def run_great(self,cmd,fname):
+        run(cmd,log_info=True)
+        return
         great_time_beg=time.time()
         result = os.system(cmd)
         if result == 0:
@@ -926,7 +928,9 @@ class gnss_pod():
         copyfile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"backup/clkdif_{self.t.year():04}{self.t.doy():03}")
         copyfile(f"clkdif_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/clkdif_{self.t.year():04}{self.t.doy():03}")
 
-    def edit_gnspod(self,process,cfname,loop=0):
+    def edit_gnspod(self,process,cfname,loop=0,site_list=[]):
+        if not site_list:
+            site_list = self.site_list
         if not os.path.exists(cfname):
             logger.error(f"Don't give {cfname}")
             exit(1)
@@ -935,6 +939,7 @@ class gnss_pod():
         root = tree.getroot()
         gnss_t = self.t + self.time_length - 1
 
+        ### GEN part
         gen = root.find('gen')
         beg = gen.find('beg')
         beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} 00:00:00'
@@ -948,15 +953,15 @@ class gnss_pod():
             for i in range(0,len(self.syslist)):
                 sys.text+=self.syslist[i]+' '
 
-        obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
-        sites = []
-        for f in obsFiles:
-            sites.append(f[0:4].upper())
+        #obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
+        #sites = []
+        #for f in obsFiles:
+        #    sites.append(f[0:4].upper())
         rec = gen.find('rec')
         rec.text = '\n'
-        for i,site in enumerate(sites):
-            rec.text+= site+" "
-            if (i+1)%15 == 0:
+        for i,site in enumerate(site_list):
+            rec.text+= site.upper()+" "
+            if (i+1)%10 == 0:
                 rec.text+='\n'
         
         inteval = gen.find('int')
@@ -964,6 +969,8 @@ class gnss_pod():
             inteval.text = ' 30 '
         else:
             inteval.text = ' 300 '
+        
+        ### Editres part
         editres = root.find('editres') 
         jump_elisp = editres.find('jump_elisp')            
         bad_elisp = editres.find('bad_elisp')
@@ -974,6 +981,7 @@ class gnss_pod():
             jump_elisp.text = ' 80 '
             bad_elisp.text = ' 80 '
 
+        ### Output part
         outputs = root.find('outputs')
         ics = outputs.find('ics')
         ics.text = f' ics_{self.t.year():04}{self.t.doy():03} '
@@ -990,9 +998,12 @@ class gnss_pod():
         dif = outputs.find('dif')
         dif.text = f' orbdif{self.t.year():04}{self.t.doy():03} '
         obs_dir = outputs.find('obs_dir')
-        obs_dir.text  = f" {self.obs_dir} "
+        obs_dir.text=self.obs_dir
 
+        ### Input part
         inputs = root.find('inputs')
+
+        ###### system part(not related to time)
         jpl = inputs.find('jpl')
         jpl.text = f"{self.sys_dir}/jpleph_de405_win"
         sat_par = inputs.find('sat')
@@ -1011,9 +1022,11 @@ class gnss_pod():
         blq.text = f"{self.sys_dir}/oceanload"
         erp = inputs.find('erp')
         erp.text = f"{self.sys_dir}/poleut1"
+
+        ###### nav obs sp3 dcb snx ics orb....(related to time)
         rnn = inputs.find('rnn')
         rnn.text = ' '
-        if self.pod_type == 'tool':
+        if self.pod_type != 'scheduler':
             if self.time_length == 1:
                 rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
                 rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
@@ -1029,7 +1042,7 @@ class gnss_pod():
             rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
         sp3 = inputs.find('sp3')
         sp3.text = ' '
-        if self.pod_type == "tool":
+        if self.pod_type != "scheduler":
             if self.time_length == 1:
                 sp3.text+= self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0]+' '
                 sp3.text+= self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0]+' '
@@ -1068,8 +1081,16 @@ class gnss_pod():
             dcb.text = f" {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[0]} {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[1]} {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[2]} "
         rno = inputs.find('rno')
         rno.text = '\n'
-        for i in range(len(obsFiles)):
-            rno.text+=f'{self.obs_dir}/{obsFiles[i]}\n'
+        for i in range(self.time_length):
+            for site in site_list:
+                nowt = self.t+i
+                obsfile_name =f'{site.lower()}{nowt.str_doy()}0.{nowt.str_yr()}o' 
+                if 'clockrepair' in process:
+                    if not os.path.exists(self.obs_dir+"/"+obsfile_name+".orig"):
+                        copyfile(self.obs_dir+"/"+obsfile_name,self.obs_dir+"/"+obsfile_name+".orig")
+                        rno.text+=f' {self.config.obs_dir(nowt)}/{obsfile_name}.orig\n'
+                else:
+                    rno.text+=f' {self.config.obs_dir(nowt)}/{obsfile_name}\n'
         ambflag = inputs.find('flg')
         ambflag.text = '\n'
         if not 'clockrepair' in process:
@@ -1086,26 +1107,23 @@ class gnss_pod():
         xmldir = self.work_dir + '/xml'
         applogdir = self.work_dir + '/INFO'
         backup_dir=self.work_dir+'/backup'       
-        if not os.path.exists(xmldir):
-            os.makedirs(xmldir)
-        if not os.path.exists(applogdir):
-            os.makedirs(applogdir)
-        if not os.path.exists(backup_dir):
-            os.makedirs(backup_dir)
+        create_dir(xmldir)
+        create_dir(applogdir)
+        create_dir(backup_dir)
         
         copyfile(self.sys_dir+'/gns_pod.xml',xmldir+'/gns_pod.xml')
         copyfile(self.sys_dir+'/turboedit12.xml',f'{xmldir}/turboedit12.xml')
 
-        os.chdir(self.obs_dir)
-        if os.path.exists('great_clockrepair.app_log'):
-            logger.info('Already repair clock, skip it!')
-        else:
-            logger.info('Begin repair clock......')
-            self.edit_gnspod('clockrepair',f"{xmldir}/gns_pod.xml")
+        logger.info('Begin repair clock......')
+        sites_no_clockpair=[]
+        for site in self.site_list:
+            if not os.path.exists(self.obs_dir+"/"+get_obsfilename(site,self.t)+".orig"):
+                sites_no_clockpair.append(site)
+        if sites_no_clockpair:
+            self.edit_gnspod('clockrepair',f"{xmldir}/gns_pod.xml",site_list=sites_no_clockpair)
             self.run_great(self.cmd.cmd_gnspod(f"{xmldir}/gns_pod.xml",'great_clockrepair'),'great_clockrepair')
         
-        os.chdir(self.work_dir)
-        tb_main(self.t.year(),self.t.doy(),self.pod_type,f'{xmldir}/turboedit12.xml')
+        tb_main(self.t,self.pod_type,f'{xmldir}/turboedit12.xml',self.site_list,self.cmd)
 
         # copy file, only need to copy log file and slr file
         os.chdir(self.work_dir)

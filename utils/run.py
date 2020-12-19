@@ -8,50 +8,57 @@ import subprocess as sub
 logger = logging.getLogger("main.run")
 
 
-def run(cmd,logfile ="",timeout=24*60*60,repeat_Maxiter=1,log_info=False,ipnode=""):
+def run(cmd,logfile ="",timeout=24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True):
+    """Run a system command using popen 
+
+    """
     ### test
+    command_simple=cmd.split()[0]
+    command_simple=command_simple[command_simple.rfind("/")+1:]
+
     if logfile:
         cmd = cmd + " > "+logfile
     if ipnode:
         cmd = f"srun {cmd}"
-
-    #print("begin carry on ",cmd)
     logger_func = logger.debug
     if log_info:
         logger_func = logger.info
 
-    logger_func("begin carry on "+cmd)
+    logger_func("Begin carry on command: "+command_simple)
 
     time_beg = time.time()
-
     ### Repeat Only when timeout(May be network or cycle 
     for i  in range(1,repeat_Maxiter+1):
         try:
             res = sub.Popen(cmd, shell=True, stdout=sub.PIPE, stderr=sub.PIPE)
             runing_result = res.wait(timeout = timeout)
             break
+        except KeyboardInterrupt:
+            res.kill()
+            exit(1)
         except sub.TimeoutExpired as e:
             res.kill()
             if  i < repeat_Maxiter:
-                logger.warning(f"Time Out!! {i} Repeat Carry on "+cmd)
+                logger.warning(f"Time Out!! {i} Repeat Carry on "+command_simple)
                 continue
-            logger.warning(e,"Time Out! " + cmd)
-            raise TimeoutError(f"Time out!! command is {cmd}")
+            logger.error(f"Time out!! command is {cmd}")
+            if is_exit:
+                exit(1)
     
     if runing_result !=0:
         wrong_info = "Run wrong in cmd: "+cmd+"\n"
-        wrong_info += "DETAIL INFORMATION" + 30*"="+"\n"
-        wrong_info += "CMD STDERR CONTEXT:\n" 
+        wrong_info += "Detail Error Infomation" + 30*"="+"\n"
+        wrong_info += "stderr context:\n" 
         wrong_info+= (res.stderr.read()).decode(errors="ignore")+"\n"
-        wrong_info += "CMD STDOUT CONTEXT:\n" 
+        wrong_info += "stdout context:\n" 
         wrong_info += (res.stdout.read()).decode(errors="ignore")+"\n"
-        wrong_info += "DETAIL INFORMATION" + 30*"="+"\n"
-        raise RuntimeError(wrong_info)
+        wrong_info += 50*"="
+        logger.error(wrong_info)
+        if is_exit:
+            exit(1)
 
     time_end = time.time()
-
-
-    logger_func("finish! Totally spends {time:.3f} s".format(time=time_end-time_beg))
+    logger_func("Normal end! Totally spends {time:.3f} s".format(time=time_end-time_beg))
 
 class TestRunMethod(unittest.TestCase):
     

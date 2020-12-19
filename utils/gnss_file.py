@@ -35,6 +35,8 @@ def time_length_decorator(init_func):
         obj.t = t_beg
     return repaet_init
 
+def get_obsfilename(site,t):
+    return f'{site.lower()}{t.str_doy()}0.{t.str_yr()}o'
 
 class gnss_file(ABC):
 

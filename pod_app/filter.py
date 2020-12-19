@@ -241,11 +241,11 @@ class filter_pod():
         removefile(tmp)
         return badsat
             
-    def filter_log(self,pod_pro='great',max_thread=4):
+    def filter_log(self,sites,pod_pro='great',max_thread=4):
         #delete bad log files and obs files
         if os.path.exists(self.log_dir):
             os.chdir(self.log_dir)
-            logFiles = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]=='.log']
+            logFiles = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]=='.log' and f[:4].lower() in sites]
             log_Files = []
             target_str='GOOD'
             count=0
@@ -299,10 +299,10 @@ class filter_pod():
         else:
             logger.error(f"No log files for {self.t.year():04} {self.t.doy():03}!")
 
-    def filter_obs(self):    
+    def filter_obs(self,sites):    
         #delete sites without log files
         if os.path.exists(self.obs_dir):
-            obsFiles=[f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
+            obsFiles=[f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o' and f[:4].lower() in sites]
             logFiles=[]
 
             for i in range(len(obsFiles)):

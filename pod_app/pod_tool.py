@@ -29,9 +29,9 @@ def set_pod_log(t):
     main_logger.setLevel(logging.DEBUG)
     main_logger.handlers.clear()
 
-    brief_formatter = logging.Formatter(fmt="%(asctime)s %(levelname)8s %(message)s")
-    simple_formatter = logging.Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-    detail_formatter = logging.Formatter(fmt="%(asctime)s - %(levelname)7s [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
+    brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)5s] -- %(message)s")
+    simple_formatter = logging.Formatter(fmt="%(asctime)s -- %(name)s -- %(levelname)5s - %(message)s")
+    detail_formatter = logging.Formatter(fmt="%(asctime)s -- %(levelname)5s -- [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
 
     debugfile_handler = logging.FileHandler(log_file+"_debug",mode="w")
     debugfile_handler.setLevel(logging.DEBUG)
@@ -52,11 +52,12 @@ def set_pod_log(t):
     main_logger.addHandler(debugfile_handler)
     main_logger.addHandler(infofile_handler)
     main_logger.addHandler(errorfile_handler)
+    main_logger.addHandler(stream_handler)
 
 def clear_work_data(work_dir,removeall=False):
     if removeall:
-        os.system(f"rm -rf {work_dir}/* ")
         logger.info("Clear the work_dir......")
+        os.system(f"rm -rf {work_dir}/* ")
         return
     
 def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
@@ -80,7 +81,6 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
         clear_work_data(pod.work_dir,True)
 
         os.chdir(pod.work_dir)
-        continue
 
         '''new version'''
         pod.pod_prepare()
@@ -115,7 +115,7 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
         
     time_finish=time.time()
     time_process=time_finish-time_start
-    logger.info(f"Pod process finished, processing uesd {time_process}s.")
+    logger.info(f"Pod process finished, processing uesd {time_process:.3f}s.")
 
 def run_compare(t,prod_type):
     '''run orbdif of 15 days earlier'''    

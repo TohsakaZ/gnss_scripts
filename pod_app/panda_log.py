@@ -1,15 +1,18 @@
 import os
+import math
 import logging
 import xml.etree.ElementTree as et
 import argparse
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor
-from utils.gnss_time import gnss_time
 from pod_app.cmd_great import cmd
 from pod_app.pod_config import read_config
-from utils.gnss_file import snx_file,clk_file,sp3_file,nav_file,obs_file
-from utils.config import data_config
 from pod_app.filter import filter_pod
+from utils.run import run
+from utils.gnss_file import snx_file,clk_file,sp3_file,nav_file,obs_file,get_obsfilename
+from utils.config import data_config
+from utils.gnss_time import gnss_time
+from utils.file_operation import create_dir,copyfile
 
 logger = logging.getLogger("main.pod_process")
 
@@ -221,27 +224,28 @@ def panda_tb(year,doy,pod_type):
     tb_log.rm_nav_I()
     tb_log.run_tb()
 
-def great_tb(year,doy,tb_file,max_thread=4):
-    t=gnss_time(year,doy)
-    config_file = f"{dir['sys']}/pod_config_cs.ini"
-    config = data_config(config_file)
-    obs_dir = config.obs_dir(t)
-    command = cmd(config_file)
+def great_tb(t,tb_file,sites,command,max_thread=4):
+    #t=gnss_time(year,doy)
+    #config_file = f"{dir['sys']}/pod_config_cs.ini"
+    #config = data_config(config_file)
+    #obs_dir = config.obs_dir(t)
     log_dir = f"{dir['log']}/{t.year():04}/{t.doy():03}"
+    #os.system(f"cp {dir['sys']}/turboedit12.xml {tb_file}")
 
-    os.system(f"cp {dir['sys']}/turboedit12.xml {tb_file}")
-    edit_turboedit(tb_file,t)
-    edit_tb_files(t,obs_dir,tb_file)
-
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-    os.chdir(log_dir)
-
+    #edit_tb_files(t,obs_dir,tb_file)
+    create_dir(log_dir)
+    
     cmdd=[]
+    split_num = math.ceil(len(sites)/ max_thread)
     for i in range(max_thread):
+        if i*split_num > len(sites):
+            break 
+        copyfile(tb_file,tb_file[:-4]+f"_{i}.xml")
+        edit_turboedit(tb_file[:-4]+f"_{i}.xml",t,sites[i*split_num:(i+1)*split_num],i)
         cmdd.append(command.cmd_turboedit(tb_file=f"{tb_file[:-4]}",max_thread=int(i)))
-    with ThreadPoolExecutor(max_workers=4) as pool:    
-        all_works=[pool.submit(os.system,cmdd[i]) for i in range(max_thread)]
+    os.chdir(log_dir)
+    with ThreadPoolExecutor(max_workers=max_thread) as pool:    
+        all_works=[pool.submit(run,cmdd[i],log_info=True) for i in range(max_thread)]
         normal_end = True
         for future in concurrent.futures.as_completed(all_works):
             try:
@@ -257,7 +261,7 @@ def great_tb(year,doy,tb_file,max_thread=4):
     for f in logFiles:
         os.system (f"mv {f} {f[:-2]}")
 
-def edit_turboedit(fname,t):
+def edit_turboedit(fname,t,sites,thread_num=0):
     if not os.path.exists(fname):
         logger.error(f"Don't give {fname}")
         exit(1)
@@ -277,10 +281,6 @@ def edit_turboedit(fname,t):
     end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
     sys = gen.find('sys')
     sys.text=' GPS BDS GAL GLO '
-    obsFiles = [f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}o']
-    sites=[]
-    for f in obsFiles:
-        sites.append(f[0:4].upper())
     rec=gen.find('rec')
     rec.text='\n'
     for i,site in enumerate(sites):
@@ -292,15 +292,20 @@ def edit_turboedit(fname,t):
     inputs = root.find('inputs')
     rno = inputs.find('rinexo')
     rno.text='\n'
-    for i in range(len(obsFiles)):
-        rno.text+=f'{obs_dir}/{obsFiles[i]}\n'
-    
+    for i in range(time_length):
+        for site in sites:
+            nowt = t+i
+            if not os.path.exists(log_dir+"/"+get_obsfilename(site,t)+".log"):
+                rno.text+=f' {obs_dir}/{get_obsfilename(site,t)}\n'
+
     rinexn=inputs.find('rinexn')
     rinexn.text='\n'
     rinexn.text+=f"{nav_dir}/brdm{t.doy():03}0.{t.str_yr()}p\n"
 
     outputs=root.find('outputs')
     ambflag=outputs.find('ambflag_dir')
+    log=outputs.find("log")
+    log.text= f"great_turboedit.app.log_{thread_num}"
     ambflag.text=f"  {log_dir}   "
 
     tree.write(fname)
@@ -364,27 +369,26 @@ def edit_tb_files(t,obs_dir,tb_file,max_thread=4):
     log.text=f"great_turboedit.app.log_{3}"
     tree.write(temp[3]) 
 
-def tb_main(year,doy,pod_type,tb_file):
-    t=gnss_time(year,doy)
+def tb_main(t,pod_type,tb_file,site_list,command):
+    logger.info("Begin Turboedit...")
+
     log_dir=f"{dir['log']}/{t.year():04}/{t.doy():03}"  
     FP=filter_pod(t,dir)
 
-    if os.path.exists(log_dir):
-        if not os.path.getsize(log_dir):
-            os.system(f"rm -r {log_dir}")
-        else:
-            logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
-            if len(logFiles)<70:
-                logger.info(f"No enough log files, turboedit by great!")
-                os.system(f"rm -r {log_dir}")
-                great_tb(year,doy,tb_file)
-            else:
-                logger.info(f"Enough log files, skip turboedit!")
-    else:
-        logger.info(f"No log files, turboedit by great!")
-        great_tb(t.year(),t.doy(),tb_file)
-    
-    FP.filter_log(pod_pro='great',max_thread=4)
+    sites_no_log = []
+    for site in site_list:
+        if not os.path.exists(log_dir+"/"+get_obsfilename(site,t)+".log"):
+            sites_no_log.append(site)
+     
+    if not sites_no_log: 
+        logger.info("Already have all log files!")
+        return
+
+    ##TODO:change max_thread number by config file
+    great_tb(t,tb_file,sites_no_log,command,max_thread=4)
+    FP.filter_log(sites_no_log,pod_pro='great',max_thread=4)
+    FP.filter_obs(sites_no_log)
+    return
 
     if os.path.exists(log_dir):
         logFiles = [f for f in os.listdir(log_dir) if os.path.splitext(f)[1]=='.log']
