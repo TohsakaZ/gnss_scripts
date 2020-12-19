@@ -220,26 +220,26 @@ class obs_file(gnss_file):
         ## downlaod crx file 
         super().download(thread_num=thread_num)
 
-        ## change crx file to rinexo file
-        logger.info("Crx2Rnx.....")
-        #os.chdir(self.save_dir)
-        def crx2rnx(crx_file,d):
-            crx_file_complete = d+"/"+crx_file
-            if os.path.exists(crx_file_complete):
-                run(f"{self.crx2rnxbin} -f {crx_file_complete}")
-                removefile(crx_file_complete)
-            #return obsfile name
-            return [d,crx_file[:-1]+'o']
-             
-        with ThreadPoolExecutor(max_workers=50) as pool:
-            all_works = [pool.submit(crx2rnx,crx_file,self.save_dir[i]) for i,crx_file in enumerate(self.src_files)]
-            futures = concurrent.futures.as_completed(all_works)
-            for future in tqdm(futures,total=len(all_works),leave=False,desc="Crx2Rnx"):
-                try:
-                    self.obsfile_list.append(future.result())
-                except Exception:
-                    continue
-            #wait(all_works,return_when=ALL_COMPLETED)
+        if self.src_files:
+            ## change crx file to rinexo file
+            logger.info("Crx2Rnx.....")
+            #os.chdir(self.save_dir)
+            def crx2rnx(crx_file,d):
+                crx_file_complete = d+"/"+crx_file
+                if os.path.exists(crx_file_complete):
+                    run(f"{self.crx2rnxbin} -f {crx_file_complete}")
+                    removefile(crx_file_complete)
+                #return obsfile name
+                return [d,crx_file[:-1]+'o']
+
+            with ThreadPoolExecutor(max_workers=50) as pool:
+                all_works = [pool.submit(crx2rnx,crx_file,self.save_dir[i]) for i,crx_file in enumerate(self.src_files)]
+                futures = concurrent.futures.as_completed(all_works)
+                for future in tqdm(futures,total=len(all_works),leave=False,desc="Crx2Rnx"):
+                    try:
+                        self.obsfile_list.append(future.result())
+                    except Exception:
+                        continue
             
         logger.info("Finish!")
 

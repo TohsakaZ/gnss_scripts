@@ -5,9 +5,8 @@ from pod_app.pod_config import read_config
 
 
 class cmd():
-    def __init__(self,fname):
-        self.fname=fname
-        dir,info=read_config(self.fname)
+    def __init__(self):
+        dir,info=read_config()
         self.bin_dir=dir['bin_great']
         self.crx2rnx_dir=dir['bin_pod']
 

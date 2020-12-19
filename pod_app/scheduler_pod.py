@@ -29,12 +29,12 @@ def clear_cache(control=25):
     os.system(f"rm -rf {project}")
     logger.info(f"clear cache of {project}!")
 
-def run_pod_scheduler():
+def run_pod_scheduler(config_file):
     gmt = time.gmtime()
     temp = gnss_time(gmt.tm_year,gmt.tm_yday)
     t = temp - 1
 
-    pod_tool(t.year(),t.doy(),1,'scheduler')  
+    pod_tool(t.year(),t.doy(),1,'scheduler',config_file)  
     clear_cache()
 
 def error_listener(event):
@@ -51,9 +51,9 @@ excutors = {
     'default':ProcessPoolExecutor()
 }
 
-def scheduler_main():
+def scheduler_main(config_file):
     scheduler = BlockingScheduler(jobstores=jobstores,excutors=excutors)
-    scheduler.add_job(run_pod_scheduler,id='pod_scheduler',trigger='cron',hour='13',minute='30',max_instances=3)
+    scheduler.add_job(run_pod_scheduler,args=[config_file,],id='pod_scheduler',trigger='cron',hour='13',minute='30',max_instances=3)
     try:
         scheduler.add_listener(error_listener,EVENT_JOB_ERROR)
         scheduler.start()

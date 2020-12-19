@@ -12,7 +12,7 @@ from pod_app.cmd_great import cmd
 from pod_app.panda_log import tb_main
 from pod_app.pod_config import read_config
 from pod_app.download_gnss import download_main
-from utils.file_operation import copyfile
+from utils.file_operation import copyfile,create_dir
 from utils.transport import upload
 
 logger = logging.getLogger("main")
@@ -44,6 +44,10 @@ def set_pod_log(t):
     errorfile_handler = logging.FileHandler(log_file+"_error",mode="w")
     errorfile_handler.setLevel(logging.ERROR)
     errorfile_handler.setFormatter(detail_formatter)
+ 
+    stream_handler = logging.StreamHandler()
+    stream_handler.setLevel(logging.INFO)
+    stream_handler.setFormatter(brief_formatter)
 
     main_logger.addHandler(debugfile_handler)
     main_logger.addHandler(infofile_handler)
@@ -55,35 +59,39 @@ def clear_work_data(work_dir,removeall=False):
         logger.info("Clear the work_dir......")
         return
     
-def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
-    t=gnss_time(year,doy_beg)
-    config_file=f"{dir['sys']}/pod_config_cs.ini"
-    config=data_config(config_file)
-    command=cmd(config_file)
+def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
+    if not os.path.exists(config_file):
+        logger.error(f"missing configure file:{config_file}",)
+        exit(1)
 
+    t_beg=gnss_time(year,doy_beg)
+    config=data_config(config_file)
+    command=cmd()
+
+    time_start=time.time()
     for i in range (count):
-        time_start=time.time()
-        
-        if i==0:
-            t.add(0)
-        else:
-            t.add(1)
-        
-        download_main(t.year(),t.doy(),pod_type)
+        t=t_beg+i;
+        download_main(t.year(),t.doy(),pod_type,config)
         set_pod_log(t)
         logger.info(f"Processing the {i+1}st day, {t.year()} {t.doy()}......")
-
         pod = gnss_pod(t,config,command,dir,info,pod_type)
-        if not os.path.exists(pod.work_dir):
-            os.makedirs(pod.work_dir)
+
+        create_dir(pod.work_dir)
         clear_work_data(pod.work_dir,True)
+
         os.chdir(pod.work_dir)
+        continue
 
         '''new version'''
-        #pod.pod_prepare()
-        #pod.pod_main()  
+        pod.pod_prepare()
+        if is_preare:
+            continue
+        pod.pod_main()  
         #pod.pod_prepare_tmp()
-        
+        continue
+
+        '''trimcor obs files'''
+        trimcor_multi(t.year(),t.doy())
         tb_main(t.year(),t.doy(),pod_type,f'{pod.work_dir}/turboedit12.xml')
         os.chdir(pod.work_dir)
         pod.prepare_data()

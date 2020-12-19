@@ -8,6 +8,7 @@ logger = logging.getLogger("main.pod_process")
 
 sys_path='/home/iGMAS/pod_sysdata'
 
+
 def get_ac(ac):
     aclist = []
     if 'wum' or 'wuh' in ac:
@@ -19,10 +20,12 @@ def get_ac(ac):
     return aclist
 
 '''read config file'''
-def read_config(config_file=f'{sys_path}/pod_config_cs.ini'):
+def read_config():
+    from .import config_file
     if not os.path.exists(config_file):
-        logger.error("Don't give " + config_file)
+        logger.error(f"Missing configure file:{config_file}",)
         exit(1)
+
     dir={'sys':'','bin_great':'','bin_pod':'','project':'','pdu':'',
          'nav':'','obs':'','log':'','journal':''}
     info={'satsys':'','time_length':'','ac_list':'','amb':''}

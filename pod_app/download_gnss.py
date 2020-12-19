@@ -26,9 +26,9 @@ def set_download_log(t):
     main_logger.setLevel(logging.DEBUG)
     main_logger.handlers.clear()
 
-    brief_formatter = logging.Formatter(fmt="%(asctime)s %(levelname)8s %(message)s")
-    simple_formatter = logging.Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-    detail_formatter = logging.Formatter(fmt="%(asctime)s - %(levelname)7s [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
+    brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)5s] -- %(message)s")
+    simple_formatter = logging.Formatter(fmt="%(asctime)s -- %(name)s -- %(levelname)5s - %(message)s")
+    detail_formatter = logging.Formatter(fmt="%(asctime)s -- %(levelname)5s -- [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
 
     debugfile_handler = logging.FileHandler(log_file+"_debug",mode="w")
     debugfile_handler.setLevel(logging.DEBUG)
@@ -41,10 +41,15 @@ def set_download_log(t):
     errorfile_handler = logging.FileHandler(log_file+"_error",mode="w")
     errorfile_handler.setLevel(logging.ERROR)
     errorfile_handler.setFormatter(detail_formatter)
+    
+    stream_handler = logging.StreamHandler()
+    stream_handler.setLevel(logging.INFO)
+    stream_handler.setFormatter(brief_formatter)
 
     main_logger.addHandler(debugfile_handler)
     main_logger.addHandler(infofile_handler)
     main_logger.addHandler(errorfile_handler)
+    main_logger.addHandler(stream_handler)
 
 class check_file():
     def __init__(self,t,config):
@@ -248,7 +253,8 @@ def ftpdowns_main(t,obs_dir):
     else:
         logger.info(f"Enough obs files, skip download!")
 
-def download_main(year,doy,pod_type):
+def download_main(year,doy,pod_type,config):
+    ''' pod download main process'''
     if pod_type == 'tool':
         t=gnss_time(year,doy)
     elif pod_type == 'scheduler':
@@ -261,113 +267,28 @@ def download_main(year,doy,pod_type):
     t_preweek = t - 16
 
     set_download_log(t)
-    config = data_config(f"{dir['sys']}/pod_config_cs.ini")
     site_list = read_sitelist(f"{dir['sys']}/site_list")
-    obs_dir = config.obs_dir(t)
 
-    gnss_files={"nav":"",
-                "nav_pre":"",
-                "nav_post":"",
-                "sp3":"",
-                "sp3_pre":"",
-                "sp3_post":"",
-                "sp3_early":"",
-                "dcb":"",
-                "snx":"",
-                "obs":"",
-                "slr":"",
-                "clk":""}
-
-    gnss_files['nav']=nav_file(t,config)
-    gnss_files['nav_pre']=nav_file(t_pre,config)
-    gnss_files['nav_post']=nav_file(t_post,config)
+    gnss_files={}
+    # nav sp3 need 3 day
+    ### define download list
+    gnss_files["nav"]=nav_file(t-1,config,3)
     gnss_files['snx']=snx_file(t-31,config)
     gnss_files['dcb']=dcb_file(t-31,config)
     gnss_files['obs']=obs_file(t,site_list,config,source="mgex")
     gnss_files['slr']=slr_file(t,config)
     gnss_files['clk']=clk_file(t-4,config,'gbm',2)
-
-    logger.info(f"Begin download data of {t.year()}-{t.month()}-{t.day()}......")
-    if pod_type == 'tool':
-        if os.path.exists(obs_dir):
-            obsFiles = [f for f in os.listdir(obs_dir) if os.path.isfile(obs_dir + '/' + f) and os.path.splitext(f)[1]==f'.{t.str_yr()}o']
-            if len(obsFiles) < 85:
-                gnss_files['obs'].download(thread_num=10)
-            else:
-                logger.info('Enough obs files, skip download!')
-        else:
-            gnss_files['obs'].download(thread_num=10)
-    else:
-        gnss_files['obs'].download(thread_num=10)
-    gnss_files['nav'].download()
-    gnss_files['nav_pre'].download()
-    gnss_files['snx'].download()
-    gnss_files['dcb'].download()
-    gnss_files['slr'].download(overwrite=True)
-    gnss_files['clk'].download()
-    #'''download obs by ftpdown'''
-    #ftpdowns_main(t,obs_dir)
-    #'''unzip & rename & crx2rnx obs files'''
-    #if os.path.exists(obs_dir):
-    #    obsFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}o']
-    #else:
-    #    obsFiles=[]
-    #
-    #if not os.path.exists(obs_dir) or len(obsFiles) <= 80:
-    #    zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
-    #    for crx in zipFiles:
-    #        if not crx[0:4].lower() in site_list:
-    #            os.remove(obs_dir+'/'+crx)
-    #    os.chdir(obs_dir)
-    #
-    #    zipFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]=='.gz']
-    #
-    #    new_list=list_of_groups(zipFiles,2)
-    #    thread=len(new_list)
-    #    if not thread == 0:
-    #        with ThreadPoolExecutor(max_workers=thread) as pool:    
-    #            all_works=[pool.submit(crx2rnx,obs_dir,new_list[i]) for i in range(thread)]
-    #            normal_end = True
-    #            for future in concurrent.futures.as_completed(all_works):
-    #                try:
-    #                    res = future.result()
-    #                except Exception as e:
-    #                    normal_end = False
-    #                    logger.exception("Crx2rnx obs Thread Process fail! ")
-    #
-    #        #if  normal_end==False:
-    #        #    raise RuntimeError("Some crx2rnx obs Thread Fail! Checkt the Log File!")
-    #
-    #    orgFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}d']
-    #    for org in orgFiles:
-    #        os.remove(obs_dir+'/'+org)
-    #else:
-    #    logger.info(f"Enough obs files, skip crx2rnx!")
-    '''trimcor obs files'''
-    trimcor_multi(t.year(),t.doy())
-
     for sp3_ac in info['ac_list']:
-        logger.info(f"Begin download sp3 files of {t.year()} {t.doy()} from {sp3_ac}......")
-        gnss_files['sp3']=sp3_file(t,config,sp3_ac,1)
-        gnss_files['sp3_pre']=sp3_file(t_pre,config,sp3_ac,1)
-        gnss_files['sp3_post']=sp3_file(t_post,config,sp3_ac,1)
-        gnss_files['sp3_early']=sp3_file(t_preweek,config,sp3_ac,3)
-        if pod_type == 'tool':
-            gnss_files['nav_post'].download()
-            gnss_files['sp3'].download()
-            gnss_files['sp3_pre'].download()
-            gnss_files['sp3_post'].download()
-        if pod_type == 'scheduler':
-            gnss_files['sp3_early'].download()
+        gnss_files['sp3'+sp3_ac]=sp3_file(t-1,config,sp3_ac,3)
+        if pod_type=="scheduler":
+            gnss_files['sp3_early'+sp3_ac]=sp3_file(t_preweek,config,sp3_ac,3)
+
+    ### download all file  thread num = 10
+    logger.info(f"Begin download data of {t.year()}-{t.month()}-{t.day()}......")
+    for k,v in gnss_files.items():
+        v.download(thread_num=10)
 
     logger.info("Download data finished!")
-
-def crx2rnx(obs_dir,zip_list):
-    for zipobs in zip_list:
-        uncompressfile(f"{obs_dir}/{zipobs}",delete_zip=True)
-        crx=f"{zipobs[:-7]}.crx"
-        os.system(f"mv {crx} {crx[0:4].lower()}{crx[16:19]}0.{crx[14:16]}d")
-        os.system(f"{dir['bin_pod']}/crx2rnx -f {crx[0:4].lower()}{crx[16:19]}0.{crx[14:16]}d")
     
 def list_of_groups(list_info, per_list_len):
     '''
