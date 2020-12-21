@@ -238,14 +238,14 @@ def great_tb(t,tb_file,sites,command,max_thread=4):
     cmdd=[]
     split_num = math.ceil(len(sites)/ max_thread)
     for i in range(max_thread):
-        if i*split_num > len(sites):
+        if i*split_num >= len(sites):
             break 
         copyfile(tb_file,tb_file[:-4]+f"_{i}.xml")
         edit_turboedit(tb_file[:-4]+f"_{i}.xml",t,sites[i*split_num:(i+1)*split_num],i)
         cmdd.append(command.cmd_turboedit(tb_file=f"{tb_file[:-4]}",max_thread=int(i)))
     os.chdir(log_dir)
     with ThreadPoolExecutor(max_workers=max_thread) as pool:    
-        all_works=[pool.submit(run,cmdd[i],log_info=True) for i in range(max_thread)]
+        all_works=[pool.submit(run,cmdd[i],log_info=True) for i in range(len(cmdd))]
         normal_end = True
         for future in concurrent.futures.as_completed(all_works):
             try:
@@ -373,11 +373,12 @@ def tb_main(t,pod_type,tb_file,site_list,command):
     logger.info("Begin Turboedit...")
 
     log_dir=f"{dir['log']}/{t.year():04}/{t.doy():03}"  
+    obs_dir=f"{dir['obs']}/{t.str_year()}/{t.str_doy()}"
     FP=filter_pod(t,dir)
 
     sites_no_log = []
     for site in site_list:
-        if not os.path.exists(log_dir+"/"+get_obsfilename(site,t)+".log"):
+        if os.path.exists(obs_dir+"/"+get_obsfilename(site,t)) and not os.path.exists(log_dir+"/"+get_obsfilename(site,t)+".log"):
             sites_no_log.append(site)
      
     if not sites_no_log: 

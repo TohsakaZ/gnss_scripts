@@ -326,6 +326,7 @@ class filter_pod():
                 if not os.path.exists(f"{self.log_dir}/{logFiles[i]}"):
                     logger.info(f"Filter_obs: remove {obsFiles[i]} for no log files!")
                     removefile(f"{self.obs_dir}/{obsFiles[i]}")
+                    removefile(f"{self.obs_dir}/{obsFiles[i]}.orig")
                 #if not os.path.exists(f"{self.obs_dir}/{obsFiles[i]}.orig"):
                 #    '''this is for delete obs file trimcor failed'''
                 #    removefile(f"{self.obs_dir}/{obsFiles[i]}")

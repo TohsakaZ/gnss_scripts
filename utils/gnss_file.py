@@ -72,7 +72,7 @@ class gnss_file(ABC):
     def download(self,thread_num=5,overwrite=False):
 
         download_info  = f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} length: {self.time_length}"
-        logger.info(f"Begin download {download_info}")
+        logger.info(f"Download {download_info}")
 
         if not overwrite:
             download_idx = self.check_exist()
@@ -97,7 +97,7 @@ class gnss_file(ABC):
             logger.error(f"Download {download_info} Fail! Check Log file!") 
             return False
         else:
-            logger.info(f"Download {download_info} : Normal End")
+            logger.info(f"Download : Normal End")
             return True
   
 
@@ -229,7 +229,7 @@ class obs_file(gnss_file):
             def crx2rnx(crx_file,d):
                 crx_file_complete = d+"/"+crx_file
                 if os.path.exists(crx_file_complete):
-                    run(f"{self.crx2rnxbin} -f {crx_file_complete}")
+                    run(f"{self.crx2rnxbin} -f {crx_file_complete}",is_exit=False)
                     removefile(crx_file_complete)
                 #return obsfile name
                 return [d,crx_file[:-1]+'o']

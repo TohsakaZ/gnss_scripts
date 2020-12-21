@@ -74,6 +74,7 @@ class gnss_pod():
         self.obs_3d_dir = f'{self.obs_dir[:-8]}3d/{self.t.year():04}/{self.t.doy():03}'
 
 
+        #download files
         self.gnss_files = {
             "dcb": dcb_file(self.t - 31, self.config),
             "dcb_pre": dcb_file(self.t - 40, self.config),
@@ -90,8 +91,13 @@ class gnss_pod():
             "sp3_post1": sp3_file(self.t + 1,self.config,self.ac[0],self.time_length),
             "sp3_post2": sp3_file(self.t + 2,self.config,self.ac[0],self.time_length),
             "sp3_post3": sp3_file(self.t + 3,self.config,self.ac[0],self.time_length),
-            "obs":obs_file(self.t,self.site_list,self.config,self.time_length),
-            "slr":slr_file(self.t,self.config)}
+            "obs":obs_file(self.t,self.site_list,self.config,"mgex",self.time_length),
+            "slr":slr_file(self.t,self.config)
+        }
+        for sp3_ac in info['ac_list']:
+            self.gnss_files['sp3_'+sp3_ac] = sp3_file(self.t-1,config,sp3_ac,3)
+            if pod_type == "scheduler":
+                gnss_files['sp3_early_'+sp3_ac] = sp3_file(self.t-16,config,sp3_ac,3)
 
     def copy_sys_file(self):
         sysFiles = [f for f in os.listdir(self.sys_dir) if os.path.isfile(self.sys_dir+'/'+f)]
@@ -1080,7 +1086,7 @@ class gnss_pod():
         con = inputs.find('con')
         con.text = f' grt{self.t.year():04}{self.t.doy():03}.con '
         snx=inputs.find('snx')
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
+        if os.path.exists(self.gnss_files['snx'].save_dir[0]+"/"+self.gnss_files['snx'].src_files[0]):
             snx.text = f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
         else:
             snx.text = f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
@@ -1111,6 +1117,14 @@ class gnss_pod():
 
         tree.write(cfname)
         logger.info(f"Edit {cfname} has finished!")
+
+    def pod_download(self):
+        ### download all file  thread num = 10
+        logger.info(f"Begin download data of {self.t.str_ymd()}......")
+        for k,v in self.gnss_files.items():
+            v.download(thread_num=10)
+        logger.info("Download data finished!")
+        
 
     def pod_prepare(self):
         os.chdir(self.work_dir)
@@ -1204,7 +1218,7 @@ class gnss_pod():
             self.dif_orb()
         
         '''generate clk file'''
-        self.run_great(self.cmd.cmd_gnspod("xml/pce.xml","great_pcelsq"),"pcelsq")
+        #self.run_great(self.cmd.cmd_gnspod("xml/pce.xml","great_pcelsq"),"pcelsq")
         if self.pod_type == 'tool':
             self.dif_clk()
         self.backup_applog(4)

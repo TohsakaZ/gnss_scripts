@@ -175,6 +175,9 @@ class gnss_time:
     def str_yeardoy(self):
         return f"{self.str_year()}{self.str_doy()}"
 
+    def str_ymd(self):
+        return f"{self.str_year()} {self.str_month()} {self.str_day()}"
+
 
 class TestGnssTimeMethod(unittest.TestCase):
 

@@ -29,9 +29,9 @@ def set_pod_log(t):
     main_logger.setLevel(logging.DEBUG)
     main_logger.handlers.clear()
 
-    brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)5s] -- %(message)s")
-    simple_formatter = logging.Formatter(fmt="%(asctime)s -- %(name)s -- %(levelname)5s - %(message)s")
-    detail_formatter = logging.Formatter(fmt="%(asctime)s -- %(levelname)5s -- [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
+    brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)s] -- %(message)s")
+    simple_formatter = logging.Formatter(fmt="%(asctime)s -- %(name)s -- [%(levelname)s] - %(message)s")
+    detail_formatter = logging.Formatter(fmt="%(asctime)s -- %(levelname)s -- [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
 
     debugfile_handler = logging.FileHandler(log_file+"_debug",mode="w")
     debugfile_handler.setLevel(logging.DEBUG)
@@ -57,7 +57,8 @@ def set_pod_log(t):
 def clear_work_data(work_dir,removeall=False):
     if removeall:
         logger.info("Clear the work_dir......")
-        os.system(f"rm -rf {work_dir}/* ")
+        if os.path.exists(work_dir):
+            os.system(f"rm -rf {work_dir}/* ")
         return
     
 def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
@@ -72,17 +73,15 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
     time_start=time.time()
     for i in range (count):
         t=t_beg+i;
-        download_main(t.year(),t.doy(),pod_type,config)
+        #download_main(t.year(),t.doy(),pod_type,config)
         set_pod_log(t)
-        logger.info(f"Processing the {i+1}st day, {t.year()} {t.doy()}......")
-        pod = gnss_pod(t,config,command,dir,info,pod_type)
+        logger.info(f"Processing the {i+1}st day, {t.str_year()} {t.str_doy()}......")
 
-        create_dir(pod.work_dir)
+        pod = gnss_pod(t,config,command,dir,info,pod_type)
         clear_work_data(pod.work_dir,True)
 
-        os.chdir(pod.work_dir)
-
-        '''new version'''
+        '''new version process '''
+        pod.pod_download()
         pod.pod_prepare()
         if is_preare:
             continue
