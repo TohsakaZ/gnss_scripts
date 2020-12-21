@@ -1,0 +1,224 @@
+#-*- coding:utf-8 -*-
+
+import os
+import xml.etree.ElementTree as et
+from .gnss_file import get_obsfilename
+
+    
+def grt_orbdif_name(t,ac):
+    """
+    example: 
+        t: 2020 001
+        ac: cod
+        orbdif.text: orbdif_2020001_COD
+    """
+    return f"orbdif_{t.str_yeardoy()}_{ac.upper()}"
+
+def grt_ics_name(t):
+    return f"ics_{t.str_yeardoy()}"
+
+def grt_orb_name(t):
+    return f"orb_{t.str_yeardoy()}"
+
+def grt_clk_name(t):
+    return f"clk_{t.str_yeardoy()}"
+
+def grt_rec_name(t):
+    return f"rec_{t.str_yeardoy()}"
+
+def grt_con_name(t):
+    return f"grt_{t.str_yeardoy()}.con"
+
+def grt_recover_name(t):
+    return f"recover_{t.str_yeardoy()}"
+
+def grt_sp3_rap_name(t):
+    return f"GRT0MGXRAP_{t.str_year()}{t.str_doy()}0000_01D_05M_ORB.SP3"
+
+def grt_slr_name(t):
+    return f"slr_{t.str_yeardoy()}"
+
+class great_xml:
+    
+    def __init__(self,xml_file):
+        self.orig_xml_file=xml_file
+        self.tree = et.parse(xml_file)
+        self.root = self.tree.getroot()
+
+    def write(self,output_xmlfie=""):
+        """
+        output_xmlfile: [str] default is original xml file
+        """
+        if output_xmlfie:
+            self.tree.write(output_xmlfie)
+        else:
+            self.tree.write(self.orig_xml_file)
+        
+    def set_node_text(self,node_list,text):
+        father = self.root 
+        for n in node_list:
+            if father.find(n) is None:
+                father.append(et.Element(n))
+            father = father.find(n)
+
+        father.text = f" {text} "
+
+    def output_orbdif_name(self,t,ac):
+        """
+        example: 
+            t: 2020 001
+            ac: cod
+            orbdif.text: orbdif_2020001_COD
+        """
+        return 
+ 
+    def set_output_orbdif(self,t,ac):
+        """
+        example: 
+            t: 2020 001
+            ac: cod
+            orbdif.text: orbdif_2020001_COD
+        """
+        self.set_node_text(["outputs","dif"],grt_orbdif_name(t,ac))
+
+    def set_output_ics(self,t):
+        self.set_node_text(["outputs","ics"],grt_ics_name(t))
+
+    def set_output_cas(self,t):
+        self.set_node_text(["outputs","cas"],grt_clk_name(t))
+
+    def set_output_car(self,t):
+        self.set_node_text(["outputs","car"],grt_rec_name(t))
+
+    def set_output_rcv(self,t):
+        self.set_node_text(["outputs","rcv"],grt_recover_name(t))
+
+    def set_output_orb(self,t):
+        self.set_node_text(["outputs","orb"],grt_orb_name(t))
+
+    def set_output_con(self,t):
+        self.set_node_text(["outputs","con"],grt_con_name(t))
+
+    def set_output_sp3(self,t):
+        self.set_node_text(["outputs","sp3"],grt_sp3_rap_name(t))
+
+    def set_output_slr(self,t):
+        self.set_node_text(["outputs","RESULT"],grt_slr_name(t))
+
+    def set_output_obsdir(self,path):
+        self.set_node_text(["outputs","obs_dir"],path) 
+
+    def set_input_jpl(self,sys_path,jpl_name="jpleph_de405"):
+        self.set_node_text(["inputs","jpl"],os.path.join(sys_path,jpl_name))
+
+    def set_input_satpar(self,sys_path,satpar_name="sat_parameters_new"):
+        self.set_node_text(["inputs","sat"],os.path.join(sys_path,satpar_name))
+
+    def set_input_atx(self,sys_path,atx_name="igs_absolute_14.atx"):
+        self.set_node_text(["inputs","atx"],os.path.join(sys_path,atx_name))
+
+    def set_input_receiver(self,sys_path,receiver_name="RECEIVER.txt"):
+        self.set_node_text(["inputs","rec"],os.path.join(sys_path,receiver_name))
+
+    def set_input_egm(self,sys_path,egem_name="EGM"):
+        self.set_node_text(["inputs","egm"],os.path.join(sys_path,egem_name))
+
+    def set_input_lep(self,sys_path,lep_name="leap_seconds"):
+        self.set_node_text(["inputs","lep"],os.path.join(sys_path,lep_name))
+
+    def set_input_otd(self,sys_path,otd_name="ocean_tide"):
+        self.set_node_text(["inputs","otd"],os.path.join(sys_path,otd_name))
+    
+    def set_input_blq(self,sys_path,blq_name="oceanload"):
+        self.set_node_text(["inputs","blq"],os.path.join(sys_path,blq_name))
+
+    def set_input_erp(self,sys_path,erp_name="poleut1"):
+        self.set_node_text(["inputs","erp"],os.path.join(sys_path,erp_name))
+        
+    def set_input_sp3(self,sp3_f):
+        sp3_text = " ".join(sp3_f.get_abspath_filelist())
+        self.set_node_text(["inputs","sp3"],sp3_text)
+
+    def set_input_nav(self,nav_f):
+        nav_text = " ".join(nav_f.get_abspath_filelist())
+        self.set_node_text(["inputs","rnn"],nav_text)
+
+    def set_input_ics(self,t):
+        self.set_node_text(["inputs","ics"],grt_ics_name(t))
+
+    def set_input_orb(self,t):
+        self.set_node_text(["inputs","orb"],grt_orb_name(t))
+
+    def set_input_cas(self,t):
+        self.set_node_text(["inputs","cas"],grt_clk_name(t))
+
+    def set_input_car(self,t):
+        self.set_node_text(["inputs","car"],grt_rec_name(t))
+
+    def set_input_recover(self,t):
+        self.set_node_text(["inputs","rcv"],grt_recover_name(t))
+
+    def set_input_con(self,t):
+        self.set_node_text(["inputs","con"],grt_con_name(t))
+
+    def set_input_snx(self,snx_f):
+        self.set_node_text(["inputs","snx"]," ".join(snx_f.get_abspath_filelist()))
+
+    def set_input_dcb(self,dcb_f):
+        self.set_node_text(["inputs","dcb"]," ".join(dcb_f.get_abspath_filelist()))
+
+    def set_input_rno_by_site(self,obs_dir,site_list,t):
+        self.set_node_text(["inputs","rno"],"\n".join([ os.path.join(obs_dir,get_obsfilename(site,t)) for site in site_list]))
+
+    def set_input_rno_by_obsf(self,obs_f):
+        self.set_node_text(["inputs","rno"]," ".join(obs_f.get_abspath_filelist()))
+
+    def set_input_flg(self,logfiles):
+        self.set_node_text(["inputs","flg"],"\n".join(["./log_tb/"+logf for logf in logfiles]))
+
+    def set_input_slr(self,nptfiles):
+        self.set_node_text(["inputs","NPT"],"\n".join(["./slr/"+slrf for slrf in nptfiles]))
+
+    def set_input_rinexc_prd(self,t):
+        self.set_node_text(["inputs","rinexc_prd"],grt_clk_name(t))
+
+    def set_input_rinexc_ref(self,clk_f):
+        self.set_node_text(["inputs",'rinexc_ref']," ".join(clk_f.get_abspath_filelist()))
+
+    def set_gen_beg(self,t):
+        t_text = f"{t.str_ymd()} 00:00:00"
+        self.set_node_text(["gen","beg"],t_text)
+
+    def set_gen_end(self,t):
+        t_text = f"{t.str_ymd()} 23:55:00"
+        self.set_node_text(["gen","end"],t_text)
+
+    def set_gen_sys(self,syslist=["GPS","GAL","BDS","GLO"]):
+        """
+        syslist:[list]
+            default is GREC four system
+        """
+        self.set_node_text(["gen","sys"]," ".join(syslist))
+        
+
+    def set_gen_rec(self,site_list):
+        rec_text = ' '
+        for i,site in enumerate(site_list):
+            rec_text+= site.upper()+" "
+            if (i+1)%10 == 0:
+                rec_text+='\n'
+        self.set_node_text(["gen","rec"],rec_text)
+
+    def set_gen_interval(self,interval):
+        self.set_node_text(["gen","int"],str(interval))
+        
+    def set_editres_jump(self,value):
+        self.set_node_text(["editres","jump_elisp"],str(value))
+
+    def set_editres_bad(self,value):
+        self.set_node_text(["editres","bad_elisp"],str(value))
+
+
+
+
+        

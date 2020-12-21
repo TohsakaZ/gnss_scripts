@@ -52,7 +52,13 @@ class gnss_file(ABC):
         self.time_length = time_length
         self.method=HTTP #ftp or http
         self.init_filename(config)
-        
+
+    def get_abspath_filelist(self):
+        """
+        return absolute path files list 
+        return: [list]
+        """
+        return  [os.path.join(save_d,src_f) for save_d,src_f in zip(self.save_dir,self.src_files)]
 
     def __eq__(self, other):
         return self.src_files == other.src_files

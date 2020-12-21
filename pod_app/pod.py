@@ -18,6 +18,7 @@ from utils.config import data_config
 from utils.gnss_time import gnss_time
 from utils.monitor import monitor_main
 from utils.run import run
+from utils.xml_parse import *
 
 
 logger = logging.getLogger("main.pod_process")
@@ -61,9 +62,11 @@ class gnss_pod():
         self.site_list=read_sitelist(self.sys_dir+'/site_list')
         self.work_dir = f"{dir['project']}/{self.t.year():04}{self.t.doy():03}"
         self.pdu_dir=f"{dir['pdu']}/{self.t.year():04}/{self.t.doy():03}"
+        self.xmldir = self.work_dir + '/xml'
+        self.applogdir = self.work_dir + '/app_log'
+        self.backup_dir=self.work_dir+'/result'       
         create_dir(self.pdu_dir)
         create_dir(self.work_dir)
-
         #data
         self.nav_dir = config.nav_dir(self.t)
         self.dcb_dir = config.dcb_dir(self.t-31)
@@ -77,20 +80,12 @@ class gnss_pod():
         #download files
         self.gnss_files = {
             "dcb": dcb_file(self.t - 31, self.config),
-            "dcb_pre": dcb_file(self.t - 40, self.config),
+            #"dcb_pre": dcb_file(self.t - 40, self.config),
             "clk": clk_file(self.t,self.config,'gbm'),
-            "nav": nav_file(self.t,self.config),
-            "nav_pre":nav_file(self.t - 1,self.config),
-            "nav_post1":nav_file(self.t + 1,self.config),
-            "nav_post2":nav_file(self.t + 2,self.config),
-            "nav_post3":nav_file(self.t + 3,self.config),
+            "nav": nav_file(self.t,self.config,2+self.time_length),
             "snx": snx_file(self.t - 31, self.config),
-            "snx_pre": snx_file(self.t - 38, self.config),
-            "sp3": sp3_file(self.t,self.config,self.ac[0],self.time_length),
-            "sp3_pre": sp3_file(self.t - 1,self.config,self.ac[0],self.time_length),
-            "sp3_post1": sp3_file(self.t + 1,self.config,self.ac[0],self.time_length),
-            "sp3_post2": sp3_file(self.t + 2,self.config,self.ac[0],self.time_length),
-            "sp3_post3": sp3_file(self.t + 3,self.config,self.ac[0],self.time_length),
+            #"snx_pre": snx_file(self.t - 38, self.config),
+            #"sp3": sp3_file(self.t-1,self.config,self.ac[0],2+self.time_length),
             "obs":obs_file(self.t,self.site_list,self.config,"mgex",self.time_length),
             "slr":slr_file(self.t,self.config)
         }
@@ -221,78 +216,31 @@ class gnss_pod():
         if not os.path.exists(fname):
             logger.error(f"Don't give {fname}")
             exit(1)
+        grt_xml = great_xml(fname)
+        
         tree = et.parse(fname)
         root = tree.getroot()
         gnss_t=self.t+self.time_length-1
         if fname!="editres_1.xml" and fname!="editres_2.xml" and fname!="slr.xml":
-            gen = root.find('gen')
-            beg = gen.find('beg')
-            beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} 00:00:00'
-            end = gen.find('end')
-            end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
-            sys = gen.find('sys')
-            sys.text=' '
-            for i in range(0,len(self.syslist)):
-                sys.text+=self.syslist[i]+' '
+            grt_xml.set_gen_beg(self.t)
+            grt_xml.set_gen_end(self.t+self.time_length-1)
+            grt_xml.set_gen_sys(self.syslist)
 
         if "preedit.xml" in fname:
-            obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
-            sites=[]
-            for f in obsFiles:
-                sites.append(f[0:4].upper())
-            rec=gen.find('rec')
-            rec.text='\n'
-            for i,site in enumerate(sites):
-                rec.text+=site+" "
-                if (i+1)%15==0:
-                    rec.text+='\n'
-            rec.text+='\n'
+            grt_xml.set_gen_rec(self.site_list)
+            grt_xml.set_input_rno_by_site(self.obs_dir,self.site_list,self.t)
 
-            inputs=root.find('inputs')
-            rinexn=inputs.find('rinexn')
-            rinexn.text='\n'
-            if self.pod_type=="tool":
-                if self.time_length==3:
-                    rinexn.text+=self.gnss_files['nav_pre'].src_files[2]+'\n'
-                    rinexn.text+=self.gnss_files['nav'].src_files[2]+'\n'
-                    rinexn.text+=self.gnss_files['nav_post1'].src_files[2]+'\n'
-                    rinexn.text+=self.gnss_files['nav_post2'].src_files[2]+'\n'
-                    rinexn.text+=self.gnss_files['nav_post3'].src_files[2]+'\n'
-                else:
-                    if os.path.exists(self.gnss_files['nav_post1'].src_files[2]):
-                        rinexn.text+=self.gnss_files['nav_pre'].src_files[2]+'\n'
-                        rinexn.text+=self.gnss_files['nav'].src_files[2]+'\n'
-                        rinexn.text+=self.gnss_files['nav_post1'].src_files[2]+'\n'
-                    else:
-                        rinexn.text+=self.gnss_files['nav_pre'].src_files[2]+'\n'
-                        rinexn.text+=self.gnss_files['nav'].src_files[2]+'\n'
-            else:
-                rinexn.text+=self.gnss_files['nav_pre'].src_files[2]+'\n'
-                rinexn.text+=self.gnss_files['nav'].src_files[2]+'\n'
-            snx=inputs.find('snx')
-            if os.path.exists(self.gnss_files['snx'].src_files[0]):
-                snx.text=f" {self.gnss_files['snx'].src_files[0]} "
-            else:
-                snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
-            rinexo=inputs.find('rno')
-            rinexo.text='\n'
-            for i in range(len(obsFiles)):
-                rinexo.text+=f'{self.obs_dir}/{obsFiles[i]}\n'
-                
-            outputs=root.find('outputs')
-            ics=outputs.find('ics')
-            ics.text=f'\nics_{self.t.year():04}{self.t.doy():03}\n'
+            grt_xml.set_input_nav(self.gnss_files["nav"])
+            grt_xml.set_input_snx(self.gnss_files["snx"])
+
+            grt_xml.set_output_ics(self.t)
 
         elif "oi.xml" in fname:
-            inputs=root.find('inputs')
-            ics=inputs.find('ics')
-            ics.text=f'\nics_{self.t.year():04}{self.t.doy():03}\n'
-
-            outputs=root.find('outputs')
-            orb=outputs.find('orb')
-            orb.text=f'\norb_{self.t.year():04}{self.t.doy():03}\n'
+            grt_xml.set_input_ics(self.t)
+            grt_xml.set_output_orb(self.t)
 
         elif "orbfit.xml" in fname:
+            
             inputs=root.find('inputs')
             rinexn=inputs.find('rinexn')
             rinexn.text='\n'
@@ -462,12 +410,9 @@ class gnss_pod():
                 sp3.text+=self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0]+'\n'
 
         elif "orbsp3.xml" in fname:
-            inputs=root.find('inputs')
-            orb=inputs.find('orb')
-            orb.text=f'\norb_{self.t.year():04}{self.t.doy():03}\n'
-            outputs=root.find('outputs')
-            sp3=outputs.find('sp3')
-            sp3.text=f"GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3"
+            grt_xml.set_input_orb(self.t)
+            grt_xml.set_output_sp3(self.t)
+            grt_xml.set_input_erp(self.sys_dir)
 
         if "editres_1.xml" in fname or "editres_2.xml" in fname:
             inputs=root.find('inputs')
@@ -478,35 +423,15 @@ class gnss_pod():
                 ambflag.text+='./log_tb/'+f+'\n'
 
         if "slr.xml" in fname:
-            gen = root.find('gen')
-            beg = gen.find('beg')
-            beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} 00:00:00'
-            end = gen.find('end')
-            end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
-            sys = gen.find('sys')
-            sys.text=' '
-            for i in range(0,len(self.syslist)):
-                if self.syslist[i] =='GAL' or self.syslist[i]=='BDS':
-                    sys.text+=self.syslist[i]+' '
+            grt_xml.set_gen_beg(self.t)
+            grt_xml.set_gen_end(self.t+self.time_length-1)
+            grt_xml.set_gen_sys(self.syslist)
+            grt_xml.set_input_slr([f for f in os.listdir(self.work_dir+'/slr')])
+            grt_xml.set_input_orb(self.t)
+            grt_xml.set_input_ics(self.t)
+            grt_xml.set_output_slr(self.t)
 
-            inputs = root.find('inputs')
-            npt = inputs.find('NPT')
-            npt.text='\n'
-            slrFiles = [f for f in os.listdir(self.work_dir+'/slr')]
-            for f in slrFiles:
-                if os.path.splitext(f)[1]=='.npt':
-                    npt.text+='./slr/'+f+'\n'
-
-            orb=inputs.find('orb')
-            orb.text=f" orb_{self.t.year():04}{self.t.doy():03} "
-            ics=inputs.find('ics')
-            ics.text=f" ics_{self.t.year():04}{self.t.doy():03} "
-
-            outputs = root.find('outputs')
-            result = outputs.find('RESULT')
-            result.text = f" slr_{self.t.year():04}{self.t.doy():03} "
-
-        tree.write(fname)
+        grt_xml.write() 
 
         logger.info(f"Edit {fname} has finished!")
 
@@ -651,8 +576,8 @@ class gnss_pod():
             self.dif_clk()   
 
     def backup_applog(self,loop=0):
-        backup_dir=self.work_dir+'/backup'       
-        logfile_dir=self.work_dir+'/INFO'
+        backup_dir=self.backup_dir
+        logfile_dir=self.applogdir
         if not os.path.exists(backup_dir):
             os.makedirs(backup_dir)
         if not os.path.exists(logfile_dir):
@@ -676,16 +601,13 @@ class gnss_pod():
                 movefile(applogFiles[8],logfile_dir+'/'+applogFiles[8])
                         
         '''copy processing files to backup dir'''
-        copyfile(f'ics_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/ics_{loop}')
-        copyfile(f'orb_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orb_{loop}')
+        copyfile(grt_ics_name(self.t),backup_dir+"/"+grt_ics_name(self.t)+f"{_loop}")
+        copyfile(grt_orb_name(self.t),backup_dir+"/"+grt_orb_name(self.t)+f"{_loop}")
         if loop != 0:
-            copyfile(f'clk_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/clk_{loop}')
-            copyfile(f'rec_{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/rec_{loop}')
-            copyfile(f'recover',f'{backup_dir}/recover_{loop}')
-            if os.path.exists('xml'):
-                copyfile(f'orbdif{self.t.year():04}{self.t.doy():03}',f'{backup_dir}/orbdif_{loop}')
-            else:
-                copyfile(f'orbdif',f'{backup_dir}/orbdif_{loop}')
+            copyfile(grt_clk_name(self.t),backup_dir+"/"+grt_clk_name(self.t)+f"{_loop}")
+            copyfile(grt_rec_name(self.t),backup_dir+"/"+grt_rec_name(self.t)+f"{_loop}")
+            copyfile(grt_recover_name(self.t),backup_dir+"/"+grt_recover_name(self.t)+f"{_loop}")
+
         if loop == 1:
             copyfile(f'{backup_dir}/statistic_{self.t.year():04}{self.t.doy():03}',f'{self.pdu_dir}/statistic_{self.t.year():04}{self.t.doy():03}')
         if loop == 4:
@@ -709,26 +631,13 @@ class gnss_pod():
         else:
             '''edit orbdif.xml'''
             for sp3_ac in self.ac:
-                t_pre = self.t - 1
-                t_post = self.t + 1
-                tree = et.parse(fname)
-                root = tree.getroot()
-                inputs = root.find('inputs')
-                sp3 = inputs.find('sp3')
-                sp3.text = f"{self.gnss_files['sp3_pre'].save_dir[0]}/{sp3_ac}{t_pre.gwk()}{t_pre.gwkd()}.sp3 {self.gnss_files['sp3'].save_dir[0]}/{sp3_ac}{self.t.gwk()}{self.t.gwkd()}.sp3 {self.gnss_files['sp3_post1'].save_dir[0]}/{sp3_ac}{t_post.gwk()}{t_post.gwkd()}.sp3 "
-                tree.write(fname)
-
-                result = self.run_great(self.cmd.cmd_gnspod(fname,'great_orbdif'),'orbdif')
-                if result == 0:
-                    '''copy orbdif to pdu_dir'''
-                    if os.path.exists('xml'):
-                        copyfile(f'orbdif{self.t.year():04}{self.t.doy():02}',f'backup/orbdif_{sp3_ac}')
-                    else:
-                        copyfile(f'orbdif',f'backup/orbdif_{sp3_ac}')
-                    copyfile(f"backup/orbdif_{sp3_ac}",f"{self.pdu_dir}/orbdif_{sp3_ac}")
-                else:
-                    logger.info(f"No sp3 for {sp3_ac}!")
-
+                grt_xml = great_xml(fname)
+                grt_xml.set_input_sp3(self.gnss_files["sp3_"+sp3_ac])
+                grt_xml.set_output_orbidf(self.t,sp3_ac)
+                grt_xml.write()
+                run(self.cmd.cmd_gnspod(fname,'great_orbdif'),is_exit=False)
+                copyfile(great_output_orbidf(self.t,sp3_ac),f"backup/{great_output_orbidf(self.t,sp3_ac)}")
+                
     def edit_pod(self,src_file):
         strr=''
         with open(src_file,'r') as foo:
@@ -812,86 +721,26 @@ class gnss_pod():
             logger.error(f"Don't give {fname}")
             exit(1)
         
-        tree = et.parse(fname)
-        root = tree.getroot()
-        gnss_t=self.t+self.time_length-1
-
-        gen = root.find('gen')
-        beg = gen.find('beg')
-        beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} 00:00:00'
-        end = gen.find('end')
-        end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:30'
-        sys = gen.find('sys')
-        sys.text=' '
-        for i in range(0,len(self.syslist)):
-            sys.text+=self.syslist[i]+' '
-
-        obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
-        sites=[]
-        for f in obsFiles:
-            sites.append(f[0:4].upper())
-        rec=gen.find('rec')
-        rec.text='\n'
-        for i,site in enumerate(sites):
-            rec.text+=site+" "
-            if (i+1)%15==0:
-                rec.text+='\n'
+        grt_xml = great_xml(fname)
+        grt_xml.set_gen_beg(self.t)
+        grt_xml.set_gen_end(self.t+self.time_length-1)
+        grt_xml.set_gen_sys(self.syslist)
+        grt_xml.set_gen_rec(self.site_list)
         
-        inputs = root.find('inputs')
-        dcb = inputs.find('biabern')
-        dcb.text = ' '
-        if os.path.exists(self.gnss_files['dcb'].src_files[0]) and os.path.exists(self.gnss_files['dcb'].src_files[1]) and os.path.exists(self.gnss_files['dcb'].src_files[2]):
-            dcb.text = f" {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[0]} {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[1]} {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[2]} "
-        else:
-            dcb.text = f" {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[0]} {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[1]} {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[2]} "
-        rno = inputs.find('rinexo')
-        rno.text = '\n'
-        for i in range(len(obsFiles)):
-            rno.text+=f'{self.obs_dir}/{obsFiles[i]}\n'
-        rnn = inputs.find('rinexn')
-        rnn.text = ' '
-        if self.pod_type == 'tool':
-            if self.time_length == 1:
-                rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post1'].save_dir[0]+'/'+self.gnss_files['nav_post1'].src_files[2]+' '
-            elif self.time_length == 3:
-                rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post1'].save_dir[0]+'/'+self.gnss_files['nav_post1'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post2'].save_dir[0]+'/'+self.gnss_files['nav_post2'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post2'].save_dir[0]+'/'+self.gnss_files['nav_post2'].src_files[2]+' '
-        else:
-            rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
-            rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
-        sp3=inputs.find('sp3')
-        sp3.text = ' '
-        if self.pod_type=="tool":
-            if self.time_length==1:
-                sp3.text+= f" {self.pdu_dir[:-8]}/{(self.t-1).year():04}{(self.t-1).doy():03}/GRT0MGXRAP_{(self.t-1).year():04}{(self.t-1).doy():03}0000_01D_05M_ORB.SP3\n"
-                sp3.text+= f" GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3\n" 
-                sp3.text+= f" {self.pdu_dir[:-8]}/{(self.t+1).year():04}{(self.t+1).doy():03}/GRT0MGXRAP_{(self.t+1).year():04}{(self.t+1).doy():03}0000_01D_05M_ORB.SP3 "
-        else:
-            sp3.text+= f" {self.pdu_dir[:-8]}/{(self.t-1).year():04}{(self.t-1).doy():03}/GRT0MGXRAP_{(self.t-1).year():04}{(self.t-1).doy():03}0000_01D_05M_ORB.SP3\n"
-            sp3.text+= f" GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3 "
+        grt_xml.set_input_dcb(self.gnss_files["dcb"])
+        grt_xml.set_input_rno_by_site(self.obs_dir,self.site_list,self.t)
+        grt_xml.set_input_nav(self.gnss_files["nav"])
+        #grt_xml.set_input_sp3(self.gnss_files["sp3"])
+        grt_xml.set_node_text(["inputs","sp3"]," ".join([os.path.join(self.pdu_dir[:-8],(self.t-1+i).str_yeardoy(),grt_sp3_rap_name(self.t-1+i)) for i in range(3)]))
 
-        jpl = inputs.find('de')
-        jpl.text = f"{self.sys_dir}/jpleph_de405_win"
-        sat_par = inputs.find('satpars')
-        sat_par.text = f"{self.sys_dir}/sat_parameters_new"
-        atx = inputs.find('atx')
-        atx.text = f"{self.sys_dir}/igs_absolute_14.atx"
-        blq = inputs.find('blq')
-        blq.text = f"{self.sys_dir}/oceanload"
-        erp = inputs.find('poleut1')
-        erp.text = f"{self.sys_dir}/poleut1"
-        snx = inputs.find('sinex')
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
-            snx.text = f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
-        else:
-            snx.text = f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
+        grt_xml.set_input_jpl(self.sys_dir)
+        grt_xml.set_input_satpar(self.sys_dir)
+        grt_xml.set_input_atx(self.sys_dir)
+        grt_xml.set_input_blq(self.sys_dir)
+        grt_xml.set_input_erp(self.sys_dir)
+        grt_xml.set_input_snx(self.gnss_files["snx"])
 
-        tree.write(fname)
+        grt_xml.write() 
         '''change reference clk to YEL2 when there is no obs and log for ALGO'''
         ref_clk = 'YEL2'
         #if not os.path.exists(f'ALGO{self.t.doy():03}0.{self.t.str_yr()}o') or not os.path.exists(f'ALGO{self.t.doy():03}0.{self.t.str_yr()}o.log'):
@@ -904,27 +753,15 @@ class gnss_pod():
             logger.error(f"Don't give {fname}")
             exit(1)
         
-        tree = et.parse(fname)
-        root = tree.getroot()
-        gnss_t=self.t+self.time_length-1
+        grt_xml = great_xml(fname)
+        grt_xml.set_gen_beg(self.t)
+        grt_xml.set_gen_end(self.t+self.time_length-1)
+        grt_xml.set_gen_sys(self.syslist)
+        grt_xml.set_input_rinexc_prd(self.t)
+        grt_xml.set_input_rinexc_ref(self.gnss_files["clk"])
 
-        gen = root.find('gen')
-        beg = gen.find('beg')
-        beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} 00:00:00'
-        end = gen.find('end')
-        end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
-        sys = gen.find('sys')
-        sys.text=' '
-        for i in range(0,len(self.syslist)):
-            sys.text+=self.syslist[i]+' '
+        grt_xml.write()
 
-        inputs = root.find('inputs')
-        clk_inp = inputs.find('rinexc_prd')    
-        clk_inp.text = f" clk_{self.t.year():04}{self.t.doy():03} "
-        clk_ref = inputs.find('rinexc_ref')    
-        clk_ref.text = self.gnss_files['clk'].save_dir[0]+'/'+self.gnss_files['clk'].src_files[0]
-
-        tree.write(fname)
         logger.info(f"Edit {fname} has finished!")        
 
     def dif_clk(self,loop='pce'):
@@ -951,171 +788,72 @@ class gnss_pod():
         if not os.path.exists(cfname):
             logger.error(f"Don't give {cfname}")
             exit(1)
-        
-        tree = et.parse(cfname)
-        root = tree.getroot()
-        gnss_t = self.t + self.time_length - 1
+
+        grt_xml = great_xml(cfname)
 
         ### GEN part
-        gen = root.find('gen')
-        beg = gen.find('beg')
-        beg.text = f'{self.t.year()}-{self.t.month():02}-{self.t.day():02} 00:00:00'
-        end = gen.find('end')
-        end.text = f'{gnss_t.year()}-{gnss_t.month():02}-{gnss_t.day():02} 23:55:00'
-        sys = gen.find('sys')
-        if 'clock' in process or 'repair' in process:
-            sys.text = ' GPS GAL GLO BDS '
-        else:
-            sys.text=' '
-            for i in range(0,len(self.syslist)):
-                sys.text+=self.syslist[i]+' '
+        grt_xml.set_gen_beg(self.t)
+        grt_xml.set_gen_end(self.t+self.time_length-1)
+        grt_xml.set_gen_rec(site_list)
 
-        #obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
-        #sites = []
-        #for f in obsFiles:
-        #    sites.append(f[0:4].upper())
-        rec = gen.find('rec')
-        rec.text = '\n'
-        for i,site in enumerate(site_list):
-            rec.text+= site.upper()+" "
-            if (i+1)%10 == 0:
-                rec.text+='\n'
-        
-        inteval = gen.find('int')
-        if 'ambfix' in process or 'clockrepair' in process:
-            inteval.text = ' 30 '
+        if 'clock' in process or 'repair' in process:
+            grt_xml.set_gen_sys()
         else:
-            inteval.text = ' 300 '
+            grt_xml.set_gen_sys(self.syslist)
+
+        if 'ambfix' in process or 'clockrepair' in process:
+            grt_xml.set_gen_interval(30)
+        else:
+            grt_xml.set_gen_interval(30)
         
         ### Editres part
-        editres = root.find('editres') 
-        jump_elisp = editres.find('jump_elisp')            
-        bad_elisp = editres.find('bad_elisp')
         if 'editres' in process and loop == 2:
-            jump_elisp.text = ' 40 '
-            bad_elisp.text = ' 40 '
+            grt_xml.set_editres_jump(40)
+            grt_xml.set_editres_bad(40)
         else:
-            jump_elisp.text = ' 80 '
-            bad_elisp.text = ' 80 '
+            grt_xml.set_editres_jump(80)
+            grt_xml.set_editres_bad(80)
 
         ### Output part
-        outputs = root.find('outputs')
-        ics = outputs.find('ics')
-        ics.text = f' ics_{self.t.year():04}{self.t.doy():03} '
-        satclk = outputs.find('cas')
-        satclk.text = f' clk_{self.t.year():04}{self.t.doy():03} '
-        recclk = outputs.find('car')
-        recclk.text = f' rec_{self.t.year():04}{self.t.doy():03} '
-        recover = outputs.find('rcv')
-        recover.text = ' recover '
-        orb = outputs.find('orb')
-        orb.text = f' orb_{self.t.year():04}{self.t.doy():03} '
-        con = outputs.find('con')
-        con.text = f' grt{self.t.year():04}{self.t.doy():03}.con '
-        dif = outputs.find('dif')
-        dif.text = f' orbdif{self.t.year():04}{self.t.doy():03} '
-        obs_dir = outputs.find('obs_dir')
-        obs_dir.text=self.obs_dir
+        grt_xml.set_output_ics(self.t)
+        grt_xml.set_output_cas(self.t)
+        grt_xml.set_output_car(self.t)
+        grt_xml.set_output_rcv(self.t)
+        grt_xml.set_output_orb(self.t)
+        grt_xml.set_output_con(self.t)
+        grt_xml.set_output_obsdir(self.obs_dir)
 
         ### Input part
-        inputs = root.find('inputs')
-
         ###### system part(not related to time)
-        jpl = inputs.find('jpl')
-        jpl.text = f"{self.sys_dir}/jpleph_de405_win"
-        sat_par = inputs.find('sat')
-        sat_par.text = f"{self.sys_dir}/sat_parameters_new"
-        atx = inputs.find('atx')
-        atx.text = f"{self.sys_dir}/igs_absolute_14.atx"
-        REC = inputs.find('rec')
-        REC.text = f"{self.sys_dir}/RECEIVER.txt"
-        egm = inputs.find('egm')
-        egm.text  =f"{self.sys_dir}/EGM"
-        lep = inputs.find('lep')
-        lep.text = f"{self.sys_dir}/leap_seconds"
-        otd = inputs.find('otd')
-        otd.text = f"{self.sys_dir}/ocean_tide"
-        blq = inputs.find('blq')
-        blq.text = f"{self.sys_dir}/oceanload"
-        erp = inputs.find('erp')
-        erp.text = f"{self.sys_dir}/poleut1"
+        grt_xml.set_input_jpl(self.sys_dir)
+        grt_xml.set_input_satpar(self.sys_dir)
+        grt_xml.set_input_atx(self.sys_dir)
+        grt_xml.set_input_receiver(self.sys_dir)
+        grt_xml.set_input_egm(self.sys_dir)
+        grt_xml.set_input_lep(self.sys_dir)
+        grt_xml.set_input_otd(self.sys_dir)
+        grt_xml.set_input_blq(self.sys_dir)
+        grt_xml.set_input_erp(self.sys_dir)
 
         ###### nav obs sp3 dcb snx ics orb....(related to time)
-        rnn = inputs.find('rnn')
-        rnn.text = ' '
-        if self.pod_type != 'scheduler':
-            if self.time_length == 1:
-                rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post1'].save_dir[0]+'/'+self.gnss_files['nav_post1'].src_files[2]+' '
-            elif self.time_length == 3:
-                rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post1'].save_dir[0]+'/'+self.gnss_files['nav_post1'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post2'].save_dir[0]+'/'+self.gnss_files['nav_post2'].src_files[2]+' '
-                rnn.text+=self.gnss_files['nav_post2'].save_dir[0]+'/'+self.gnss_files['nav_post2'].src_files[2]+' '
-        else:
-            rnn.text+=self.gnss_files['nav_pre'].save_dir[0]+'/'+self.gnss_files['nav_pre'].src_files[2]+' '
-            rnn.text+=self.gnss_files['nav'].save_dir[0]+'/'+self.gnss_files['nav'].src_files[2]+' '
-        sp3 = inputs.find('sp3')
-        sp3.text = ' '
-        if self.pod_type != "scheduler":
-            if self.time_length == 1:
-                sp3.text+= self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0]+' '
-                sp3.text+= self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0]+' '
-                sp3.text+= self.gnss_files['sp3_post1'].save_dir[0]+'/'+self.gnss_files['sp3_post1'].src_files[0]+' '
-            else:
-                sp3.text+= self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0]+' '
-                sp3.text+= self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0]+' '
-                sp3.text+= self.gnss_files['sp3_post1'].save_dir[0]+'/'+self.gnss_files['sp3_post1'].src_files[0]+' '
-                sp3.text+= self.gnss_files['sp3_post2'].save_dir[0]+'/'+self.gnss_files['sp3_post2'].src_files[0]+' '
-                sp3.text+= self.gnss_files['sp3_post3'].save_dir[0]+'/'+self.gnss_files['sp3_post3'].src_files[0]+' '
-        else:
-            sp3.text+= self.gnss_files['sp3_pre'].save_dir[0]+'/'+self.gnss_files['sp3_pre'].src_files[0]+' '
-            sp3.text+= self.gnss_files['sp3'].save_dir[0]+'/'+self.gnss_files['sp3'].src_files[0]+' '
-        ics = inputs.find('ics')
-        ics.text = f' ics_{self.t.year():04}{self.t.doy():03} '
-        satclk = inputs.find('cas')
-        satclk.text = f' clk_{self.t.year():04}{self.t.doy():03} '
-        recclk = inputs.find('car')
-        recclk.text = f' rec_{self.t.year():04}{self.t.doy():03} '
-        recover = inputs.find('rcv')
-        recover.text = ' recover '
-        orb = inputs.find('orb')
-        orb.text = f' orb_{self.t.year():04}{self.t.doy():03} '
-        con = inputs.find('con')
-        con.text = f' grt{self.t.year():04}{self.t.doy():03}.con '
-        snx=inputs.find('snx')
-        if os.path.exists(self.gnss_files['snx'].save_dir[0]+"/"+self.gnss_files['snx'].src_files[0]):
-            snx.text = f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
-        else:
-            snx.text = f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
-        dcb = inputs.find('dcb')
-        dcb.text = '  '
-        if os.path.exists(self.gnss_files['dcb'].src_files[0]) and os.path.exists(self.gnss_files['dcb'].src_files[1]) and os.path.exists(self.gnss_files['dcb'].src_files[2]):
-            dcb.text = f" {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[0]} {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[1]} {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[2]} "
-        else:
-            dcb.text = f" {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[0]} {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[1]} {self.gnss_files['dcb_pre'].save_dir[0]}/{self.gnss_files['dcb_pre'].src_files[2]} "
-        rno = inputs.find('rno')
-        rno.text = '\n'
+        grt_xml.set_input_nav(self.gnss_files["nav"]) 
+        grt_xml.set_input_ics(self.t)
+        grt_xml.set_input_cas(self.t)
+        grt_xml.set_input_car(self.t)
+        grt_xml.set_input_recover(self.t)
+        grt_xml.set_input_orb(self.t)
+        grt_xml.set_input_con(self.t)
+        #### TODO:snx dcb must process multi day
+        grt_xml.set_input_snx(self.gnss_files["snx"])
+        grt_xml.set_input_dcb(self.gnss_files["dcb"])
         for i in range(self.time_length):
-            for site in site_list:
-                nowt = self.t+i
-                obsfile_name =f'{site.lower()}{nowt.str_doy()}0.{nowt.str_yr()}o' 
-                if 'clockrepair' in process:
-                    if not os.path.exists(self.obs_dir+"/"+obsfile_name+".orig"):
-                        copyfile(self.obs_dir+"/"+obsfile_name,self.obs_dir+"/"+obsfile_name+".orig")
-                        rno.text+=f' {self.config.obs_dir(nowt)}/{obsfile_name}.orig\n'
-                else:
-                    rno.text+=f' {self.config.obs_dir(nowt)}/{obsfile_name}\n'
-        ambflag = inputs.find('flg')
-        ambflag.text = '\n'
+            grt_xml.set_input_rno_by_site(self.obs_dir,site_list,self.t+i)
+        grt_xml.set_input_flg([])
         if not 'clockrepair' in process:
             logFiles = [f for f in os.listdir(self.work_dir+'/log')]
-            for f in logFiles:
-                ambflag.text+='./log_tb/'+f+'\n'
+            grt_xml.set_input_flg(logFiles)
 
-        tree.write(cfname)
+        grt_xml.write()
         logger.info(f"Edit {cfname} has finished!")
 
     def pod_download(self):
@@ -1128,21 +866,23 @@ class gnss_pod():
 
     def pod_prepare(self):
         os.chdir(self.work_dir)
+        create_dir(self.xmldir)
+        create_dir(self.applogdir)
+        create_dir(self.backup_dir)
+
         # prepare data: clock repair and turboedit
-        xmldir = self.work_dir + '/xml'
-        applogdir = self.work_dir + '/INFO'
-        backup_dir=self.work_dir+'/backup'       
-        create_dir(xmldir)
-        create_dir(applogdir)
-        create_dir(backup_dir)
-        
+        xmldir = self.xmldir
+        applogdir = self.applogdir
+        backup_dir=self.backup_dir
+                
         copyfile(self.sys_dir+'/gns_pod.xml',xmldir+'/gns_pod.xml')
         copyfile(self.sys_dir+'/turboedit12.xml',f'{xmldir}/turboedit12.xml')
 
         logger.info('Begin repair clock......')
         sites_no_clockpair=[]
         for site in self.site_list:
-            if not os.path.exists(self.obs_dir+"/"+get_obsfilename(site,self.t)+".orig"):
+            if os.path.exists(self.obs_dir+"/"+get_obsfilename(site,self.t)) and  not os.path.exists(self.obs_dir+"/"+get_obsfilename(site,self.t)+".orig"):
+                copyfile(os.path.join(self.obs_dir,get_obsfilename(site,self.t)),os.path.join(self.obs_dir,get_obsfilename(site,self.t)+".orig"))
                 sites_no_clockpair.append(site)
         if sites_no_clockpair:
             self.edit_gnspod('clockrepair',f"{xmldir}/gns_pod.xml",site_list=sites_no_clockpair)
@@ -1173,6 +913,7 @@ class gnss_pod():
         os.chdir(self.work_dir)
         # run pod process
         FP = filter_pod(self.t,self.log_dir,self.obs_dir,self.work_dir)
+        logger.info("*"*10+"POD ICS INIT"+"*"*10)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_preedit'),'preedit')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbfit'),'orbfit')
@@ -1181,46 +922,51 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
         self.backup_applog(0)
         
+        logger.info("*"*10+"POD Float First Iter"+"*"*10)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq','brdm'),'podlsq 1st')
         self.quality_control(FP,'res',True)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_editres'),'editres 1st')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
-        if self.pod_type == 'tool':
-            self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
         self.backup_applog(1)
+        if self.pod_type == 'tool':
+            self.dif_orb()
+ 
 
+        logger.info("*"*10+"POD Float Second Iter"+"*"*10)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq'),'podlsq 2nd')
         self.edit_gnspod('editres','xml/gns_pod.xml',2)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_editres'),'editres 2nd')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
-        if self.pod_type == 'tool':
-            self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
         self.backup_applog(2)
+        if self.pod_type == 'tool':
+            self.dif_orb()
+ 
 
+        logger.info("*"*10+"POD Float Third Iter"+"*"*10)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq'),'podlsq 3rd')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
-        if self.pod_type == 'tool':
-            self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
         self.backup_applog(3)
+        if self.pod_type == 'tool':
+            self.dif_orb()
 
+        logger.info("*"*10+"POD Amb Fix"+"*"*10)
         self.edit_gnspod('ambfix','xml/gns_pod.xml')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_ambfixDd'),'ambfixDd')
         self.edit_gnspod('','xml/gns_pod.xml')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq','ambfix'),'podlsq')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
         if self.pod_type == 'tool':
-            self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
-        
+            self.dif_orb()
+
         self.run_great(self.cmd.cmd_gnspod("xml/orbsp3.xml",'great_orbsp3'),'orbsp3')
         if 'E' in self.satsys or 'C' in self.satsys:
             self.run_great(self.cmd.cmd_gnspod("xml/slr.xml","great_slr"),"slr")
-        if self.pod_type == 'tool':
-            self.dif_orb()
-        
+       
         '''generate clk file'''
+        ## TODO:process great_clk
         #self.run_great(self.cmd.cmd_gnspod("xml/pce.xml","great_pcelsq"),"pcelsq")
-        if self.pod_type == 'tool':
-            self.dif_clk()
+        #if self.pod_type == 'tool':
+        #    self.dif_clk()
         self.backup_applog(4)
 
     def pod_prepare_tmp(self):
