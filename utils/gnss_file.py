@@ -475,31 +475,35 @@ class nav_file(gnss_file):
 
 
     @time_length_decorator
-    def init_filename(self,config):
-        self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.Z") 
-        self.src_files.append(self.zip_files[-1][:-2])
-        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+    def init_filename(self,config,ac_type="brdm"):
+        
+        if ac_type=="brdc":
+            self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.Z") 
+            self.src_files.append(self.zip_files[-1][:-2])
+            self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
 
-        self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}g.Z")
-        self.src_files.append(self.zip_files[-1][:-2])
-        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+        elif ac_type=="brdg":
+            self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}g.Z")
+            self.src_files.append(self.zip_files[-1][:-2])
+            self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
 
         # brdm from short name to long name from 2020 173
-        if self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020:
+        elif ac_type == "brdm" and (self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020):
             self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
             self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
             #self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
             self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
-        else:
+        elif ac_type == "brdm":
             self.zip_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p.Z")
             self.src_files.append(self.zip_files[-1][:-2])
             self.address.append(f"/gps/data/campaign/mgex/daily/rinex3/{self.t.year()}/brdm")
+        else:
+            raise RuntimeError(f"Nav file ac type is Wrong: {ac_type}.Only support: brdc brdg brdm")
 
         self.domain = CDDIS_HTTP_DOMAIN
-
         self.save_dir.append(config.nav_dir(self.t))
-        self.save_dir.append(config.nav_dir(self.t))
-        self.save_dir.append(config.nav_dir(self.t))
+        #self.save_dir.append(config.nav_dir(self.t))
+        #self.save_dir.append(config.nav_dir(self.t))
  
        
 class dcb_file(gnss_file):

@@ -82,7 +82,7 @@ class gnss_pod():
             "dcb": dcb_file(self.t - 31, self.config),
             #"dcb_pre": dcb_file(self.t - 40, self.config),
             "clk": clk_file(self.t,self.config,'gbm'),
-            "nav": nav_file(self.t,self.config,2+self.time_length),
+            "nav": nav_file(self.t-1,self.config,2+self.time_length),
             "snx": snx_file(self.t - 31, self.config),
             #"snx_pre": snx_file(self.t - 38, self.config),
             #"sp3": sp3_file(self.t-1,self.config,self.ac[0],2+self.time_length),
@@ -456,20 +456,6 @@ class gnss_pod():
     def run_great(self,cmd,fname):
         run(cmd,log_info=True)
         return
-        great_time_beg=time.time()
-        result = os.system(cmd)
-        if result == 0:
-            logger.info(f'Run {fname} is OK!')
-        else:
-            logger.error(f'Run {fname} is failed!')
-            if 'slr' in fname or 'dif' in fname:
-                pass
-            else:
-                exit(1)
-        great_time_end=time.time()
-        great_dur=great_time_end-great_time_beg
-        logger.info (f"Running {fname} has used {great_dur}s")
-        return result
 
     def quality_control(self,FP,filter_type,new_version=False):
         '''
@@ -480,7 +466,7 @@ class gnss_pod():
             re_count = 1
             res_ref = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res = ['nan','nan','nan','nan','nan','nan','nan','nan']
-            res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
+            res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count,grt_recover_name(self.t))
             copyfile('recover','backup/recover_0')
             while res != res_ref and re_count <= 4:
                 logger.info(f"re_process the {re_count} time for quality control!")
@@ -601,19 +587,21 @@ class gnss_pod():
                 movefile(applogFiles[8],logfile_dir+'/'+applogFiles[8])
                         
         '''copy processing files to backup dir'''
-        copyfile(grt_ics_name(self.t),backup_dir+"/"+grt_ics_name(self.t)+f"{_loop}")
-        copyfile(grt_orb_name(self.t),backup_dir+"/"+grt_orb_name(self.t)+f"{_loop}")
+        copyfile(grt_ics_name(self.t),backup_dir+"/"+grt_ics_name(self.t)+f"_{loop}")
+        copyfile(grt_orb_name(self.t),backup_dir+"/"+grt_orb_name(self.t)+f"_{loop}")
         if loop != 0:
-            copyfile(grt_clk_name(self.t),backup_dir+"/"+grt_clk_name(self.t)+f"{_loop}")
-            copyfile(grt_rec_name(self.t),backup_dir+"/"+grt_rec_name(self.t)+f"{_loop}")
-            copyfile(grt_recover_name(self.t),backup_dir+"/"+grt_recover_name(self.t)+f"{_loop}")
+            copyfile(grt_clk_name(self.t),backup_dir+"/"+grt_clk_name(self.t)+f"_{loop}")
+            copyfile(grt_rec_name(self.t),backup_dir+"/"+grt_rec_name(self.t)+f"_{loop}")
+            copyfile(grt_recover_name(self.t),backup_dir+"/"+grt_recover_name(self.t)+f"_{loop}")
+            for sp3_ac in self.ac:
+                copyfile(grt_orbdif_name(self.t,sp3_ac),backup_dir+"/"+grt_orbdif_name(self.t,sp3_ac)+f"_{loop}")
 
         if loop == 1:
             copyfile(f'{backup_dir}/statistic_{self.t.year():04}{self.t.doy():03}',f'{self.pdu_dir}/statistic_{self.t.year():04}{self.t.doy():03}')
         if loop == 4:
             copyfile(f"slr_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}")
             copyfile(f"GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3",f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
-            movefile(f"clk_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
+            copyfile(f"clk_{self.t.year():04}{self.t.doy():03}",f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_CLK.CLK")
             '''copy slr, sp3, clk to pdu_dir'''
             copyfile(f'{backup_dir}/statistic_{self.t.year():04}{self.t.doy():03}',f'{self.pdu_dir}/statistic_{self.t.year():04}{self.t.doy():03}')
             copyfile(f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/slr_{self.t.year():04}{self.t.doy():03}")
@@ -633,10 +621,9 @@ class gnss_pod():
             for sp3_ac in self.ac:
                 grt_xml = great_xml(fname)
                 grt_xml.set_input_sp3(self.gnss_files["sp3_"+sp3_ac])
-                grt_xml.set_output_orbidf(self.t,sp3_ac)
+                grt_xml.set_output_orbdif(self.t,sp3_ac)
                 grt_xml.write()
-                run(self.cmd.cmd_gnspod(fname,'great_orbdif'),is_exit=False)
-                copyfile(great_output_orbidf(self.t,sp3_ac),f"backup/{great_output_orbidf(self.t,sp3_ac)}")
+                run(self.cmd.cmd_gnspod(fname,'great_orbdif'),is_exit=False,log_info=True)
                 
     def edit_pod(self,src_file):
         strr=''
@@ -804,7 +791,7 @@ class gnss_pod():
         if 'ambfix' in process or 'clockrepair' in process:
             grt_xml.set_gen_interval(30)
         else:
-            grt_xml.set_gen_interval(30)
+            grt_xml.set_gen_interval(300)
         
         ### Editres part
         if 'editres' in process and loop == 2:
@@ -927,27 +914,26 @@ class gnss_pod():
         self.quality_control(FP,'res',True)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_editres'),'editres 1st')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
-        self.backup_applog(1)
         if self.pod_type == 'tool':
             self.dif_orb()
- 
+        self.backup_applog(1)
 
         logger.info("*"*10+"POD Float Second Iter"+"*"*10)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq'),'podlsq 2nd')
         self.edit_gnspod('editres','xml/gns_pod.xml',2)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_editres'),'editres 2nd')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
-        self.backup_applog(2)
         if self.pod_type == 'tool':
             self.dif_orb()
- 
+        self.backup_applog(2)
+
 
         logger.info("*"*10+"POD Float Third Iter"+"*"*10)
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq'),'podlsq 3rd')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
-        self.backup_applog(3)
         if self.pod_type == 'tool':
             self.dif_orb()
+        self.backup_applog(3)
 
         logger.info("*"*10+"POD Amb Fix"+"*"*10)
         self.edit_gnspod('ambfix','xml/gns_pod.xml')

@@ -31,7 +31,7 @@ def run(cmd,logfile ="",timeout=24*60*60,repeat_Maxiter=1,log_info=False,ipnode=
     for i  in range(1,repeat_Maxiter+1):
         try:
             res = sub.Popen(cmd, shell=True, stdout=sub.PIPE, stderr=sub.PIPE)
-            runing_result = res.wait(timeout = timeout)
+            running_result = res.communicate(timeout = timeout)
             break
         except KeyboardInterrupt:
             res.kill()
@@ -45,13 +45,13 @@ def run(cmd,logfile ="",timeout=24*60*60,repeat_Maxiter=1,log_info=False,ipnode=
             if is_exit:
                 exit(1)
     
-    if runing_result !=0:
+    if res.returncode !=0:
         wrong_info = "Run wrong in cmd: "+cmd+"\n"
         wrong_info += "Detail Error Infomation" + 30*"="+"\n"
         wrong_info += "stderr context:\n" 
-        wrong_info+= (res.stderr.read()).decode(errors="ignore")+"\n"
+        wrong_info+= running_result[0].decode(errors="ignore")+"\n"
         wrong_info += "stdout context:\n" 
-        wrong_info += (res.stdout.read()).decode(errors="ignore")+"\n"
+        wrong_info += running_result[1].decode(errors="ignore")+"\n"
         wrong_info += 50*"="
         logger.error(wrong_info)
         if is_exit:
