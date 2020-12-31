@@ -285,8 +285,7 @@ def download_main(year,doy,pod_type):
     gnss_files['dcb']=dcb_file(t-31,config)
     gnss_files['obs']=obs_file(t,site_list,config,source="mgex")
     gnss_files['slr']=slr_file(t,config)
-    gnss_files['clk']=clk_file(t-4,config,'gbm',2)
-
+    
     logger.info(f"Begin download data of {t.year()}-{t.month()}-{t.day()}......")
     if pod_type == 'tool':
         if os.path.exists(obs_dir):
@@ -304,7 +303,7 @@ def download_main(year,doy,pod_type):
     gnss_files['snx'].download()
     gnss_files['dcb'].download()
     gnss_files['slr'].download(overwrite=True)
-    gnss_files['clk'].download()
+
     #'''download obs by ftpdown'''
     #ftpdowns_main(t,obs_dir)
     #'''unzip & rename & crx2rnx obs files'''
@@ -348,17 +347,21 @@ def download_main(year,doy,pod_type):
 
     for sp3_ac in info['ac_list']:
         logger.info(f"Begin download sp3 files of {t.year()} {t.doy()} from {sp3_ac}......")
-        gnss_files['sp3']=sp3_file(t,config,sp3_ac,1)
-        gnss_files['sp3_pre']=sp3_file(t_pre,config,sp3_ac,1)
-        gnss_files['sp3_post']=sp3_file(t_post,config,sp3_ac,1)
-        gnss_files['sp3_early']=sp3_file(t_preweek,config,sp3_ac,3)
+        gnss_files['clk_pre'] = clk_file(t - 13,config,'cod',2)
+        gnss_files['clk'] = clk_file(t,config,'cod',2)
+        gnss_files['sp3'] = sp3_file(t,config,sp3_ac,1)
+        gnss_files['sp3_pre'] = sp3_file(t_pre,config,sp3_ac,1)
+        gnss_files['sp3_post'] = sp3_file(t_post,config,sp3_ac,1)
+        gnss_files['sp3_early'] = sp3_file(t_preweek,config,sp3_ac,3)
         if pod_type == 'tool':
             gnss_files['nav_post'].download()
             gnss_files['sp3'].download()
             gnss_files['sp3_pre'].download()
             gnss_files['sp3_post'].download()
+            gnss_files['clk'].download()
         if pod_type == 'scheduler':
             gnss_files['sp3_early'].download()
+            gnss_files['clk_pre'].download()
 
     logger.info("Download data finished!")
 

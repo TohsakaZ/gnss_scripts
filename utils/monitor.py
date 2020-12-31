@@ -79,7 +79,7 @@ def get_sites_info(obsDir,xmlFile,ambFile):
             coorSite['coor_h'].append(h)
     
     if not os.path.exists(ambFile):
-        logger.error(f'No {ambFile}!')
+        logger.info(f'No {ambFile}!')
     else:
         with open(ambFile) as f:
             lines = f.readlines()
