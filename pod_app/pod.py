@@ -1198,15 +1198,14 @@ class gnss_pod():
             self.run_great(self.cmd.cmd_slr('xml/slr.xml'),"slr")
         if self.pod_type == 'tool':
             self.dif_orb()
-            self.dif_clk(intv=300)   
+        self.dif_clk(intv=300)   
         self.backup_applog(4)
 
         '''generate clk file'''
         os.system('mv log_tb log_tb_post')
         os.system('cp -rf log log_tb')
         self.run_great(self.cmd.cmd_pcelsq('xml/pce.xml'),"pcelsq")
-        if self.pod_type == 'tool':
-            self.dif_clk(intv=30)
+        self.dif_clk(intv=30)
 
     def pod_prepare_tmp(self):
         # prepare data: clock repair and turboedit

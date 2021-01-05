@@ -77,28 +77,17 @@ def pod_tool(year,doy_beg,count,pod_type,is_preare=False):
         if not os.path.exists(pod.work_dir):
             os.makedirs(pod.work_dir)
         clear_work_data(pod.work_dir,True)
-        os.chdir(pod.work_dir)
-
-        '''new version'''
-        pod.pod_prepare()
-        pod.pod_main() 
-        #pod.pod_prepare_tmp()
         
-        #tb_main(t.year(),t.doy(),pod_type,f'{pod.work_dir}/turboedit12.xml')
-        #os.chdir(pod.work_dir)
-        #pod.prepare_data()
-        #pod.edit_all_xml()
-        #
-        #if is_preare:
-        #    continue
-        #if pod.amb_mode=='0':
-        #    pod.run_pod_float()
-        #else:
-        #    pod.run_pod_fix()
-        if pod_type == 'scheduler':
-            run_compare(t,'orb')
-            run_compare(t,'clk')
-        upload_main(t)
+        pod.pod_prepare()
+
+        if is_preare:
+            continue
+        else:
+            pod.pod_main() 
+            if pod_type == 'scheduler':
+                run_compare(t,'orb')
+                run_compare(t,'clk')
+                upload_main(t)
         
     time_finish=time.time()
     time_process=time_finish-time_start
