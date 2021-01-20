@@ -60,6 +60,9 @@ def read_config():
     info['ac_list']=get_ac(AC)
     amb=conf.get("start","ambmode")
     info['amb']=amb
+    info["num_thread"]=int(conf.get("start","num_thread"))
+    info["cmb_equ_multi_thread"]=conf.get("start","cmb_equ_multi_thread")
+    info["matrix_remove"]=conf.get("start","matrix_remove")
 
     dir['project']=f'{project}'
     dir['pdu']=f'{pdu}'

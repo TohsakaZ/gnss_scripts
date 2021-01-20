@@ -1,5 +1,6 @@
 .vscode
 venv
+venv_2
 igmas_virtual_py
 __pycache__
 utils/__pycache__

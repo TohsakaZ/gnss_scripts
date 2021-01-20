@@ -58,6 +58,9 @@ class gnss_pod():
         self.time_length = info['time_length']
         self.ac = info['ac_list']
         self.amb_mode=info['amb']
+        self.num_thread=info["num_thread"]
+        self.cmb_equ_multi_thread=info["cmb_equ_multi_thread"]
+        self.matrix_remove=info["matrix_remove"]
         self.syschar,self.syslist=sat_sys(self.satsys)
         self.site_list=read_sitelist(self.sys_dir+'/site_list')
         self.work_dir = f"{dir['project']}/{self.t.year():04}{self.t.doy():03}"
@@ -467,29 +470,20 @@ class gnss_pod():
             res_ref = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res = ['nan','nan','nan','nan','nan','nan','nan','nan']
             res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count,grt_recover_name(self.t))
-            copyfile('recover','backup/recover_0')
+            copyfile(grt_recover_name(self.t),self.backup_dir+'/'+grt_recover_name(self.t)+"_0")
             while res != res_ref and re_count <= 4:
                 logger.info(f"re_process the {re_count} time for quality control!")
-                copyfile('backup/orb_0',f"orb_{self.t.year():04}{self.t.doy():03}")
-                copyfile('backup/ics_0',f"ics_{self.t.year():04}{self.t.doy():03}")
-                removefile(f"clk_{self.t.year():04}{self.t.doy():03}")
-                removefile(f"rec_{self.t.year():04}{self.t.doy():03}")
-                removefile("recover")
-                if new_version:
-                    self.run_great(self.cmd.cmd_gnspod(f"xml/gns_pod.xml",'great_podlsq','brdm'),'podlsq for quality control')
-                else:
-                    self.run_great(self.cmd.cmd_pod(),f"podlsq for quality control")
-                res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count)
-                copyfile('recover',f'backup/recover_qc{re_count}')
+                copyfile(self.backup_dir+'/'+grt_orb_name(self.t)+"_0",grt_orb_name(self.t))
+                copyfile(self.backup_dir+'/'+grt_ics_name(self.t)+"_0",grt_ics_name(self.t))
+                removefile(grt_clk_name(self.t))
+                removefile(grt_rec_name(self.t))
+
+                self.run_great(self.cmd.cmd_gnspod(f"xml/gns_pod.xml",'great_podlsq','brdm'),'podlsq for quality control')
+
+                res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count,grt_recover_name(self.t))
+                copyfile(grt_recover_name(self.t),self.backup_dir+'/'+grt_recover_name(self.t)+f"_qc_{re_count}")
                 re_count = re_count + 1
-            if res != res_ref:
-                logger.info(f"re_process the {re_count} time for quality control!")
-                copyfile('backup/orb_0',f"orb_{self.t.year():04}{self.t.doy():03}")
-                copyfile('backup/ics_0',f"ics_{self.t.year():04}{self.t.doy():03}")
-                removefile(f"clk_{self.t.year():04}{self.t.doy():03}")
-                removefile(f"rec_{self.t.year():04}{self.t.doy():03}")
-                removefile("recover")
-                self.run_great(self.cmd.cmd_pod(),f"podlsq")
+
         elif filter_type == 'brd':
             bad_orbfit = FP.filter_brd()
             re_count = 1
@@ -792,6 +786,11 @@ class gnss_pod():
             grt_xml.set_gen_interval(30)
         else:
             grt_xml.set_gen_interval(300)
+        
+        ### Process part
+        grt_xml.set_process_num_thread(self.num_thread)
+        grt_xml.set_process_cmb_equ_multi_thread(self.cmb_equ_multi_thread)
+        grt_xml.set_process_matrix_remove(self.matrix_remove)
         
         ### Editres part
         if 'editres' in process and loop == 2:

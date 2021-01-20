@@ -63,6 +63,15 @@ class great_xml:
 
         father.text = f" {text} "
 
+    def set_node_attribute(self,node_list,k,v):
+        father = self.root
+        for n in node_list:
+            if father.find(n) is None:
+                father.append(et.Element(n))
+            father = father.find(n)
+
+        father.attrib[str(k)]=str(v)
+
     def output_orbdif_name(self,t,ac):
         """
         example: 
@@ -217,6 +226,16 @@ class great_xml:
 
     def set_editres_bad(self,value):
         self.set_node_text(["editres","bad_elisp"],str(value))
+
+    def set_process_num_thread(self,value):
+        self.set_node_attribute(["process"],"num_threads",value)
+
+    def set_process_cmb_equ_multi_thread(self,value):
+        self.set_node_attribute(["process"],"cmb_equ_multi_thread",value)
+
+    def set_process_matrix_remove(self,value):
+        self.set_node_attribute(["process"],"matrix_remove",value)
+        
 
 
 

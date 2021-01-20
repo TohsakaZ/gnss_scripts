@@ -81,12 +81,12 @@ class filter_pod():
                     EPOCH.append(line[11:30])
                     SITE.append(line[39:43])
                     SAT.append(line[48:51])
-                    if line[57:59]=='PC':
+                    if line[55:59]=='PC12':
                         if not '*' in line.strip()[-10:]:
                             pc_res.append(abs(float(line.strip()[-10:])))
                         else:
                             pc_res.append(100000000.0)
-                    elif line[57:59]=='LC':
+                    elif line[55:59]=='LC12':
                         if not '*' in line.strip()[-10:]:
                             lc_res.append(abs(float(line.strip()[-10:])))
                         else:
