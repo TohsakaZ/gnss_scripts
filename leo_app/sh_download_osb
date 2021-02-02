@@ -1,0 +1,38 @@
+#!/bin/csh
+if ($#argv < 2) then
+more << EOF
+
+    Usage $0 yyyy doy ndays AC DataCenter workdir(where you save the download data)
+       
+    Example: $0 2015 1 5 igs 1 /home/kekezhang/data
+    Note: AC: the script support includes: igs,igs_30s,cod,cod_05s,com,gbm,wum,grg.
+    The default AC is igs.
+    DataCenter: 1 = CDDIS(cddis.gsfc.nasa.gov)
+    2 = WHU GNSS Center(igs.gnsswhu.cn)
+EOF
+    exit
+
+endif
+
+set yyyy = $1
+set doy = $2
+set count = $3
+
+set httppath = https://cddis.nasa.gov/archive
+set bindir = /home/iGMAS/software/PANDA/bin
+set yy = `echo $yyyy | awk '{printf("%2.2d",$1-int($1/100)*100)}'` 
+
+while($count)
+   set cdoy = `echo $doy | awk '{printf("%3.3d\n",$1)}'`
+   set proddir = /home/iGMAS/gnss_data/sp3/$yyyy/$cdoy
+   if (! -d $proddir) mkdir -p $proddir
+   set workdir = /home/iGMAS/gnss_data/download_leo
+   cd $workdir
+   set date = `$bindir/jday $doy $yyyy`
+   set mm = `echo $date | cut -b 1-2`
+   set WEEKD  = `$bindir/mjday $doy $yyyy | awk '{nwk=int(($1-44244)/7);nwkd=$1-44244-nwk*7;print nwk*10+nwkd}'`
+   set WEEK   = `echo $WEEKD | awk '{print substr($1,1,4)}'`
+   if (! -e cod$WEEKD.osb.Z) curl -c .urs_cookies -b .urs_cookies -n -L "$httppath/gnss/products/mgex/$WEEK/COD0MGXFIN_{$yyyy}{$cdoy}0000_01D_01D_OSB.BIA.gz" -O
+   gunzip -f COD*.gz
+   mv COD0MGXFIN_{$yyyy}{$cdoy}0000_01D_01D_OSB.BIA $proddir/cod$WEEKD.osb
+endif

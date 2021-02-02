@@ -291,7 +291,7 @@ def update_turbedit_xml(tb_filename,year,doy,hour,minute,second,sslength,site_li
     tree.write(tb_filename)
     change_time(tb_filename,year,doy,hournew,minute,second,sslengthnew)
     change_obs_rec(tb_filename,year,doy,site_list_leo,obsdir)
-    change_inp_nav_3day(tb_filename,year,doy,"brdc",brddir)
+    change_inp_nav_3day(tb_filename,year,doy,"brdm",brddir)
 
 
 def update_sp3orb_xml(sp3orb_filename,year,doy,hour,minute,second,sslength,site_leo_long,dra,cust,atmosphere):
@@ -364,7 +364,7 @@ def update_sp3orb2_xml(sp3orb_filename,year,doy,hour,minute,second,sslength,site
 def update_preedit_xml(ed_filename,year,doy,hour,minute,second,sslength,site_sat,navdir):
 
     change_time(ed_filename,year,doy,hour,minute,second,sslength)
-    change_inp_nav_3day(ed_filename,year,doy,"brdc",navdir)
+    change_inp_nav_3day(ed_filename,year,doy,"brdm",navdir)
     tree = et.parse(ed_filename)
     root = tree.getroot()
     gps = root.find("gps")

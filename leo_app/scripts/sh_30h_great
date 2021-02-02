@@ -21,7 +21,7 @@ set pandabin = /home/iGMAS/software/PANDA/bin_wjq
 set date = `$pandabin/jday $doy $yyyy`
 set mm = `echo $date | cut -b 1-2`
 set TEMP = /home/iGMAS/project/leo_great
-set bin = /home/iGMAS/software/great_leo/build/Bin
+set bin = /home/iGMAS/software/great_leo2/build/Bin
 #set bin = /project/yjqin/GREAT_new/trunk/build/Bin
 set leo = /home/iGMAS/gnss_data
 set gbm = $leo/sp3/$yyyy
@@ -53,6 +53,7 @@ while ($count)
 
    if (! -d $workdir) mkdir -p $workdir
    cd $workdir
+   rm -rf $workdir/*
    # copy template file into working directory
    echo "\n orbit determination processing for Year: $yyyy, DOY: $cdoy ..."
    echo "$leoSu  $leoLl  $leoLu  $leoS3"
@@ -98,9 +99,9 @@ while ($count)
    set leosp3_2 = $leo/leosp3/$yyyy/$cdoy1/$leoSl$cdoy1'0.sp3'
    set leosp3_3 = $leo/leosp3/$yyyy/$cdoy2/$leoSl$cdoy2'0.sp3'
    #set logfile = $leoSl$cdoy'0.'$yy'o.log'
-   set navfile1 = $nav/$cdoy/brdc$cdoy'0.'$yy'n'
-   set navfile2 = $nav/$cdoy1/brdc$cdoy1'0.'$yy'n'
-   set navfile3 = $nav/$cdoy2/brdc$cdoy2'0.'$yy'n'
+   set navfile1 = $nav/$cdoy/brdm$cdoy'0.'$yy'p'
+   set navfile2 = $nav/$cdoy1/brdm$cdoy1'0.'$yy'p'
+   set navfile3 = $nav/$cdoy2/brdm$cdoy2'0.'$yy'p'
    set sp3file1 = $sp3/$cdoy/grm$WEEKD.sp3
    set sp3file2 = $sp3/$cdoy1/grm$WEEKD1.sp3
    set sp3file3 = $sp3/$cdoy2/grm$WEEKD2.sp3
@@ -201,8 +202,10 @@ while ($count)
    
    
    echo "-------------prepare--------------------"
-   $bin/great_turboedit -x gnut-tb.xml
+   /home/iGMAS/software/great_leo2/build/Bin/great_turboedit -x gnut-tb.xml
    cp log_tb/* log_save/log_turboedit
+   #cp /home/iGMAS/project/leo/$yyyy$cdoy/$leoLl/log_tb/* ./log_tb/
+   #cp /home/iGMAS/project/leo/$yyyy$cdoy/$leoLl/log/* ./log_tb/
    $bin/great_sp3orb -x gnut-sp3orbnav.xml
    
    python3 Pod_gnut-podleo.py $yyyy $doy $starttime 0 0 $seslen $leoLl
