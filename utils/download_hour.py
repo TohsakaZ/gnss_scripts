@@ -17,7 +17,7 @@ def get_download_file_hour(utc,siteFile,saveDir,fileType):
     '''only for download hour obs files'''
     '''get download list from site_list_file or download all hour obs files'''
 
-    remote_path = f"{http_domain}/{utc.t.year():04}/{utc.t.doy():03}/{utc.hour:02}"
+    remote_path = f"{http_domain}/{utc.str_year()}/{utc.str_doy()}/{utc.str_hour()}"
     if fileType == 'obs':
         mode = "*MO.crx.gz"
         fileList = get_file_from_http(utc,mode)
@@ -35,7 +35,7 @@ def get_download_file_hour(utc,siteFile,saveDir,fileType):
         letter_list=string.ascii_lowercase
         cmd_download = []
         for obs in hour_obs_list:       
-            if os.path.exists(f"{saveDir}/{obs}") or os.path.exists(f"{saveDir}/{obs.lower()[0:4]}{utc.t.doy():03}{letter_list[utc.hour]}.{utc.t.str_yr()}o"):
+            if os.path.exists(f"{saveDir}/{obs}") or os.path.exists(f"{saveDir}/{obs.lower()[0:4]}{utc.t.doy():03}{letter_list[utc.hour()]}.{utc.t.str_yr()}o"):
                 logger.info(f'Already have {obs}!')
             else:
                 cmd_download.append(f"curl -c .urs_cookies -b .urs_cookies -n -L '{remote_path}/{obs}' -O")
@@ -55,7 +55,7 @@ def get_download_file_hour(utc,siteFile,saveDir,fileType):
 
 def get_file_from_http(utc,mode):
     try:
-        url = f'{http_domain}/{utc.t.year():04}/{utc.t.doy():03}/{utc.hour:02}/{mode}?list'
+        url = f'{http_domain}/{utc.str_year()}/{utc.str_doy()}/{utc.str_hour()}/{mode}?list'
         r = requests.get(url)
         r.raise_for_status()
     except requests.HTTPError as e:
@@ -71,21 +71,21 @@ def crx2rnx(utc,obsDir,binCrx2rnx):
     2. crx2rnx .d 2 .o
     3. delete zip or .d files
     '''
-    zipFiles = [f for f in os.listdir(obsDir) if 'gz' in f and f"{utc.t.year():04}{utc.t.doy():03}{utc.hour:02}" in f]
+    zipFiles = [f for f in os.listdir(obsDir) if 'gz' in f and f"{utc.str_yeardoy()}{utc.str_hour()}" in f]
     letter_list=string.ascii_lowercase
     for zipobs in zipFiles:
         uncompressfile(f"{obsDir}/{zipobs}",delete_zip=True)
         crx=f"{zipobs[:-7]}.crx"
-        os.system(f"mv {crx} {crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour]}.{crx[14:16]}d")
-        os.system(f"{binCrx2rnx}/crx2rnx -f {crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour]}.{crx[14:16]}d")
-        os.remove(f"{crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour]}.{crx[14:16]}d")
+        os.system(f"mv {crx} {crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour()]}.{crx[14:16]}d")
+        os.system(f"{binCrx2rnx}/crx2rnx -f {crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour()]}.{crx[14:16]}d")
+        os.remove(f"{crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour()]}.{crx[14:16]}d")
 
 
 def download_hour_main(utc,fileType,saveDir,siteFile,binCrx2rnx,thread=5):
     if not os.path.exists(saveDir):
         os.makedirs(saveDir)
     os.chdir(saveDir)
-    logger.info (f"Begin download {fileType} of {utc.t.year():04}-{utc.t.month():02}-{utc.t.day():02} at {utc.hour:02} hour")
+    logger.info (f"Begin download {fileType} of {utc.str_ymd()} at {utc.str_hour()} hour")
 
     if fileType == 'obs': 
         cmd_download = get_download_file_hour(utc,siteFile,saveDir,fileType)
@@ -95,7 +95,7 @@ def download_hour_main(utc,fileType,saveDir,siteFile,binCrx2rnx,thread=5):
     elif fileType == 'nav':
         cmd_download = get_download_file_hour(utc,siteFile,saveDir,fileType)
         execute_multi(cmd_download,thread)
-        zipFiles = [f for f in os.listdir(saveDir) if 'gz' in f and f"{utc.t.year():04}{utc.t.doy():03}{utc.hour:02}" in f]
+        zipFiles = [f for f in os.listdir(saveDir) if 'gz' in f and f"{utc.str_yeardoy()}{utc.str_hour()}" in f]
         for zipnav in zipFiles:
             uncompressfile(f"{saveDir}/{zipnav}",delete_zip=True)
     clear_cache(saveDir)
@@ -144,9 +144,9 @@ def ftpdowns_main(utc,obs_dir):
     os.chdir('/home/iGMAS/software/pod/ftpdowns')
 
     if os.path.exists('cfg/FtpHourly.conf') and os.path.exists('cfg/FtpHourlySour.conf'):
-        os.system(f"sed -i 's#^Time = .*#Time = {utc.t.year():04}-{utc.t.month():02}-{utc.t.day():02}-{utc.hour:02}#' cfg/FtpHourly.conf")
+        os.system(f"sed -i 's#^Time = .*#Time = {utc.str_ymd()}-{utc.str_hour()}#' cfg/FtpHourly.conf")
         os.chdir('bin')
-        logger.info(f"Begin download obs data of {utc.t.year():04}-{utc.t.month():02}-{utc.t.day():02}-{utc.hour:02}......")
+        logger.info(f"Begin download obs data of {utc.str_ymd()}-{utc.str_hour()}......")
         os.system('./FtpHourly')
         logger.info("Download finished, begin sort......")
     else:
