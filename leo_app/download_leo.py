@@ -8,285 +8,202 @@ import configparser
 import logging
 import time
 from utils.gnss_time import gnss_time
-from utils.file_operation import read_sitelist
+from utils.file_operation import read_sitelist,copyfile,create_dir
 from utils.config import data_config
+from utils.run import run
+from utils.gnss_file import dcb_file,snx_file,clk_file,sp3_file,nav_file,obs_file,slr_file
 from leo_app.leo_config import read_config
 from leo_app.leo import get_rec
 
 logger = logging.getLogger("main")
-cddis='cddis.gsfc.nasa.gov'
-cf='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
-t_com=gnss_time(2020,1)
-info_com=read_config(cf,t_com)
+cf = '/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
+t_com = gnss_time(2020,1)
+info_com = read_config(cf,t_com)
 
-def set_download_log(t):
-    info=read_config(cf,t)
-    log_dir=f"{info['log']}/{t.year():04}{t.doy():03}"
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
+def gnss_download(t):
+    ### Download gnss sp3, nav, dcb, clk for 1 day
+    config = data_config(cf)    
+    ac = info_com['AC']
 
-    log_file = f"{log_dir}/leo_{t.year():04}{t.doy():03}_download.log"
-    main_logger = logging.getLogger("main")
-    main_logger.setLevel(logging.DEBUG)
-    main_logger.handlers.clear()
+    gnss_files = {"nav": nav_file(t, config),
+                  "sp3": sp3_file(t, config, ac),
+                  "dcb": dcb_file(t, config),
+                  "clk": clk_file(t, config, ac)}
 
-    brief_formatter = logging.Formatter(fmt="%(asctime)s %(levelname)8s %(message)s")
-    simple_formatter = logging.Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-    detail_formatter = logging.Formatter(fmt="%(asctime)s - %(levelname)7s [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
+    gnss_files['nav'].download()
+    gnss_files['sp3'].download()
+    gnss_files['dcb'].download()
+    gnss_files['clk'].download()
 
-    debugfile_handler = logging.FileHandler(log_file+"_debug",mode="w")
-    debugfile_handler.setLevel(logging.DEBUG)
-    debugfile_handler.setFormatter(detail_formatter)
+    copyfile(f'{config.nav_dir(t)}/brdm{t.str_doy()}0.{t.str_yr()}p', info_com['tmp_save_dir'] + '/' + f'brdm{t.str_doy()}0.{t.str_yr()}p')
+    copyfile(f'{config.clk_dir(t)}/{ac}{t.gwk()}{t.gwkd()}.clk', info_com['tmp_save_dir'] + '/' + f'{ac}{t.gwk()}{t.gwkd()}.clk')
 
-    infofile_handler = logging.FileHandler(log_file+"_info",mode="w")
-    infofile_handler.setLevel(logging.INFO)
-    infofile_handler.setFormatter(brief_formatter)
+    logger.info("Download dcb clk nav sp3 files Finished!")
 
-    errorfile_handler = logging.FileHandler(log_file+"_error",mode="w")
-    errorfile_handler.setLevel(logging.ERROR)
-    errorfile_handler.setFormatter(detail_formatter)
+def download_swarm(t):
+    ### download swarm files for 1 day
+    info = read_config(cf,t)
+    os.chdir(info['tmp_save_dir'])
 
-    main_logger.addHandler(debugfile_handler)
-    main_logger.addHandler(infofile_handler)
-    main_logger.addHandler(errorfile_handler)
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} A GPS")
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} A NAV")
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} A ATT")
 
-def gnss_download(year,doy,count):
-    #Edit download config file
-    t=gnss_time(year,doy)
-    t_premonth=t-31
-    info=read_config(cf,t)
-    fname=f"{info_com['leosys_path']}/download_gnss.ini"
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} B GPS")
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} B NAV")
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} B ATT")
 
-    conf=configparser.ConfigParser()
-    conf.read(fname)
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} C GPS")
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} C NAV")
+    run(f"{info['bin_pod']}/sh_download_swarm {t.str_year()} {t.doy()} 1 {info['tmp_save_dir']} C ATT")
+  
+    copyfile(f'att_{t.str_yr()}{t.str_doy()}_swarm-a', info['leoatt']+'/'+f'att_{t.str_yr()}{t.str_doy()}_swarm-a')            
+    copyfile(f'att_{t.str_yr()}{t.str_doy()}_swarm-b', info['leoatt']+'/'+f'att_{t.str_yr()}{t.str_doy()}_swarm-b')
+    copyfile(f'att_{t.str_yr()}{t.str_doy()}_swarm-c', info['leoatt']+'/'+f'att_{t.str_yr()}{t.str_doy()}_swarm-c')
+
+    copyfile(f'swaa{t.str_doy()}0.{t.str_yr()}o', info['leoobs']+'/'+f'swaa{t.str_doy()}0.{t.str_yr()}o')
+    copyfile(f'swab{t.str_doy()}0.{t.str_yr()}o', info['leoobs']+'/'+f'swab{t.str_doy()}0.{t.str_yr()}o')
+    copyfile(f'swac{t.str_doy()}0.{t.str_yr()}o', info['leoobs']+'/'+f'swac{t.str_doy()}0.{t.str_yr()}o')
+
+    copyfile(f'swaa{t.str_doy()}0.sp3', info['leosp3']+'/'+f'swaa{t.str_doy()}0.sp3')
+    copyfile(f'swab{t.str_doy()}0.sp3', info['leosp3']+'/'+f'swab{t.str_doy()}0.sp3')
+    copyfile(f'swac{t.str_doy()}0.sp3', info['leosp3']+'/'+f'swac{t.str_doy()}0.sp3')
+
+def download_grace(t):
+    ### download grace files for 1 day
+    info = read_config(cf,t)
+    os.chdir(info['tmp_save_dir'])
+
+    os.system(f"csh {info['bin_pod']}/sh_download_grace {t.str_year()} {t.str_doy()} 1 {info['tmp_save_dir']}")
     
-    conf.set("data","clk_dir",info['clk'][:-9])
-    conf.set("data","nav_dir",info['nav'][:-9])
-    conf.set("data","dcb_dir",info['dcb'][:-9])
-    conf.set("data","sp3_dir",info['sp3'][:-8])
+    copyfile(f'att_{t.str_yr()}{t.str_doy()}_grace-c', info['leoatt']+f'/att_{t.str_yr()}{t.str_doy()}_grace-c')
+    copyfile(f'att_{t.str_yr()}{t.str_doy()}_grace-d', info['leoatt']+f'/att_{t.str_yr()}{t.str_doy()}_grace-d')
 
-    conf.set("download_clk","time_beg",f"{t.year()} {t.doy()}")
-    conf.set("download_clk","time_length",f"{count}")
-    conf.set("download_nav","time_beg",f"{t.year()} {t.doy()}")
-    conf.set("download_nav","time_length",f"{count}")
-    conf.set("download_sp3","time_beg",f"{t.year()} {t.doy()}")
-    conf.set("download_sp3","time_length",f"{count}")
-    conf.set("download_dcb","time_beg",f"{t_premonth.year()} {t_premonth.doy()}")
-    #conf.set("download_dcb","time_beg",f"{t.year()} {t.doy()}")
-    conf.set("download_dcb","time_length",f"{count}")
-    conf.write(open(fname, "w"))
+    copyfile(f'grac{t.str_doy()}0.{t.str_yr()}o', info['leoobs']+f'/grac{t.str_doy()}0.{t.str_yr()}o')
+    copyfile(f'grad{t.str_doy()}0.{t.str_yr()}o', info['leoobs']+f'/grad{t.str_doy()}0.{t.str_yr()}o')
 
-    #Download gnss sp3, nav, dcb, clk
-    os.system(f"python {info_com['script_dir']}/manage_download.py -c {fname} tool")
+    copyfile(f'grac{t.str_doy()}0.sp3', info['leosp3']+f'/grac{t.str_doy()}0.sp3')
+    copyfile(f'grad{t.str_doy()}0.sp3', info['leosp3']+f'/grad{t.str_doy()}0.sp3')
+
+def download_leo(t):
+    rec = get_rec(info_com['leosat'])
+
+    if 'grac' in rec or 'grad' in rec:
+        logger.info(f"Download grace-fo of {t.str_ymd()}......")
+        download_grace(t)
+    
+    if 'swaa' in rec or 'swab' in rec or 'swac' in rec:
+        logger.info(f"Download swarm of {t.str_ymd()}......")
+        download_swarm(t)
+
+    logger.info(f"Download leoatt leoobs leosp3 Files  of {t.str_ymd()} Finished!")
+
+def combine_clk(t):
+    #combine leo clk
+    info = read_config(cf,t)
+    ac = info['AC']
+
+    create_dir(f"{info['clk']}/3d")
+    clk1 = f'{ac}{t.gwk()}{t.gwkd()}.clk'
+    clk2 = f'{ac}{(t+1).gwk()}{(t+2).gwkd()}.clk'
+    clk3 = f'{ac}{(t+2).gwk()}{(t+2).gwkd()}.clk'
+    outfile = f"{info['clk']}/3d/{ac}{t.gwk()}{t.gwkd()}.clk_3day"
+
+    if not os.path.exists(outfile):
+        logger.info(f"Combining clk......")
+        os.system(f'echo "     2.00           C                                       RINEX VERSION / TYPE" >> {outfile}')
+        os.system(f'echo "   30.00                                                   INTERVAL" >> {outfile}')
+        os.system(f'echo "     1    AS                                                # / TYPES OF DATA" >> {outfile}')
+        os.system(f'echo "                                                            END OF HEADER" >> {outfile}')
+        os.system(f"grep '^AS ' {clk1} >> {outfile}")
+        os.system(f"grep '^AS ' {clk2} >> {outfile}")
+        os.system(f"grep '^AS ' {clk3} >> {outfile}")
+    else:
+        logger.info('Already have combine clk file, skip combine!')
+
+def combine_obs(t):
+    #combine leo obs
+    info = read_config(cf,t)
+    leosys = info_com['leosat']
+    rec = get_rec(leosys)
+    leosat = leosys.split()
+    create_dir(f"{info['leoobs']}/3d")
+
+    for sat in rec:
+        obs1 = f'{sat}{t.str_doy()}0.{t.str_yr()}o'
+        obs2 = f'{sat}{(t+1).str_doy()}0.{(t+1).str_yr()}o'
+        obs3 = f'{sat}{(t+2).str_doy()}0.{(t+2).str_yr()}o'
+        outfile = f"{info['leoobs']}/3d/{sat}{t.str_doy()}0.{t.str_yr()}o"
+        if not os.path.exists(outfile):
+            logger.info(f"Combining leoobs of {sat}......")
+            cmd = f"{info['bin_pod']}/gfzrnx_lx -finp {obs1} {obs2} {obs3} -fout {outfile} -smp 10 -kv"
+            run(cmd)
+        else:
+            logger.info(f'Already have combine obs of {sat} file, skip combine!')
+
+def combine_nav(t):
+    #combine leo nav
+    info = read_config(cf,t)
+    create_dir(f"{info['nav']}/3d")
+
+    nav1 = f'brdm{t.str_doy()}0.{t.str_yr()}p'
+    nav2 = f'brdm{(t+1).str_doy()}0.{(t+1).str_yr()}p'
+    nav3 = f'brdm{(t+2).str_doy()}0.{(t+2).str_yr()}p'
+    outfile = f"{info['nav']}/3d/brdm{t.str_doy()}0.{t.str_yr()}p"
+
+    if not os.path.exists(outfile):
+        logger.info(f"Combining brdm......")
+        cmd = f"{info['bin_pod']}/gfzrnx_lx -finp {nav1} {nav2} {nav3} -fout {outfile} -kv"
+        run(cmd)
+    else:
+        logger.info('Already have combine nav file, skip combine!')
+
+def combine_att(t):
+    #combine leo att
+    info = read_config(cf,t)
+    leosys = info['leosat']
+    leosat = leosys.split()
+    create_dir(f"{info['leoatt']}/3d")
+
+    for sat in leosat:
+        att1 = f"att_{t.str_yr()}{t.str_doy()}_{sat}"
+        att2 = f"att_{(t+1).str_yr()}{(t+1).str_doy()}_{sat}"
+        att3 = f"att_{(t+2).str_yr()}{(t+2).str_doy()}_{sat}"
+        outfile = f"{info['leoatt']}/3d/att_{t.str_yr()}{t.str_doy()}_{sat}"
+        if not os.path.exists(outfile):
+            logger.info(f"Combining leoatt of {sat}......")
+            os.system(f'echo "%% SWARM attitude data from NASA att1b format" >> {outfile}')
+            os.system(f'echo "%% Time system (GPS) ACC system (ifx) ATT system (cis)" >> {outfile}')
+            os.system(f'echo "%% Start and stop time :    {t.mjd}  86400.0000000   {(t+2).mjd}  86395.0000000" >> {outfile}')
+            os.system(f"grep '^[^%]' {att1} >> {outfile}")
+            os.system(f"grep '^[^%]' {att2} >> {outfile}")
+            os.system(f"grep '^[^%]' {att3} >> {outfile}")
+        else:
+            logger.info(f'Already have combine att of {sat} file, skip combine!')
+
+def combine_3d(t):
+    combine_clk(t)
+    combine_nav(t)
+    combine_att(t)
+    combine_obs(t)
+
+def download_main(year,doy,leo_type='scheduler'):
+    ### doy is the begin day of 3 days
+    if leo_type == 'scheduler':
+        count = 1
+    else:
+        count = 3
+    
+    t = gnss_time(year,doy)
+    
     for i in range(count):
         if i != 0:
             t.add(1)
-        os.system(f"cp {info_com['nav'][:-8]}/{t.year():04}/{t.doy():03}/brdm{t.doy():03}0.{t.str_yr()}p brdm{t.doy():03}0.{t.str_yr()}p")
-        os.system(f"cp {info_com['clk'][:-8]}/{t.year():04}/{t.doy():03}/grm{t.gwk()}{t.gwkd()}.clk grm{t.gwk()}{t.gwkd()}.clk")
-
-def download_swarm(year,doy,count):
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} A GPS")
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} A NAV")
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} A ATT")
-    
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} B GPS")
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} B NAV")
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} B ATT")
-    
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} C GPS")
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} C NAV")
-    os.system(f"{info_com['bin_pod']}/sh_download_swarm {year:04} {doy:03} {count} {info_com['tmp_save_dir']} C ATT")
-
-def download_leo(year,doy,count):
-    t=gnss_time(year,doy)
-    rec=get_rec(info_com['leosat'])
-
-    if 'grac' in rec or 'grad' in rec:
-        logger.info("Download leoatt leoobs leosp3 for grace-fo......")
-        os.system(f"csh {info_com['bin_pod']}/sh_download_grace {year:04} {doy:03} {count} {info_com['tmp_save_dir']}")
-        for i in range(count):
-            if i != 0:
-                t.add(1)
-            info=read_config(cf,t)
-            os.system(f"cp att_{t.str_yr()}{t.doy():03}_grace-c {info['leoatt']}")
-            os.system(f"cp att_{t.str_yr()}{t.doy():03}_grace-d {info['leoatt']}")
-
-            os.system(f"cp grac{t.doy():03}0.{t.str_yr()}o {info['leoobs']}")
-            os.system(f"cp grad{t.doy():03}0.{t.str_yr()}o {info['leoobs']}")
-
-            os.system(f"cp grac{t.doy():03}0.sp3 {info['leosp3']}")
-            os.system(f"cp grad{t.doy():03}0.sp3 {info['leosp3']}")
-
-    if 'swaa' in rec or 'swab' in rec or 'swac' in rec:
-        logger.info("Download leoatt leoobs leosp3 for swarm-a swarm-b swarm-c......")
-        for i in range(count-2):
-            download_swarm(year,doy,count)
-        t=gnss_time(year,doy)
-        for i in range(count):
-            if i != 0:
-                t.add(1)
-            info=read_config(cf,t)
-            os.system(f"cp att_{t.str_yr()}{t.doy():03}_swarm-a {info['leoatt']}")
-            os.system(f"cp att_{t.str_yr()}{t.doy():03}_swarm-b {info['leoatt']}")
-            os.system(f"cp att_{t.str_yr()}{t.doy():03}_swarm-c {info['leoatt']}")
-            
-            os.system(f"cp swaa{t.doy():03}0.{t.str_yr()}o {info['leoobs']}")
-            os.system(f"cp swab{t.doy():03}0.{t.str_yr()}o {info['leoobs']}")
-            os.system(f"cp swac{t.doy():03}0.{t.str_yr()}o {info['leoobs']}")
-            
-            os.system(f"cp swaa{t.doy():03}0.sp3 {info['leosp3']}")
-            os.system(f"cp swab{t.doy():03}0.sp3 {info['leosp3']}")
-            os.system(f"cp swac{t.doy():03}0.sp3 {info['leosp3']}")
-        
-def combine_3d(year,doy,count):
-    t=gnss_time(year,doy)
-    leosys=info_com['leosat']
-    rec=get_rec(leosys)
-    leosat=leosys.split()
-
-    for i in range(count-2):
-        if i != 0:
-            t.add(1)
-        info=read_config(cf,t)
-        #combine leo att
-        for sat in leosat:
-            logger.info(f"Combining leoatt of {sat}......")
-            os.system(f"{info['bin_pod']}/sh_combine_att {t.year():04} {t.doy()} 1 {info['tmp_save_dir']} {info['leoatt']}/3d {sat}")
-            print (f"{info['bin_pod']}/sh_combine_att {t.year():04} {t.doy()} 1 {info['tmp_save_dir']} {info['leoatt']}/3d {sat}")
-        #combine leo clk
-        logger.info(f"Combining clk......")
-        os.system(f"{info['bin_pod']}/sh_combine_clk {t.year():04} {t.doy()} 1 {info['tmp_save_dir']} cod")
-        os.system(f"cp {info['tmp_save_dir']}/cod{t.gwk()}{t.gwkd()}.clk_3day {info['clk']}/3d/cod{t.gwk()}{t.gwkd()}.clk_3day")
-        #combine leo nav
-        logger.info(f"Combining brdm......")
-        os.system(f"{info['bin_pod']}/sh_combine_nav {t.year():04} {t.doy():03} 1 {info['tmp_save_dir']}")
-        os.system(f"cp {info['tmp_save_dir']}/3day/brdm{t.doy():03}0.{t.str_yr()}p {info['nav']}/3d/brdm{t.doy():03}0.{t.str_yr()}p")
-        #combine leo obs
-        for sat in rec:
-            logger.info(f"Combining leoobs of {sat}......")
-            os.system(f"{info['bin_pod']}/sh_combine_obs {t.year():04} {t.doy():03} 1 {info['tmp_save_dir']} {info['leoobs']}/3d {sat}")
-
-def download_main(year,doy,count,download_type):
-    os.chdir(info_com['tmp_save_dir'])
-    if download_type == 'tool':
-        t=gnss_time(year,doy)
-        set_download_log(t)
-        logger.info("Begin Download......")
-        gnss_download(year,doy,count)
-        logger.info("Download dcb clk nav sp3 Files Finished!")
-        download_leo(year,doy,count)
-        logger.info("Download leoatt leoobs leosp3 Files Finished!")
-        combine_3d(year,doy,count)
-        logger.info("Combine nav att clk obs Finished!")
-        for i in range(count-2):
-            if i != 0:
-                t.add(1)
-            check_all(t.year(),t.doy(),3)
-    else:
-        gmt = time.gmtime()
-        control=30
-        t=gnss_time(gmt.tm_year,gmt.tm_yday-control)
-        set_download_log(t)
-        logger.info("Begin Download......")
-        gnss_download(t.year(),t.doy(),1)
-        logger.info("Download dcb clk nav sp3 Files Finished!")
-        download_leo(t.year(),t.doy(),1)
-        logger.info("Download leoatt leoobs leosp3 Files Finished!")
-        combine_3d(t.year(),t.doy(),1)
-        logger.info("Combine nav att clk obs Finished!")
-        check_all(t.year(),t.doy(),3)
-
-def check_download(year,doy,file_class,time_length):
-    t=gnss_time(year,doy)
-    t_post1=t+1
-    t_post2=t+2
-    t_premon=t-31
-    info=read_config(cf,t)
-    info_post1=read_config(cf,t_post1)
-    info_post2=read_config(cf,t_post2)
-    
-    leosys=info['leosat']
-    rec=get_rec(leosys)
-    leosat=leosys.split()
-    
-    if file_class == 'leoobs':
-        if time_length == 3 or time_length==1:
-            for sat in rec:
-                if not os.path.exists(f"{info['leoobs']}/3d/{sat}{t.doy():03}0.{t.str_yr()}o"):
-                    logger.error(f"No leo obs file for {sat} of {t.year():04} {t.doy():03}")
-                    return 1
-                else:
-                    return 0
-        else:
-            for sat in rec:
-                if not os.path.exists(f"{info['leoobs']}/{sat}{t.doy():03}0.{t.str_yr()}o"):
-                    logger.error(f"No leo obs file for {sat} of {t.year():04} {t.doy():03}")
-    elif file_class == 'leoatt':
-        if time_length == 3 or time_length==1:
-            for sat in leosat:
-                if not os.path.exists(f"{info['leoatt']}/3d/att_{t.str_yr()}{t.doy():03}_{sat}"):
-                    logger.error(f"No leo att file for {sat} of {t.year():04} {t.doy():03}")
-                    return 1
-                else:
-                    return 0
-        else:
-            if not os.path.exists(f"{info['leoatt']}/att_{t.str_yr()}{t.doy():03}_{sat}"):
-                logger.error(f"No leo att file for {sat} of {t.year():04} {t.doy():03}")
-    elif file_class == 'leosp3':
-        for sat in rec:
-            if not os.path.exists(f"{info['leosp3']}/{sat}{t.doy():03}0.sp3"):
-                logger.error(f"No leo sp3 file for {sat} of {t.year():04} {t.doy():03}")
-            if not os.path.exists(f"{info_post1['leosp3']}/{sat}{t_post1.doy():03}0.sp3"):
-                logger.error(f"No leo sp3 file for {sat} of {t_post1.year():04} {t_post1.doy():03}")
-            if not os.path.exists(f"{info_post2['leosp3']}/{sat}{t_post2.doy():03}0.sp3"):
-                logger.error(f"No leo sp3 file for {sat} of {t_post2.year():04} {t_post2.doy():03}")
-    elif file_class == 'nav':
-        if time_length == 3 or time_length==1:
-            if not os.path.exists(f"{info['nav']}/3d/brdm{t.doy():03}0.{t.str_yr()}p"):
-                logger.error(f"No nav file for {t.year():04} {t.doy():03}")
-        else:
-            if not os.path.exists(f"{info['nav']}/3d/brdm{t.doy():03}0.{t.str_yr()}o"):
-                logger.error(f"No nav file for {t.year():04} {t.doy():03}")
-    elif file_class == 'dcb':
-        if not os.path.exists(f"{info['dcb']}/P1C1{t_premon.str_yr()}{t_premon.month():02}.DCB") or not os.path.exists(f"{info['dcb']}/P1P2{t_premon.str_yr()}{t_premon.month():02}.DCB") or not os.path.exists(f"{info['dcb']}/P2C2{t_premon.str_yr()}{t_premon.month():02}.DCB"):
-                logger.error(f"No dcb file for {t_premon.year():04} {t_premon.doy():03}")
-    elif file_class == 'clk':
-        if time_length == 3 or time_length==1:
-            if not os.path.exists(f"{info['clk']}/3d/{info['AC']}{t.gwk()}{t.gwkd()}.clk_3day"):
-                logger.error(f"No clk file for {t.year():04} {t.doy():03}")
-        else:
-            if not os.path.exists(f"{info['clk']}/{info['AC']}{t.gwk()}{t.gwkd()}.clk"):
-                logger.error(f"No clk file for {t.year():04} {t.doy():03}")
-    elif file_class == 'sp3':
-        if not os.path.exists(f"{info['sp3']}/{info['AC']}{t.gwk()}{t.gwkd()}.sp3"):
-            logger.error(f"No sp3 file for {t.year():04} {t.doy():03}")
-        if not os.path.exists(f"{info_post1['sp3']}/{info['AC']}{t_post1.gwk()}{t_post1.gwkd()}.sp3"):
-            logger.error(f"No sp3 file for {t_post1.year():04} {t_post1.doy():03}")
-        if not os.path.exists(f"{info_post2['sp3']}/{info['AC']}{t_post2.gwk()}{t_post2.gwkd()}.sp3"):
-            logger.error(f"No sp3 file for {t_post2.year():04} {t_post2.doy():03}")
-
-def check_all(year,doy,time_length):
-    logger.info (f"check files of {year} {doy}......")
-    check_download(year,doy,'leoobs',time_length)
-    check_download(year,doy,'leoatt',time_length)
-    check_download(year,doy,'leosp3',time_length)
-    check_download(year,doy,'nav',time_length)
-    check_download(year,doy,'sp3',time_length)
-    check_download(year,doy,'clk',time_length)
-    check_download(year,doy,'dcb',time_length)
-    logger.info (f"check files finished!") 
+        logger.info(f"Begin Download of {t.str_ymd()}......")
+        gnss_download(t) 
+        download_leo(t)  
+    t = gnss_time(year,doy)
+    combine_3d(t)
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-
-    parser.add_argument("year",help="year",type=int)
-    parser.add_argument("doy",help="doy",type=int)
-    parser.add_argument("count",help="days calculate",type=int)
-    
-    args = parser.parse_args()
-
-    year=args.year
-    doy=args.doy
-    count=args.count
-
-    download_main(year,doy,count+2,'tool')
+    pass

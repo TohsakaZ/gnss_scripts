@@ -13,13 +13,13 @@ from apscheduler.executors.pool import ProcessPoolExecutor
 from apscheduler.events import EVENT_JOB_ERROR
 from leo_app.upload_test import upload_main
 
-cf='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
+cf = '/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
 
 def clear_cache(control=15):
-    t=gnss_time(2020,1)
-    info=read_config(cf,t)
-    project=info['project']
-    data=info['tmp_save_dir']
+    t = gnss_time(2020,1)
+    info = read_config(cf,t)
+    project = info['project']
+    data = info['tmp_save_dir']
 
     #delete data of 15 days earlier
     strr=' -exec rm -rf {} \;'
@@ -29,8 +29,8 @@ def clear_cache(control=15):
 
 def run_scheduler(control=30):
     gmt = time.gmtime()
-    temp=gnss_time(gmt.tm_year,gmt.tm_yday)
-    t=temp-control
+    temp = gnss_time(gmt.tm_year,gmt.tm_yday)
+    t = temp - control
     try:
         leo_tool(t.year(),t.doy(),1,'swarm-a')
     except:

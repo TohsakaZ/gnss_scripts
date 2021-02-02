@@ -34,23 +34,18 @@ def copy_product(t,sat):
         os.system(f"cp -r {src_dir}/{sat}/save_panda/orbfit_a2 {des_dir}/orbfit_{t.year():04}{t.doy():03}_{sat}")
 
 def leo_main(year,doy_beg,count,sat):
-    t=gnss_time(year,doy_beg)
-    #set_leo_log(t)
+    t = gnss_time(year,doy_beg)
 
-    command=cmd_leo()
-    # config=data_config(config_file)
-    config=data_config(config_list[sat])
+    command = cmd_leo()
+    config = data_config(config_list[sat])
     for i in range(count):
         logger.info(f"process the {i+1}th day of {sat}......")
-        if i==0:
-            t.add(0)
-        else:
+        if i != 0:
             t.add(1)
-        LEO_Config=leo_config(t,config)
-        # LEO_Config.read_upd_cf(config_file)
+        LEO_Config = leo_config(t,config)
         LEO_Config.read_upd_cf(config_list[sat])
 
-        leo=gnss_leo(t,config,command,LEO_Config)
+        leo = gnss_leo(t,config,command,LEO_Config)
         if os.path.exists(leo.work_dir):
             os.system(f"rm -r {leo.work_dir}")
         if not os.path.exists(leo.work_dir):
@@ -65,13 +60,11 @@ def leo_main(year,doy_beg,count,sat):
             # continue
 
 def leo_tool(year,doy,count,sat):
-    t=gnss_time(year,doy)
+    t = gnss_time(year,doy)
     
     # info=read_config(config_file,t)
-    info=read_config(config_list[sat],t)
-    leosys=info['leosat'].split()
-
-    download_main(year,doy,count+2,'tool')
+    info = read_config(config_list[sat],t)
+    leosys = info['leosat'].split()
 
     conf=configparser.ConfigParser()
     # conf.read(config_file)
@@ -83,6 +76,7 @@ def leo_tool(year,doy,count,sat):
         # conf.write(open(config_file, "w"))
     set_leo_log(t,sat)
     logger.info(f'Processing {sat}......')
+    download_main(year,doy,'tool')
     leo_main(year,doy,count,sat)
     # except:
         # print(sat,":some error happens, maybe lack of att file")
