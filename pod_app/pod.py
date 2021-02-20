@@ -603,7 +603,7 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_oi(),"oi (the first loop)")
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_orbdif(),"orbdif")
-        monitor_main(self.t.year(),self.t.doy(),f'ics_{self.t.year():04}{self.t.doy():03}',self.obs_dir,'pce.xml',f'ambcon_{self.t.year():04}{self.t.doy():03}','backup')
+        monitor_main(self.t,f'ics_{self.t.str_yeardoy()}',self.obs_dir,self.gnss_files['snx'].src_files[0],self.site_list,f'grt{self.t.str_yeardoy()}.con','backup')
         self.backup_applog(1)
         
         self.run_great(self.cmd.cmd_pod_1(),"podlsq (the second loop)")
@@ -625,7 +625,11 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_ambfix(),"ambfix")
         self.run_great(self.cmd.cmd_pod_fix(),"podlsq_fix")
         self.run_great(self.cmd.cmd_oi(),"oi")
-        monitor_main(self.t.year(),self.t.doy(),f'ics_{self.t.year():04}{self.t.doy():03}',self.obs_dir,'pce.xml',f'ambcon_{self.t.year():04}{self.t.doy():03}','backup')
+        if os.path.exists(self.gnss_files['snx'].src_files[0]):
+            snxFile = f"{self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]}"
+        else:
+            snxFile = f"{self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]}"
+        monitor_main(self.t,f'ics_{self.t.str_yeardoy()}',self.obs_dir,snxFile,self.site_list,f'grt{self.t.str_yeardoy()}.con','backup')
         self.run_great(self.cmd.cmd_orbsp3(),"orb2sp3")
         if 'E' in self.satsys or 'C' in self.satsys:
             self.run_great(self.cmd.cmd_slr(),"slr")
@@ -1168,7 +1172,11 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
-        monitor_main(self.t.year(),self.t.doy(),f'ics_{self.t.year():04}{self.t.doy():03}',self.obs_dir,'xml/pce.xml',f'grt{self.t.year():04}{self.t.doy():03}.con','backup')
+        if os.path.exists(self.gnss_files['snx'].src_files[0]):
+            snxFile = f"{self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]}"
+        else:
+            snxFile = f"{self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]}"
+        monitor_main(self.t,f'ics_{self.t.str_yeardoy()}',self.obs_dir,snxFile,self.site_list,f'grt{self.t.str_yeardoy()}.con','backup')
         self.backup_applog(1)
 
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq'),'podlsq 2nd')
@@ -1186,7 +1194,7 @@ class gnss_pod():
         self.backup_applog(3)
         self.edit_gnspod('ambfix','xml/gns_pod.xml')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_ambfixDd'),'ambfixDd')
-        monitor_main(self.t.year(),self.t.doy(),f'ics_{self.t.year():04}{self.t.doy():03}',self.obs_dir,'xml/pce.xml',f'grt{self.t.year():04}{self.t.doy():03}.con','backup')
+        monitor_main(self.t,f'ics_{self.t.str_yeardoy()}',self.obs_dir,snxFile,self.site_list,f'grt{self.t.str_yeardoy()}.con','backup')
         self.edit_gnspod('','xml/gns_pod.xml')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_podlsq','ambfix'),'podlsq')
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')

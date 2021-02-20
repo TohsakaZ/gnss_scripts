@@ -181,12 +181,13 @@ class gnss_time:
 class utc_time(gnss_time):
     def __init__(self,year,doy,hour): 
         self.inp_hour = hour
-        self.t = gnss_time(year,doy)
         super().__init__(year,doy)
 
     def sub(self):
         other = copy.copy(self)
         other.hour_sub()
+        if int(self.inp_hour) == 0:
+            other.add(-1)
         return other
 
     def hour(self):
@@ -210,23 +211,23 @@ class utc_time(gnss_time):
     
     def hour_sub(self):    
         '''only for subtract 1 hour'''
-        if self.inp_hour == 0:
+        if int(self.inp_hour) == 0:
             self.inp_hour = 23 
-            self.t = self.t - 1
         else:
             self.inp_hour = self.inp_hour - 1
-            self.t = self.t
-        #return utc_time(self.t.year(),self.t.doy(),self.inp_hour)
 
     def hour_add(self):
         '''only for add 1 hour'''
         if self.inp_hour == 23:
             self.inp_hour = 0 
-            self.t = self.t + 1
         else:
             self.inp_hour = self.inp_hour + 1
-            self.t = self.t
-        return utc_time(self.t.year(),self.t.doy(),self.inp_hour)
+
+    def str_yeardoyhour(self):
+        return f"{self.str_year()}{self.str_doy()}{self.inp_hour:02}"
+
+    def str_ymdh(self):
+        return f"{self.str_year()}-{self.str_month()}-{self.str_day()}-{self.inp_hour:02}"
         
 class TestGnssTimeMethod(unittest.TestCase):
 
