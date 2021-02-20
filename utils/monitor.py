@@ -8,14 +8,13 @@ from fnmatch import fnmatchcase as match
 
 logger = logging.getLogger("main.monitor")
 
-def get_sites_info(obsDir,xmlFile,ambFile):
+def get_sites_info(obsDir,snxFile,ambFile,site_list,allSite=151):
     '''
     1. number of obs stations
     2. observation integrity
     3. stations of GPS/BDS/GAL/GLO respectively
     4. coordinate neu & blh
     '''
-    allSite = 151
     infoSite = {
         'realSite': 0,
         'obsInt': 0,
@@ -57,21 +56,15 @@ def get_sites_info(obsDir,xmlFile,ambFile):
                             infoSite['GLONASS'] = infoSite['GLONASS'] + 1
         os.remove(tmpFile)
     
-    if not os.path.exists(xmlFile):
-        logger.error(f'No {xmlFile}!')
+    if not os.path.exists(snxFile):
+        logger.error(f'No {snxFile}, please check!')
     else:
-        with open(xmlFile) as f:
-            lines = f.readlines()
-            for i,line in enumerate(lines):
-                if '<receiver>' in line:
-                    beg = i + 1
-                if '</receiver>' in line:
-                    end = i
-        for i in range(beg,end):
-            coorSite['sta'].append(lines[i].strip()[9:13])
-            coorSite['coor_x'].append((lines[i].strip()[18:34]).strip())
-            coorSite['coor_y'].append((lines[i].strip()[39:55]).strip())
-            coorSite['coor_z'].append((lines[i].strip()[60:76]).strip())
+        crd = read_snxfile(snxFile,site_list)
+        for i in crd.keys():
+            coorSite['sta'].append(i.upper())
+            coorSite['coor_x'].append(crd[i][0])
+            coorSite['coor_y'].append(crd[i][2])
+            coorSite['coor_z'].append(crd[i][4])
         for i in range(len(coorSite['sta'])):
             b, l, h = enu2blh(coorSite['coor_x'][i],coorSite['coor_y'][i],coorSite['coor_z'][i])
             coorSite['coor_b'].append(b)
@@ -155,13 +148,13 @@ def get_rmsat(allSat,realSat):
                 rmsat.append(s)
     return rmsat
 
-def monitor_main(year,doy,icsFile,obsDir,xmlFile,ambFile,outDir):
+def monitor_main(t,icsFile,obsDir,snxFile,site_list,ambFile,outDir,allSite=151):
     if not os.path.exists(outDir):
         os.makedirs(outDir)
-    outFile = f'{outDir}/statistic_{year:04}{doy:03}'
+    outFile = f'{outDir}/statistic_{t.year():04}{t.doy():03}'
     
     realSat,rmSat = get_sats_info(icsFile)
-    infoSite,coorSite = get_sites_info(obsDir,xmlFile,ambFile)
+    infoSite,coorSite = get_sites_info(obsDir,snxFile,ambFile,site_list,allSite)
 
     f = open(outFile,'w+')
     f.write(f"Observation integrity: {infoSite['obsInt']} %\n")
@@ -250,13 +243,44 @@ def enu2blh(X,Y,Z):
     L = L * 57.29578
     return B,L,H
 
+def read_snxfile(snxfile, site_list):
+    """
+    snxfile: sinex file name
+    site_list: [list] sites
+    get sites crd from snx file
+    return : [dict] site_name:crd
+    """
+    crd = {}
+    snx_crd = {}
+    # logging.info(f"read snxfile:{snxfile}")
+    if os.path.isfile(snxfile):
+        with open(snxfile, "r", errors="ignore") as myfile:
+            flag = False
+            for line in myfile:
+                if line.find("+SOLUTION/ESTIMATE") != -1:
+                    flag = True
+                    myfile.readline()
+                    continue
+
+                elif line.find("-SOLUTION/ESTIMATE") != -1:
+                    break
+
+                if flag:
+                    temp = line.split()
+                    idx = temp[1]
+                    site = temp[2]
+                    value = float(temp[8])
+                    std = float(temp[9])
+                    if idx.find("STA") == -1:
+                        continue
+                    if idx == "STAX":
+                        snx_crd[site.lower()] = [value, std]
+                    else:
+                        snx_crd[site.lower()].extend([value, std])
+    for site in site_list:
+        if snx_crd.get(site.lower()):
+            crd[site.lower()] = snx_crd[site.lower()]
+    return crd
+
 if __name__ == "__main__":
-    '''example'''
-    year = 2020
-    doy = 301
-    icsFile = '/home/iGMAS/project/POD/2020311/backup/ics_1'
-    obsDir = '/home/iGMAS/gnss_data/obs/2020/311'
-    xmlFile = '/home/iGMAS/project/POD/2020311/pce.xml'
-    ambFile = '/home/iGMAS/project/POD/2020311/ambcon_2020311'
-    outDir = '/home/iGMAS/project/POD/2020311/backup'
-    monitor_main(2020,303,icsFile,obsDir,xmlFile,ambFile,outDir)
+    pass

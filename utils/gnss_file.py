@@ -65,7 +65,7 @@ class gnss_file(ABC):
         self.download()
         
         for idx,src_f in enumerate(self.src_files):
-            copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,exist_ignore=False)
+            copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,exist_ignore=True)
 
     def download(self,thread_num=5,overwrite=False):
 
@@ -468,6 +468,7 @@ class nav_file(gnss_file):
 
     @time_length_decorator
     def init_filename(self,config):
+        
         self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.Z") 
         self.src_files.append(self.zip_files[-1][:-2])
         self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
@@ -492,7 +493,23 @@ class nav_file(gnss_file):
         self.save_dir.append(config.nav_dir(self.t))
         self.save_dir.append(config.nav_dir(self.t))
         self.save_dir.append(config.nav_dir(self.t))
- 
+        
+        """
+        # brdm from short name to long name from 2020 173
+        if self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020:
+            self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
+            self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
+            #self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
+            self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+        else:
+            self.zip_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p.Z")
+            self.src_files.append(self.zip_files[-1][:-2])
+            self.address.append(f"/gps/data/campaign/mgex/daily/rinex3/{self.t.year()}/brdm")
+
+        self.domain = CDDIS_HTTP_DOMAIN
+
+        self.save_dir.append(config.nav_dir(self.t))
+        """
        
 class dcb_file(gnss_file):
 

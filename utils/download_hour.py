@@ -35,7 +35,7 @@ def get_download_file_hour(utc,siteFile,saveDir,fileType):
         letter_list=string.ascii_lowercase
         cmd_download = []
         for obs in hour_obs_list:       
-            if os.path.exists(f"{saveDir}/{obs}") or os.path.exists(f"{saveDir}/{obs.lower()[0:4]}{utc.t.doy():03}{letter_list[utc.hour()]}.{utc.t.str_yr()}o"):
+            if os.path.exists(f"{saveDir}/{obs}") or os.path.exists(f"{saveDir}/{obs.lower()[0:4]}{utc.str_doy()}{letter_list[utc.hour()]}.{utc.str_yr()}o"):
                 logger.info(f'Already have {obs}!')
             else:
                 cmd_download.append(f"curl -c .urs_cookies -b .urs_cookies -n -L '{remote_path}/{obs}' -O")
