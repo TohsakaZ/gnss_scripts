@@ -141,11 +141,11 @@ class igu_prepare():
         if not os.path.exists(f"{self.nav_dir}/{navFile}"):
             logger.info("Begin merge nav file......")
             try:
-                run(cmd_merge_nav,log_info=True)
+                run(cmd_merge_nav)
             except:
                 logger.error("Merge brdm failed, try to excute again!")
                 get_all(self.mixnav,f'{self.nav_dir}/navlist')
-                run(cmd_merge_nav,log_info=True)
+                run(cmd_merge_nav)
             else:
                 logger.info("Merge brdm success!")
                 os.system(f"rm -rf {self.mixnav}")
@@ -212,7 +212,7 @@ class igu_prepare():
 
         os.chdir(self.work_dir)
         self.download_main()
-        self.copy2mix()
+        self.copy2mix(clear=True)
         self.merge_nav()
         self.merge_obs_multi()
 
@@ -234,7 +234,7 @@ def get_all(obj_dir,outfile):
 
 def multi_cmd(cmd_list):        
     for i in range(len(cmd_list)):
-        run(cmd_list[i],log_info=True)
+        run(cmd_list[i])
 
 def execute_multi(cmd_list,thread):
     '''execute command by multi thread'''
