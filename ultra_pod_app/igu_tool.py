@@ -57,7 +57,6 @@ def overlap(utc,config,cmd,control=16,igu_type='tool'):
     logger.info(f"Orbdif of {t.str_ymdh()}h finished!")    
     
 def igu_main(year,doy,hour,cfname,igu_type='tool'):      
-    #init utc time, config, cmd
     if igu_type == 'tool':
         t = utc_time(year,doy,hour)
     else:
@@ -69,6 +68,9 @@ def igu_main(year,doy,hour,cfname,igu_type='tool'):
     logger.info(f'Ultra pod process for {t.str_ymdh()}h......')
     config = igu_config(cfname)
     cmd = igu_cmd(config.great_dir())
+    
+    # clear cache
+    clear_cache(t,config)
 
     #for prepare
     create_dir(config.journal_dir(t))
@@ -87,6 +89,7 @@ def igu_main(year,doy,hour,cfname,igu_type='tool'):
             except Exception as e:
                 normal_end = False
                 logger.exception("Great ultra-pod Thread Process fail! ")
+    
     #generate product
     igu = gnss_igu(t,'',config,cmd)
     igu.generate_pdu()
@@ -94,9 +97,6 @@ def igu_main(year,doy,hour,cfname,igu_type='tool'):
 
     overlap(t,config,cmd)
     upload_main(t,cfname)
-    
-    # clear cache
-    clear_cache(t,config)
 
 def upload_main(t,cfname):
     host = "172.18.120.0"
@@ -119,11 +119,11 @@ def upload_main(t,cfname):
     dst_dir = f'/data/iGMAS/gnss_product/orb_igu/{t.gwk()}/quality'
     if int(t.hour()) == 0: 
         #upload(slr,host,username,password,dst_dir)
-        logger.info(f"Upload slr of {t.str_yeardoy()} finished!")
+        logger.info(f"Upload slr of {t.str_ymdh()} finished!")
 
     ### upload orbdif files of 16 days earlier
     t_pre = t - 16 + 1
-    pdu_dir_pre  = config.work_dir(t_pre)
+    pdu_dir_pre  = config.pdu_dir(t_pre)
     dst_dir = f'/data/iGMAS/gnss_product/orb_igu/{t.gwk()}/quality'
     dif = [f"overlap_{t_pre.str_yeardoy()}_{t_pre.str_hour()}_observed",f"overlap_{t_pre.str_yeardoy()}_{t_pre.str_hour()}_predict"]
     if os.path.exists(pdu_dir_pre):

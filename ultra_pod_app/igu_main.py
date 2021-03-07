@@ -122,8 +122,7 @@ class gnss_igu():
         self.gnss_files = {
             "dcb": dcb_file(self.t - 31, self.config),
             "nav": nav_file(self.t, self.config),
-            "snx": snx_file(self.t - 14, self.config),
-            "snx_pre": snx_file(self.t - 31, config),
+            "snx": snx_file(self.t - 45, self.config, time_length=21),
             "sp3": sp3_file(self.t-1, self.config, 'gbm', 2),
             "slr": slr_file(self.t, config)}
         
@@ -379,10 +378,9 @@ class gnss_igu():
         f'{self.work_dir}/GR/ics_{self.t.year():04}{self.t.doy():03}':'R'}
 
         merge_ics(inpFile,f'{self.work_dir}/ics_{self.t.year():04}{self.t.doy():03}')
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
-            snxFile = f"{self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]}"
-        else:
-            snxFile = f"{self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]}"
+        for i,f in enumerate(self.gnss_files['snx'].src_files):
+            if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                snxFile = self.gnss_files['snx'].save_dir[i]+'/'+f
         monitor_main(self.utc,f'ics_{self.t.str_yeardoy()}',self.obs_dir,snxFile,self.site_list,'',self.work_dir,allSite=90)
 
         '''run oi and orb2sp3 and slr'''
@@ -507,10 +505,9 @@ class gnss_igu():
         con = inputs.find('con')
         con.text = f' grt{self.t.str_yeardoy()}.con '
         snx=inputs.find('snx')
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
-            snx.text = f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
-        else:
-            snx.text = f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
+        for i,f in enumerate(self.gnss_files['snx'].src_files):
+            if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                snx.text = self.gnss_files['snx'].save_dir[i]+'/'+f
         dcb = inputs.find('dcb')
         dcb.text = '  '
         dcb.text = f" {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[0]} {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[1]} {self.gnss_files['dcb'].save_dir[0]}/{self.gnss_files['dcb'].src_files[2]} "

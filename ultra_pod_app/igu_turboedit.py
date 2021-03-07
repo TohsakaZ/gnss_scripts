@@ -144,7 +144,7 @@ class great_tb():
             cmdd.append(self.command.cmd_turboedit(f"{fname[:-4]}_{i}.xml"))
 
         with ThreadPoolExecutor(max_workers=4) as pool:    
-            all_works = [pool.submit(run,cmdd[i],log_info=True) for i in range(self.max_thread)]
+            all_works = [pool.submit(run,cmdd[i]) for i in range(self.max_thread)]
             normal_end = True
             for future in concurrent.futures.as_completed(all_works):
                 try:

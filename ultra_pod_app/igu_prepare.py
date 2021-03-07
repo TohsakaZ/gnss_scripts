@@ -74,7 +74,7 @@ class igu_prepare():
             "snx": snx_file(self.t - 30, self.config),
             "slr": slr_file(self.t - 1, self.config)}
 
-        if self.t.hour == 0:
+        if int(self.t.hour()) == 0:
             logger.info(f"Begin download snx dcb slr files of {self.utc.str_ymd()}......")
             gnss_files['snx'].download()
             gnss_files['dcb'].download()
@@ -86,7 +86,7 @@ class igu_prepare():
             update_poleut(self.t,self.config)
         
         ### download obs and nav files
-        logger.info(f"Begin download hour obs and nav files from {self.utc.sub().sub().str_ymdh()}h to {self.utc.str_ymdh()}h......")
+        #logger.info(f"Begin download hour obs and nav files from {self.utc.sub().sub().str_ymdh()}h to {self.utc.str_ymdh()}h......")
         download_hour_main(self.utc.sub().sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
         download_hour_main(self.utc.sub().sub(),'nav',self.zipnav,'','',self.thread)
         download_hour_main(self.utc.sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
@@ -109,7 +109,6 @@ class igu_prepare():
     def trimcor_obs(self):
         navFile = f'brdm{self.t.doy():03}0.{self.t.str_yr()}p'
         if os.path.exists(self.obs_dir):
-            logger.info(f"Begin trimcor of {self.t.year()} {self.t.doy()}......")
             obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o']
 
             rm_nav_I(f"{self.nav_dir}/{navFile}")    
@@ -126,10 +125,10 @@ class igu_prepare():
                 if not os.path.exists(f'{self.obs_dir}/{obsFiles[i]}.orig'):
                     cmd_trimcor_obs.append(f'{self.bin_pod}/trimcor {self.obs_dir}/{obsFiles[i]} -rnxn {self.obs_dir}/{navFile}')
                 else:
-                    logger.info (f'{obsFiles[i]}.orig already exists, skip it.')
+                    logger.info (f'{obsFiles[i]}.orig already exists, skip trimcor!')
             return cmd_trimcor_obs
         else:
-            logger.info(f'No obs of {self.t.year():04} {self.t.doy():03}, skip this day.')
+            logger.info(f'No obs of {self.t.year():04} {self.t.doy():03}, skip this day!')
 
     def merge_nav(self,time_length=24):  
         os.chdir(self.nav_dir)
@@ -183,7 +182,6 @@ class igu_prepare():
                 cmd_merge_obs.append(f"{self.bin_pod}/gfzrnx -vo 3 -finp {input_list[i]} -fout {self.obs_dir}/{output[i]} -f -q -prn G01-32,E01-36,C01-37,R01-24")
             else:
                 logger.info(f"{output[i]} already exists, skip merge!")
-        print (cmd_merge_obs)
         return cmd_merge_obs
 
     def merge_obs_multi(self):
@@ -192,9 +190,11 @@ class igu_prepare():
         2. trimcor obs by multi thread
         '''
         os.chdir(self.obs_dir)
+        logger.info("Begin merge obs file......")
         cmd_merge_obs = self.merge_obs()
         execute_multi(cmd_merge_obs,self.thread)
-        
+
+        logger.info("Begin trimcor obs file......")
         cmd_trimcor_obs = self.trimcor_obs()
         execute_multi(cmd_trimcor_obs,self.thread)
 
@@ -211,6 +211,7 @@ class igu_prepare():
         create_dir(self.xml_dir)
 
         os.chdir(self.work_dir)
+        logger.info("-------------------Prepare Data------------------")
         self.download_main()
         self.copy2mix(clear=True)
         self.merge_nav()
