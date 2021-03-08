@@ -281,7 +281,7 @@ def download_main(year,doy,pod_type):
     gnss_files['nav']=nav_file(t,config)
     gnss_files['nav_pre']=nav_file(t_pre,config)
     gnss_files['nav_post']=nav_file(t_post,config)
-    gnss_files['snx']=snx_file(t-31,config)
+    gnss_files['snx']=snx_file(t-31,config,time_length=31)
     gnss_files['dcb']=dcb_file(t-31,config)
     gnss_files['obs']=obs_file(t,site_list,config,source="mgex")
     gnss_files['slr']=slr_file(t,config)

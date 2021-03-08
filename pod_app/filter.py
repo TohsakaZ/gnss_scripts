@@ -476,7 +476,8 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat} \   \g' xml/pod.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")       
             os.system(f"sed -i 's\{sat} \   \g' xml/gns_pod.xml")      
-    elif sat != 'G08':
+    #elif sat != 'G08':
+    else:
         if not os.path.exists('xml'):
             sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml','pce.xml']
             for f in sysFiles:

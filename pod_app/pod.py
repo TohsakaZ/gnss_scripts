@@ -80,7 +80,7 @@ class gnss_pod():
             "nav_post1":nav_file(self.t + 1,self.config),
             "nav_post2":nav_file(self.t + 2,self.config),
             "nav_post3":nav_file(self.t + 3,self.config),
-            "snx": snx_file(self.t - 31, self.config),
+            "snx": snx_file(self.t - 30, self.config, time_length=30),
             "snx_pre": snx_file(self.t - 38, self.config),
             "sp3": sp3_file(self.t,self.config,self.ac[0],self.time_length),
             "sp3_pre": sp3_file(self.t - 1,self.config,self.ac[0],self.time_length),
@@ -95,13 +95,6 @@ class gnss_pod():
         for f in sysFiles:
             copyfile(self.sys_dir + '/' + f, f, True)
         logger.info("Copy system files has finished!")
-
-    def copy_snx_file(self):
-        if os.path.exists(f"{self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]}"):
-            copyfile(self.gnss_files['snx'].save_dir[0]+'/'+self.gnss_files['snx'].src_files[0],self.gnss_files['snx'].src_files[0])
-        else:
-            copyfile(f"{self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]}",self.gnss_files['snx_pre'].src_files[0])
-        logger.info("Copy snx files has finished!")
 
     def copy_dcb_file(self):
         dcbFiles = [f for f in os.listdir(self.gnss_files['dcb'].save_dir[0])]
@@ -202,7 +195,6 @@ class gnss_pod():
         self.copy_sys_file()
         self.copy_dcb_file()
         self.copy_nav_file()
-        self.copy_snx_file()
         self.copy_log_file()
         #self.copy_obs_file()
         self.copy_slr_file()
@@ -262,10 +254,9 @@ class gnss_pod():
                 rinexn.text+=self.gnss_files['nav_pre'].src_files[2]+'\n'
                 rinexn.text+=self.gnss_files['nav'].src_files[2]+'\n'
             snx=inputs.find('snx')
-            if os.path.exists(self.gnss_files['snx'].src_files[0]):
-                snx.text=f" {self.gnss_files['snx'].src_files[0]} "
-            else:
-                snx.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
+            for i,f in enumerate(self.gnss_files['snx'].src_files):
+                if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                    snx.text = self.gnss_files['snx'].save_dir[i]+'/'+f
             rinexo=inputs.find('rno')
             rinexo.text='\n'
             for i in range(len(obsFiles)):
@@ -346,11 +337,9 @@ class gnss_pod():
             else:
                 dcb.text = f"\n{self.gnss_files['dcb_pre'].src_files[0]}\n{self.gnss_files['dcb_pre'].src_files[1]}\n{self.gnss_files['dcb_pre'].src_files[2]}\n"
             sinex=inputs.find('sinex')
-            if os.path.exists(self.gnss_files['snx'].src_files[0]):
-                sinex.text=f" {self.gnss_files['snx'].src_files[0]} "
-            else:
-                sinex.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
-
+            for i,f in enumerate(self.gnss_files['snx'].src_files):
+                if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                    sinex.text = self.gnss_files['snx'].save_dir[i]+'/'+f
             outputs=root.find('outputs')
             ambcon = outputs.find('ambcon')
             ambcon.text=f' ambcon_{self.t.year():04}{self.t.doy():03} '
@@ -409,10 +398,9 @@ class gnss_pod():
             ics=inputs.find('ics')
             ics.text=f'\nics_{self.t.year():04}{self.t.doy():03}\n'
             sinex=inputs.find('sinex')
-            if os.path.exists(self.gnss_files['snx'].src_files[0]):
-                sinex.text=f" {self.gnss_files['snx'].src_files[0]} "
-            else:
-                sinex.text= f" {self.gnss_files['snx_pre'].src_files[0]} "
+            for i,f in enumerate(self.gnss_files['snx'].src_files):
+                if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                    sinex.text = self.gnss_files['snx'].save_dir[i]+'/'+f
             dcb = inputs.find('biabern')
             if os.path.exists(self.gnss_files['dcb'].src_files[0]) and os.path.exists(self.gnss_files['dcb'].src_files[1]) and os.path.exists(self.gnss_files['dcb'].src_files[2]):
                 dcb.text = f"\n{self.gnss_files['dcb'].src_files[0]}\n{self.gnss_files['dcb'].src_files[1]}\n{self.gnss_files['dcb'].src_files[2]}\n"
@@ -625,10 +613,9 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_ambfix(),"ambfix")
         self.run_great(self.cmd.cmd_pod_fix(),"podlsq_fix")
         self.run_great(self.cmd.cmd_oi(),"oi")
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
-            snxFile = f"{self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]}"
-        else:
-            snxFile = f"{self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]}"
+        for i,f in enumerate(self.gnss_files['snx'].src_files):
+                if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                    snxFile = self.gnss_files['snx'].save_dir[i]+'/'+f
         monitor_main(self.t,f'ics_{self.t.str_yeardoy()}',self.obs_dir,snxFile,self.site_list,f'grt{self.t.str_yeardoy()}.con','backup')
         self.run_great(self.cmd.cmd_orbsp3(),"orb2sp3")
         if 'E' in self.satsys or 'C' in self.satsys:
@@ -881,10 +868,9 @@ class gnss_pod():
         erp = inputs.find('poleut1')
         erp.text = f"{self.sys_dir}/poleut1"
         snx = inputs.find('sinex')
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
-            snx.text = f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
-        else:
-            snx.text = f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
+        for i,f in enumerate(self.gnss_files['snx'].src_files):
+            if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                snx.text = self.gnss_files['snx'].save_dir[i]+'/'+f
 
         tree.write(fname)
         '''change reference clk to YEL2 when there is no obs and log for ALGO'''
@@ -1083,10 +1069,9 @@ class gnss_pod():
         con = inputs.find('con')
         con.text = f' grt{self.t.year():04}{self.t.doy():03}.con '
         snx=inputs.find('snx')
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
-            snx.text = f" {self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]} "
-        else:
-            snx.text = f" {self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]} "
+        for i,f in enumerate(self.gnss_files['snx'].src_files):
+            if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                snx.text = self.gnss_files['snx'].save_dir[i]+'/'+f
         dcb = inputs.find('dcb')
         dcb.text = '  '
         if os.path.exists(self.gnss_files['dcb'].src_files[0]) and os.path.exists(self.gnss_files['dcb'].src_files[1]) and os.path.exists(self.gnss_files['dcb'].src_files[2]):
@@ -1172,10 +1157,9 @@ class gnss_pod():
         self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_oi'),'oi')
         if self.pod_type == 'tool':
             self.run_great(self.cmd.cmd_gnspod("xml/gns_pod.xml",'great_orbdif'),'orbdif')
-        if os.path.exists(self.gnss_files['snx'].src_files[0]):
-            snxFile = f"{self.gnss_files['snx'].save_dir[0]}/{self.gnss_files['snx'].src_files[0]}"
-        else:
-            snxFile = f"{self.gnss_files['snx_pre'].save_dir[0]}/{self.gnss_files['snx_pre'].src_files[0]}"
+        for i,f in enumerate(self.gnss_files['snx'].src_files):
+            if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                snxFile = self.gnss_files['snx'].save_dir[i]+'/'+f
         monitor_main(self.t,f'ics_{self.t.str_yeardoy()}',self.obs_dir,snxFile,self.site_list,f'grt{self.t.str_yeardoy()}.con','backup')
         self.backup_applog(1)
 

@@ -77,7 +77,7 @@ class Panda_tb():
         self.gnss_files['nav']=nav_file(self.t,self.config)
         self.gnss_files['nav_pre']=nav_file(t_pre,self.config)
         self.gnss_files['nav_post']=nav_file(t_post,self.config)
-        self.gnss_files['snx']=snx_file(t_premon, self.config)
+        self.gnss_files['snx']=snx_file(t_premon, self.config, time_length=31)
 
     def edit_xml(self):
         tb_file=f"{dir['sys']}/tb/gns_pod.xml"
@@ -120,25 +120,17 @@ class Panda_tb():
 
         rnn.text='\n'
         if self.pod_type=='scheduler':
-            #if self.satsys=='G':
-            #    rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0]+'\n'
-            #    rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[0]+'\n'
-            #else:
             rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2]+'\n'
             rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[2]+'\n'
         else:
-            #if self.satsys=='G':
-            #    rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[0]+'\n'
-            #    rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[0]+'\n'
-            #    rnn.text+='		'+self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[0]+'\n'
-            #else:
             rnn.text+='		'+self.nav_pre_dir+'/'+self.gnss_files['nav_pre'].src_files[2]+'\n'
             rnn.text+='		'+self.nav_dir+'/'+self.gnss_files['nav'].src_files[2]+'\n'
             rnn.text+='		'+self.nav_post_dir+'/'+self.gnss_files['nav_post'].src_files[2]+'\n'
 
         snx=inputs.find('snx')
-        snx.text=' '+self.snx_dir+'/'+self.gnss_files['snx'].src_files[0]+' '
-        #print (snx.text)
+        for i,f in enumerate(self.gnss_files['snx'].src_files):
+            if os.path.exists(self.gnss_files['snx'].save_dir[i]+'/'+f):
+                snx.text = ' '+self.gnss_files['snx'].save_dir[i]+'/'+f+' '
 
         tree.write(self.fname)
 
