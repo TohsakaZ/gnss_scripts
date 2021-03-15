@@ -57,7 +57,7 @@ def overlap(utc,config,cmd,control=16,igu_type='tool'):
     logger.info(f"Orbdif of {t.str_ymdh()}h finished!")    
     
 def igu_main(year,doy,hour,cfname,igu_type='tool'):      
-    if igu_type == 'tool':
+    if igu_type == 'tool' or igu_type == 'prepare':
         t = utc_time(year,doy,hour)
     else:
         year = time.gmtime().tm_year
@@ -68,35 +68,39 @@ def igu_main(year,doy,hour,cfname,igu_type='tool'):
     logger.info(f'Ultra pod process for {t.str_ymdh()}h......')
     config = igu_config(cfname)
     cmd = igu_cmd(config.great_dir())
-    
-    # clear cache
-    clear_cache(t,config)
 
-    #for prepare
+    '''for prepare'''
     create_dir(config.journal_dir(t))
     create_dir(config.pdu_dir(t))
     igu_prep = igu_prepare(t,config)
     igu_prep.prepare_navobs()
     
-    sat_list = ['GC','GE','GR']
-    max_thread = len(sat_list)
+    if igu_type == 'prepare':
+        pass
+    else:
+        sat_list = ['GC','GE','GR']
+        max_thread = len(sat_list)
 
-    with ProcessPoolExecutor(max_workers=max_thread) as pool:    
-        all_works = [pool.submit(igu_tool,t,sat_list[i],config,cmd) for i in range(max_thread)]
-        for future in concurrent.futures.as_completed(all_works):
-            try:
-                res = future.result()
-            except Exception as e:
-                normal_end = False
-                logger.exception("Great ultra-pod Thread Process fail! ")
-    
-    #generate product
-    igu = gnss_igu(t,'',config,cmd)
-    igu.generate_pdu()
-    logger.info("Generate product finished!")
+        with ProcessPoolExecutor(max_workers=max_thread) as pool:    
+            all_works = [pool.submit(igu_tool,t,sat_list[i],config,cmd) for i in range(max_thread)]
+            for future in concurrent.futures.as_completed(all_works):
+                try:
+                    res = future.result()
+                except Exception as e:
+                    normal_end = False
+                    logger.exception("Great ultra-pod Thread Process fail! ")
 
-    overlap(t,config,cmd)
-    upload_main(t,cfname)
+        '''generate product'''
+        igu = gnss_igu(t,'',config,cmd)
+        igu.generate_pdu()
+        logger.info("Generate product finished!")
+        
+        overlap(t,config,cmd)
+
+        if igu_type == 'scheduler':
+            upload_main(t,cfname)
+            clear_cache(t,config)
+    logger.info(f"igu main process of {igu_type} finished!")
 
 def upload_main(t,cfname):
     host = "172.18.120.0"
@@ -107,28 +111,28 @@ def upload_main(t,cfname):
     pdu_dir = config.pdu_dir(t)
     os.chdir(pdu_dir)
 
-    ### upload orb
+    '''upload orb'''
     pdu = [f"GRT0MGXULA_{t.str_yeardoyhour()}00_01D_05M_ORB.SP3.gz"]
     os.system(f"zip GRT0MGXULA_{t.str_yeardoyhour()}00_01D_05M_ORB.SP3.gz GRT0MGXULA_{t.str_yeardoyhour()}00_01D_05M_ORB.SP3")
     dst_dir = f"/data/iGMAS/gnss_product/products/gnss_orbit/ultra/{t.gwk()}"
     #upload(pdu,host,username,password,dst_dir)
     logger.info(f"Upload orb of {t.str_ymdh()} finished!")
 
-    ### upload slr
+    '''upload slr'''
     slr = [f"slr_{t.str_yeardoy()}"]
     dst_dir = f'/data/iGMAS/gnss_product/orb_igu/{t.gwk()}/quality'
     if int(t.hour()) == 0: 
         #upload(slr,host,username,password,dst_dir)
         logger.info(f"Upload slr of {t.str_ymdh()} finished!")
 
-    ### upload orbdif files of 16 days earlier
+    '''upload orbdif files of 16 days earlier'''
     t_pre = t - 16 + 1
     pdu_dir_pre  = config.pdu_dir(t_pre)
     dst_dir = f'/data/iGMAS/gnss_product/orb_igu/{t.gwk()}/quality'
     dif = [f"overlap_{t_pre.str_yeardoy()}_{t_pre.str_hour()}_observed",f"overlap_{t_pre.str_yeardoy()}_{t_pre.str_hour()}_predict"]
     if os.path.exists(pdu_dir_pre):
         os.chdir(pdu_dir_pre)
-        for f in overlap:
+        for f in dif:
             #upload(dif,host,username,password,dst_dir) 
             pass
         logger.info(f"Upload orbdif of {t_pre.str_ymdh()} finished!")

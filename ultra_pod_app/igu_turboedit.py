@@ -20,7 +20,7 @@ class great_tb():
         self.command = cmd
         self.utc = utc
 
-        self.max_thread = 3
+        self.max_thread = 4
         
         self.log_dir = self.config.log_dir(self.utc)
         self.nav_dir = self.config.nav_dir(self.utc)
@@ -42,7 +42,6 @@ class great_tb():
             end.text = f'{gnss_t.year()}-{gnss_t.str_month()}-{gnss_t.str_day()} 23:55:00'
         else:
             end.text = f'{self.utc.year()}-{self.utc.month():02}-{self.utc.day():02} {(self.utc.hour()-1):02}:55:00'
-        print (beg.text,end.text)
         sys = gen.find('sys')
         sys.text=' GPS BDS GAL GLO '
         obsFiles = [f for f in os.listdir(self.obs_dir) if os.path.splitext(f)[1]==f'.{self.utc.str_yr()}o']
@@ -93,7 +92,8 @@ class great_tb():
             outputs = root.find('outputs')
             log=outputs.find('log')
 
-        for i in range(30):
+        t2 = int(len(obsFiles)/self.max_thread)
+        for i in range(t2):
             if i%15==0:
                 rec.text+='\n'
             rec.text+=sites[i]+' '
@@ -103,7 +103,7 @@ class great_tb():
         rec.text='\n'
         rno.text='\n'
         log.text='\n'
-        for i in range(30,60):
+        for i in range(t2,t2*2):
             if i%15==0:
                 rec.text+='\n'
             rec.text+=sites[i]+' '
@@ -113,24 +113,23 @@ class great_tb():
         rec.text='\n'
         rno.text='\n'
         log.text='\n'
-        for i in range(60,len(obsFiles)):
+        for i in range(t2*2,t2*3):
             if i%15==0:
                 rec.text+='\n'
             rec.text+=sites[i]+' '
             rno.text+='		'+self.obs_dir+'/'+obsFiles[i]+'\n'
         log.text=f"great_turboedit.app.log_{2}"
         tree.write(temp[2])
-        #rec.text='\n'
-        #rno.text='\n'
-        #log.text='\n'
-        #if len(obsFiles) >= 90:
-        #    for i in range(90,len(obsFiles)):
-        #        if i%15==0:
-        #            rec.text+='\n'
-        #        rec.text+=sites[i]+' '
-        #        rno.text+='		'+self.obs_dir+'/'+obsFiles[i]+'\n'
-        #log.text=f"great_turboedit.app.log_{3}"
-        #tree.write(temp[3]) 
+        rec.text='\n'
+        rno.text='\n'
+        log.text='\n'
+        for i in range(t2*3,len(obsFiles)):
+            if i%15==0:
+                rec.text+='\n'
+            rec.text+=sites[i]+' '
+            rno.text+='		'+self.obs_dir+'/'+obsFiles[i]+'\n'
+        log.text=f"great_turboedit.app.log_{3}"
+        tree.write(temp[3]) 
 
     def run_tb(self,fname):
         self.edit_turboedit(fname)
@@ -171,7 +170,7 @@ def tb_main(utc,config,cmd,fname):
         logger.info(f"No log files, turboedit by great!")
         TB.run_tb(fname)
     
-    FP.filter_log(pod_pro='great',max_thread=3)
+    FP.filter_log(pod_pro='great',max_thread=4)
     FP.filter_obs()
 
 if __name__ == "__main__":

@@ -152,26 +152,6 @@ def run_check(t,count):
         check.check_snx()
         check.check_sp3()
 
-def glo_id(obs_file,sys_path=dir['sys']):
-    out_file=f"{sys_path}/GLO_ID"
-    cmd=f"grep -oP 'R10.*R11'  {obs_file} > {out_file}"
-    os.system(cmd)
-    with open(out_file, 'r') as f1:
-        list1 = f1.readlines()
-        for i in range(0, len(list1)):
-            list1[i] = list1[i].strip('\n')
-        id = list1[0].split( )
-    os.remove(out_file)
-
-    #edit sat_parameters_new
-    if id[1]=='-7':
-        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {sys_path}/sat_parameters_new")
-        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {sys_path}/sat_parameters_new")
-    elif id[1]=='-5':
-        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {sys_path}/sat_parameters_new")
-        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {sys_path}/sat_parameters_new")
-    logger.info(f"ID of glonass is {id[1]}, edit sat_parameters_new finished!")
-
 def trimcor_obs(year,doy):
     t=gnss_time(year,doy)
     trimcor_path=dir['bin_pod']
@@ -186,7 +166,6 @@ def trimcor_obs(year,doy):
         os.chdir(osb_dir)
         
         obsFiles = [f for f in os.listdir(osb_dir) if os.path.isfile(osb_dir+'/'+f) and os.path.splitext(f)[1]==f'.{t.str_yr()}o']
-        #glo_id(obsFiles[0])
 
         copyfile(f"{dir['sys']}/sat_parameters_new","sat_parameters_new", True)
         copyfile(f"{dir['sys']}/file_table","file_table",True)
@@ -287,23 +266,31 @@ def download_main(year,doy,pod_type):
     gnss_files['slr']=slr_file(t,config)
     
     logger.info(f"Begin download data of {t.year()}-{t.month()}-{t.day()}......")
-    if pod_type == 'tool':
-        if os.path.exists(obs_dir):
-            obsFiles = [f for f in os.listdir(obs_dir) if os.path.isfile(obs_dir + '/' + f) and os.path.splitext(f)[1]==f'.{t.str_yr()}o']
-            if len(obsFiles) < 85:
-                gnss_files['obs'].download(thread_num=10)
-            else:
-                logger.info('Enough obs files, skip download!')
-        else:
-            gnss_files['obs'].download(thread_num=10)
-    else:
-        gnss_files['obs'].download(thread_num=10)
     gnss_files['nav'].download()
     gnss_files['nav_pre'].download()
     gnss_files['snx'].download()
     gnss_files['dcb'].download()
     gnss_files['slr'].download(overwrite=True)
-
+    for sp3_ac in info['ac_list']:
+        logger.info(f"Begin download sp3 files of {t.year()} {t.doy()} from {sp3_ac}......")
+        gnss_files['clk_pre'] = clk_file(t - 13,config,'cod',2)
+        gnss_files['clk'] = clk_file(t,config,'cod',2)
+        gnss_files['sp3'] = sp3_file(t,config,sp3_ac,1)
+        gnss_files['sp3_pre'] = sp3_file(t_pre,config,sp3_ac,1)
+        gnss_files['sp3_post'] = sp3_file(t_post,config,sp3_ac,1)
+        gnss_files['sp3_early'] = sp3_file(t_preweek,config,sp3_ac,3)
+        if pod_type == 'tool' or pod_type == 'prepare':
+            gnss_files['nav_post'].download()
+            gnss_files['sp3'].download()
+            gnss_files['sp3_pre'].download()
+            gnss_files['sp3_post'].download()
+            gnss_files['clk'].download()
+        if pod_type == 'scheduler':
+            gnss_files['sp3_early'].download()
+            gnss_files['clk_pre'].download()
+    '''download obs by http'''
+    gnss_files['obs'].download(thread_num=10)
+    
     #'''download obs by ftpdown'''
     #ftpdowns_main(t,obs_dir)
     #'''unzip & rename & crx2rnx obs files'''
@@ -334,34 +321,14 @@ def download_main(year,doy,pod_type):
     #                    normal_end = False
     #                    logger.exception("Crx2rnx obs Thread Process fail! ")
     #
-    #        #if  normal_end==False:
-    #        #    raise RuntimeError("Some crx2rnx obs Thread Fail! Checkt the Log File!")
-    #
     #    orgFiles=[f for f in os.listdir(obs_dir) if os.path.splitext(f)[1]==f'.{t.str_yr()}d']
     #    for org in orgFiles:
     #        os.remove(obs_dir+'/'+org)
     #else:
     #    logger.info(f"Enough obs files, skip crx2rnx!")
+    
     '''trimcor obs files'''
     trimcor_multi(t.year(),t.doy())
-
-    for sp3_ac in info['ac_list']:
-        logger.info(f"Begin download sp3 files of {t.year()} {t.doy()} from {sp3_ac}......")
-        gnss_files['clk_pre'] = clk_file(t - 13,config,'cod',2)
-        gnss_files['clk'] = clk_file(t,config,'cod',2)
-        gnss_files['sp3'] = sp3_file(t,config,sp3_ac,1)
-        gnss_files['sp3_pre'] = sp3_file(t_pre,config,sp3_ac,1)
-        gnss_files['sp3_post'] = sp3_file(t_post,config,sp3_ac,1)
-        gnss_files['sp3_early'] = sp3_file(t_preweek,config,sp3_ac,3)
-        if pod_type == 'tool':
-            gnss_files['nav_post'].download()
-            gnss_files['sp3'].download()
-            gnss_files['sp3_pre'].download()
-            gnss_files['sp3_post'].download()
-            gnss_files['clk'].download()
-        if pod_type == 'scheduler':
-            gnss_files['sp3_early'].download()
-            gnss_files['clk_pre'].download()
 
     logger.info("Download data finished!")
 

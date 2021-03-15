@@ -10,7 +10,7 @@ from ultra_pod_app.igu_turboedit import tb_main
 from ultra_pod_app.igu_command import igu_cmd
 from utils.run import run
 from utils.gnss_file import dcb_file,snx_file,sp3_file,slr_file
-from utils.download_hour import download_hour_main
+from utils.download_hour import download_hour_main,ftpdowns_main,curldowns_main
 from utils.file_operation import copyfile,read_sitelist,create_dir,removefile
 from download_app.data import update_eop,update_eop_daily
 
@@ -85,15 +85,33 @@ class igu_prepare():
                 gnss_files['sp3'].download()
             update_poleut(self.t,self.config)
         
-        ### download obs and nav files
-        #logger.info(f"Begin download hour obs and nav files from {self.utc.sub().sub().str_ymdh()}h to {self.utc.str_ymdh()}h......")
-        download_hour_main(self.utc.sub().sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
-        download_hour_main(self.utc.sub().sub(),'nav',self.zipnav,'','',self.thread)
-        download_hour_main(self.utc.sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
-        download_hour_main(self.utc.sub(),'nav',self.zipnav,'','',self.thread)
+        '''download obs and nav files'''
+        '''download by ftp'''
+        logger.info(f"Begin download hour obs and nav files from {self.utc.sub().sub().str_ymdh()}h to {self.utc.str_ymdh()}h......")
+        ftpdowns_main(self.utc.sub().sub(),self.zipobs,self.zipnav,self.bin_pod)
+        ftpdowns_main(self.utc.sub(),self.zipobs,self.zipnav,self.bin_pod)
+        #'''download by curl'''
+        #curldowns_main(self.utc.sub().sub(),self.zipobs,'obs')
+        #curldowns_main(self.utc.sub().sub(),self.zipnav,'nav')
+        #curldowns_main(self.utc.sub(),self.zipobs,'obs')
+        #curldowns_main(self.utc.sub(),self.zipnav,'nav')
+        #'''download by http'''
+        #try:
+        #    download_hour_main(self.utc.sub().sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
+        #    download_hour_main(self.utc.sub().sub(),'nav',self.zipnav,'','',self.thread)
+        #    download_hour_main(self.utc.sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
+        #    download_hour_main(self.utc.sub(),'nav',self.zipnav,'','',self.thread)
+        #except:
+        #    logger.info('Download error! Try download again!')
+        #    download_hour_main(self.utc.sub().sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
+        #    download_hour_main(self.utc.sub().sub(),'nav',self.zipnav,'','',self.thread)
+        #    download_hour_main(self.utc.sub(),'obs',self.zipobs,self.sys_dir+'/site_list',self.bin_pod,self.thread)
+        #    download_hour_main(self.utc.sub(),'nav',self.zipnav,'','',self.thread)
+        #else:
+        #    pass
 
-        removefile(f'{self.zipobs}/.urs_cookies')
-        removefile(f'{self.zipnav}/.urs_cookies')
+        #removefile(f'{self.zipobs}/.urs_cookies')
+        #removefile(f'{self.zipnav}/.urs_cookies')
 
     def copy2mix(self,clear=False):
         '''mainly for copy nav file'''
@@ -210,8 +228,8 @@ class igu_prepare():
         create_dir(self.log_dir)
         create_dir(self.xml_dir)
 
-        os.chdir(self.work_dir)
         logger.info("-------------------Prepare Data------------------")
+        os.chdir(self.work_dir)
         self.download_main()
         self.copy2mix(clear=True)
         self.merge_nav()

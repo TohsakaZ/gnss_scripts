@@ -13,7 +13,7 @@ if __name__ == "__main__":
     parser.add_argument("year",help="year",type=int)
     parser.add_argument("doy",help="doy",type=int)
     parser.add_argument("hour",help="hour",type=int)
-    parser.add_argument("pod_type",choices=['scheduler','tool'],help="make the pod application type") 
+    parser.add_argument("pod_type",choices=['scheduler','tool','prepare'],help="make the pod application type") 
     args = parser.parse_args()
 
     year = args.year
@@ -27,3 +27,6 @@ if __name__ == "__main__":
     elif pod_type == "tool":
         '''run tool: given time'''
         igu_main(year,doy,hour,'/home/iGMAS/igu_sysdata/igu_config.ini')
+    elif pod_type == "prepare":
+        '''run tool: given time'''
+        igu_main(year,doy,hour,'/home/iGMAS/igu_sysdata/igu_config.ini','prepare')

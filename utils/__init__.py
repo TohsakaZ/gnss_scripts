@@ -12,6 +12,8 @@ CDDIS_DOMAIN = "cddis.gsfc.nasa.gov"
 CDDIS_HTTP_DOMAIN = "https://cddis.nasa.gov/archive/"
 DCB_DOMAIN = "ftp.aiub.unibe.ch"
 SLR_DOMAIN = "edc.dgfi.tum.de"
+WHU_DOMAIN = "igs.gnsswhu.cn"
+KAI_DOMAIN = "nfs.kasi.re.kr"
 
 HTTP = "http"
 FTP = "ftp"

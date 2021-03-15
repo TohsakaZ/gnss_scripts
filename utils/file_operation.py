@@ -63,7 +63,10 @@ def uncompressfile(file_path,
                 return
             else:
                 removefile(unzip_filename)
-        run(f"gzip -d {file_path}")
+        try:
+            run(f"gzip -d {file_path}")
+        except:
+            pass
 
 @file_decorator("Remove",1)
 def removefile(srcfile, exist_ignore=True):

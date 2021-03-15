@@ -322,12 +322,15 @@ class gnss_igu():
         self.backup_prodoc(4)
         
     def orb_overlap(self):
-        os.chdir(self.work_dir)
-        
-        ### overlap rms (observed)
-        self.run_great(f"{self.xml_dir}/gns_pod.xml","orbdif")
-        movefile(f"{self.work_dir}/orbdif{self.t.str_yeardoy()}",f"{self.work_dir}/overlap_{self.t.str_yeardoy()}_{self.t.str_hour()}_observed")
-        copyfile(f"{self.work_dir}/overlap_{self.t.str_yeardoy()}_{self.t.str_hour()}_observed",f"{self.pdu_dir}/overlap_{self.t.str_yeardoy()}_{self.t.str_hour()}_observed")
+        try:
+            os.chdir(self.work_dir)
+
+            ### overlap rms (observed)
+            self.run_great(f"{self.xml_dir}/gns_pod.xml","orbdif")
+            movefile(f"{self.work_dir}/orbdif{self.t.str_yeardoy()}",f"{self.work_dir}/overlap_{self.t.str_yeardoy()}_{self.t.str_hour()}_observed")
+            copyfile(f"{self.work_dir}/overlap_{self.t.str_yeardoy()}_{self.t.str_hour()}_observed",f"{self.pdu_dir}/overlap_{self.t.str_yeardoy()}_{self.t.str_hour()}_observed")
+        except:
+            logger.info('No '+self.work_dir+' !')
 
         ### overlap rms (predict)
         #tree = et.parse(f"{self.xml_dir}/gns_pod.xml")

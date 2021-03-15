@@ -128,7 +128,7 @@ def get_sats_info(icsFile):
                             realSat['Galileo'].append(line.strip()[11+4*i:14+4*i])
                         if 'R' in line.strip()[11+4*i:14+4*i]:
                             realSat['GLONASS'].append(line.strip()[11+4*i:14+4*i])
-            realSat['len'] = len(realSat['BDS']) + len(realSat['GPS']) + len(realSat['GLONASS']) + len(realSat['GLONASS'])
+            realSat['len'] = len(realSat['BDS']) + len(realSat['GPS']) + len(realSat['Galileo']) + len(realSat['GLONASS'])
             rmSat['GPS'] = get_rmsat(allSat['GPS'],realSat['GPS'])
             rmSat['BDS'] = get_rmsat(allSat['BDS'],realSat['BDS'])
             rmSat['Galileo'] = get_rmsat(allSat['Galileo'],realSat['Galileo'])

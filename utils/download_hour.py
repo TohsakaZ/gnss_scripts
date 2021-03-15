@@ -6,7 +6,7 @@ import glob
 import string
 import logging
 import requests
-from utils.file_operation import read_sitelist,copyfile,uncompressfile
+from utils.file_operation import read_sitelist,copyfile,uncompressfile,removefile
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor,wait,ALL_COMPLETED
 
@@ -71,6 +71,7 @@ def crx2rnx(utc,obsDir,binCrx2rnx):
     2. crx2rnx .d 2 .o
     3. delete zip or .d files
     '''
+    os.chdir(obsDir)
     zipFiles = [f for f in os.listdir(obsDir) if 'gz' in f and f"{utc.str_yeardoy()}{utc.str_hour()}" in f]
     letter_list=string.ascii_lowercase
     for zipobs in zipFiles:
@@ -78,8 +79,7 @@ def crx2rnx(utc,obsDir,binCrx2rnx):
         crx=f"{zipobs[:-7]}.crx"
         os.system(f"mv {crx} {crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour()]}.{crx[14:16]}d")
         os.system(f"{binCrx2rnx}/crx2rnx -f {crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour()]}.{crx[14:16]}d")
-        os.remove(f"{crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour()]}.{crx[14:16]}d")
-
+        removefile(f"{crx[0:4].lower()}{crx[16:19]}{letter_list[utc.hour()]}.{crx[14:16]}d")
 
 def download_hour_main(utc,fileType,saveDir,siteFile,binCrx2rnx,thread=5):
     if not os.path.exists(saveDir):
@@ -139,16 +139,62 @@ def execute_multi(cmd_list,thread):
     else:
         logger.info("No process to execute!")
 
-def ftpdowns_main(utc,obs_dir):
+def ftpdowns_main(utc,obs_dir,nav_dir,binCrx2rnx):
     '''mainly for download obs and nav files when curl download is failed'''
     os.chdir('/home/iGMAS/software/pod/ftpdowns')
-
-    if os.path.exists('cfg/FtpHourly.conf') and os.path.exists('cfg/FtpHourlySour.conf'):
-        os.system(f"sed -i 's#^Time = .*#Time = {utc.str_ymd()}-{utc.str_hour()}#' cfg/FtpHourly.conf")
-        os.chdir('bin')
-        logger.info(f"Begin download obs data of {utc.str_ymd()}-{utc.str_hour()}......")
-        os.system('./FtpHourly')
-        logger.info("Download finished, begin sort......")
+    os.system('rm /home/iGMAS/software/pod/ftpdowns/dat/hourly/*')
+    line = []
+    with open('cfg/FtpHourlySour.conf','w+') as f:
+        line.append('# FTP sources for FtpHourly\n# france station\n')
+        line.append(f"ftp://igs.ensg.ign.fr/pub/igs/data/campaign/mgex/hourly/rinex3/[yyyy]/[ddd]/*{utc.str_yeardoyhour()}*MO.crx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101/{obs_dir}\n")
+        line.append(f"ftp://igs.ensg.ign.fr/pub/igs/data/campaign/mgex/hourly/rinex3/[yyyy]/[ddd]/*{utc.str_yeardoyhour()}*MN.rnx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101/{nav_dir}\n")
+        line.append(f"ftp://igs.ensg.ign.fr/pub/igs/data/hourly/[yyyy]/[ddd]/*{utc.str_yeardoyhour()}*MO.crx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101/{obs_dir}\n")
+        line.append(f"ftp://igs.ensg.ign.fr/pub/igs/data/hourly/[yyyy]/[ddd]/*{utc.str_yeardoyhour()}*MN.rnx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101/{nav_dir}\n")
+        line.append('# WHU\n')
+        line.append(f"ftp://igs.gnsswhu.cn/pub/gps/data/hourly/[yyyy]/[ddd]/[hh]/*MO.crx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101{obs_dir}\n")
+        line.append(f"ftp://igs.gnsswhu.cn/pub/gps/data/hourly/[yyyy]/[ddd]/[hh]/*MN.rnx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101{nav_dir}\n")
+        line.append('## kai\n')
+        line.append(f"ftp://nfs.kasi.re.kr/gps/data/hourly/[yyyy]/[ddd]/[hh]/*MO.crx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101{obs_dir}\n")
+        line.append(f"ftp://nfs.kasi.re.kr/gps/data/hourly/[yyyy]/[ddd]/[hh]/*MN.rnx.gz*; sftp://zhenghongjie:zhenghongjie@172.16.2.101{nav_dir}")
+        f.writelines(line)
+    try:
+        for i in range(1):
+            os.chdir('/home/iGMAS/software/pod/ftpdowns')
+            if os.path.exists('cfg/FtpHourly.conf') and os.path.exists('cfg/FtpHourlySour.conf'):
+                os.system(f"sed -i 's#^Time = .*#Time = {utc.str_ymd()}-{utc.str_hour()}#' cfg/FtpHourly.conf")
+                os.system(f"sed -i 's#")
+                os.chdir('bin')
+                logger.info(f"Begin download obs and nav data of {utc.str_ymd()}-{utc.str_hour()}......")
+                os.system('./FtpHourly')
+                logger.info("Download finished, begin sort......")
+            else:
+                logger.info("Lack config file, can't start ftpdown!")
+                exit(1)   
+    except:
+        logger.error('Download error!')
     else:
-        logger.info("Lack config file, can't start ftpdown!")
-        exit(1)
+        pass     
+    
+    '''crx2rnx obs files'''
+    crx2rnx(utc,obs_dir,binCrx2rnx)
+    '''unzip rnx files'''
+    zipFiles = [f for f in os.listdir(nav_dir) if 'gz' in f and f"{utc.str_yeardoy()}{utc.str_hour()}" in f]
+    for zipnav in zipFiles:
+        try:
+            uncompressfile(f"{nav_dir}/{zipnav}",delete_zip=True)
+        except:
+            pass
+
+def curldowns_main(t,saveDir,fileType):
+    os.chdir('/home/yuanyongqiang/iGMAS/pod_ultra/scripts')
+    cmd = f'perl curl_gnss.pl -year {t.year()} -doy {t.doy()} -hour {t.hour()} -nth 10 -save {saveDir} -{fileType} hourly'
+    os.system(cmd)
+    removefile('.urs_cookies')
+    if fileType == 'obs':
+        '''crx2rnx obs files'''
+        crx2rnx(utc,obs_dir,binCrx2rnx)
+    if fileType == 'nav':
+        '''unzip rnx files'''
+        zipFiles = [f for f in os.listdir(nav_dir) if 'gz' in f and f"{utc.str_yeardoy()}{utc.str_hour()}" in f]
+        for zipnav in zipFiles:
+            uncompressfile(f"{nav_dir}/{zipnav}",delete_zip=True)
