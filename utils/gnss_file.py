@@ -16,11 +16,11 @@ from abc import ABC,abstractmethod
 
 from tqdm import tqdm
 from .gnss_time import gnss_time
-from .file_operation import uncompressfile,copyfile,removefile
+from .file_operation import uncompressfile,copyfile,removefile,movefile
 from .config import gnss_config
 from .transport import multi_download
 from .run import run
-from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN,CDDIS_HTTP_DOMAIN,WHU_DOMAIN,KAI_DOMAIN
+from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN,CDDIS_HTTP_DOMAIN,WHU_DOMAIN,KAI_DOMAIN,SWARM_DOMAIN,GRACE_DOMAIN
 from .import HTTP,FTP
 
 logger = logging.getLogger("main.gnss_file")
@@ -278,9 +278,7 @@ class obs_file(gnss_file):
             file_list = [ item.split()[0].strip() for item in r.text.split("\n") if item and "#" not in item] 
             map_files = { f[:4]:f for f in file_list}
             return map_files
- 
-        
-
+     
 class clk_file(gnss_file):
     def __init__(self,time,config,AC="igs",Interval="30",time_length=1):
         self.AC = AC
@@ -358,16 +356,16 @@ class clk_file(gnss_file):
             self.domain = DCB_DOMAIN
             self.method = FTP
             self.save_dir.append(config.clk_dir(self.t))
+        
         elif self.AC == "grm":
             self.src_files.append(f"GRG0MGXFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
             self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
             self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
         self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.clk"
         
-
 class sp3_file(gnss_file):
     def __init__(self,time,config,AC="igs",time_length=1):
         self.AC = AC
@@ -440,14 +438,11 @@ class sp3_file(gnss_file):
         elif self.AC == "grm":
             self.src_files.append(f"GRG0MGXFIN_{self.t.str_yeardoy()}0000_01D_15M_ORB.SP3")
             self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/gps/products/mgex/{self.t.gwk()}")
+            self.address.append(f"/pub/gps/products/mgex/{self.t.gwk()}")
             self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.sp3_dir(self.t))
 
         self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.sp3"
-
-
-
 
 class snx_file(gnss_file):
 
@@ -459,7 +454,6 @@ class snx_file(gnss_file):
         self.src_files.append(f"igs{self.t.str_yr()}P{self.t.gwk()}.snx")
         self.zip_files.append(self.src_files[-1]+".Z")
         self.address.append(f"/pub/gps/products/{self.t.gwk()}" )
-        #self.domain = CDDIS_HTTP_DOMAIN
         self.domain = WHU_DOMAIN
         self.method = FTP
         self.save_dir.append(config.snx_dir(self.t))
@@ -480,53 +474,26 @@ class dcb_triple_file(gnss_file):
     
 class nav_file(gnss_file):
 
-
     @time_length_decorator
     def init_filename(self,config):
         
         self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.Z") 
         self.src_files.append(self.zip_files[-1][:-2])
-        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
+        self.save_dir.append(config.nav_dir(self.t))
 
         self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}g.Z")
         self.src_files.append(self.zip_files[-1][:-2])
-        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
+        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
+        self.save_dir.append(config.nav_dir(self.t))
 
-        # brdm from short name to long name from 2020 173
-        if self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020:
-            self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
-            self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
-            #self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
-            self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
-        else:
-            self.zip_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p.Z")
-            self.src_files.append(self.zip_files[-1][:-2])
-            self.address.append(f"/gps/data/campaign/mgex/daily/rinex3/{self.t.year()}/brdm")
+        self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
+        self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
+        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
+        self.save_dir.append(config.nav_dir(self.t))
 
-        #self.domain = CDDIS_HTTP_DOMAIN
         self.domain = WHU_DOMAIN
         self.method = FTP
-
-        self.save_dir.append(config.nav_dir(self.t))
-        self.save_dir.append(config.nav_dir(self.t))
-        self.save_dir.append(config.nav_dir(self.t))
-        
-        """
-        # brdm from short name to long name from 2020 173
-        if self.t.year()==2020 and self.t.doy()>173 or self.t.year()>2020:
-            self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
-            self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
-            #self.address.append(f"/pub/gps/data/daily/{self.t.year()}/{self.t.doy()}/{self.t.str_yr()}p")
-            self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
-        else:
-            self.zip_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p.Z")
-            self.src_files.append(self.zip_files[-1][:-2])
-            self.address.append(f"/gps/data/campaign/mgex/daily/rinex3/{self.t.year()}/brdm")
-
-        self.domain = CDDIS_HTTP_DOMAIN
-
-        self.save_dir.append(config.nav_dir(self.t))
-        """
        
 class dcb_file(gnss_file):
 
@@ -554,6 +521,42 @@ class dcb_file(gnss_file):
         self.save_dir.append(config.dcb_dir(self.t))
         self.save_dir.append(config.dcb_dir(self.t))
 
+class bia_file(gnss_file):
+    def __init__(self,time,config,AC,time_length=1):
+        self.AC = AC
+        super().__init__(time,config,time_length)
+    
+    @time_length_decorator
+    def init_filename(self,config):
+        if self.AC == 'cod':
+            self.src_files.append(f"cod{self.t.gwk()}{self.t.gwkd()}.osb")
+            self.zip_files.append(f'COD0MGXFIN_{self.t.str_yeardoy()}00000_01D_01D_OSB.BIA.gz')
+            self.address.append(f"/pub/gps/products/mgex/{self.t.gpsw()}")
+            self.domain = WHU_DOMAIN
+            self.method = FTP
+            self.save_dir.append(config.bias_dir(self.t))
+        
+        elif self.AC == 'grm':
+            if f"P1C1{self.t.str_yr()}{self.t.str_month()}.DCB.Z" in self.zip_files:
+                return 
+            self.zip_files.append(f"P1C1{self.t.str_yr()}{self.t.str_month()}.DCB.Z")
+            self.zip_files.append(f"P2C2{self.t.str_yr()}{self.t.str_month()}_RINEX.DCB.Z")
+
+            self.src_files.append(self.zip_files[-3][:-2])
+            self.src_files.append(f"P2C2{self.t.str_yr()}{self.t.str_month()}.DCB")
+
+            dcb_dir = f"/CODE/{self.t.year()}"
+            self.address= self.address + [dcb_dir]*3
+
+            self.domain = DCB_DOMAIN
+            self.method = FTP
+
+            self.save_dir.append(config.dcb_dir(self.t))
+            self.save_dir.append(config.dcb_dir(self.t))
+        
+        else:
+            pass
+
 class ion_file(gnss_file):
 
     @time_length_decorator
@@ -569,8 +572,27 @@ class ion_file(gnss_file):
         self.address.append(f"/CODE/{self.t.str_year()}")
         self.save_dir.append(config.ion_dir(self.t))
 
+class leo_slr_file(gnss_file):
+    def __init__(self,time,config,sat,time_length=1):
+        self.sat = sat
+        super().__init__(time,config,time_length)
 
-class   slr_file(gnss_file):
+    @time_length_decorator
+    def init_filename(self,config):
+        slr_sats =["gracea","graceb","gracefo1","gracefo2","swarma","swarmb","swarmc","sentinel3a","sentinel3b","jason2","jason3"]
+
+        self.domain = SLR_DOMAIN
+        self.method = FTP
+        
+        if self.sat in slr_sats:
+            if f"{self.sat}_{self.t.year()}{self.t.str_month()}{self.t.str_day()}.npt" in self.src_files:
+                pass 
+            self.src_files.append(f"{self.sat}_{self.t.year()}{self.t.str_month()}.npt")
+            self.zip_files.append(self.src_files[-1])
+            self.address.append(f"/pub/slr/data/npt_crd/{self.sat}/{self.t.year()}/")
+            self.save_dir.append(config.slr_dir())
+
+class slr_file(gnss_file):
 
     @time_length_decorator
     def init_filename(self,config):
@@ -591,9 +613,91 @@ class   slr_file(gnss_file):
             self.address.append(f"/pub/slr/data/npt_crd/{sat}/{self.t.year()}/")
             self.save_dir.append(config.slr_dir())
 
+class leo_file(gnss_file):
 
+    def __init__(self,time,config,satName,fileType,time_length=1):
+        self.leoInfo = leo_file_info(time,satName,fileType)
+        super().__init__(time,config,time_length)
+    
+    @time_length_decorator
+    def init_filename(self,config):
+        saveDir = '/home/iGMAS/gnss_data/download_leo'
+        self.src_files.append(self.leoInfo.saveFileName())
+        self.zip_files.append(self.leoInfo.zipFileName())
+        self.address.append(self.leoInfo.ftpPath())
+        self.domain = self.leoInfo.ftpDomain()
+        self.method = FTP
+        self.save_dir.append(saveDir)
 
+class leo_file_info:
+    def __init__(self,time,satName,fileType):
+        '''
+        example:
+        t, swaa, sp3
+        t, swab, gps
+        t, swac, att
+        t, grac, ''
+        '''
+        self.t = time
+        self.sat = leo_abbr(satName)
+        self.id = satName[3:].lower()
+        self.fileType = fileType.lower()
 
+    def ftpDomain(self):
+        if self.sat == 'swarm':
+            return SWARM_DOMAIN
+        elif self.sat == 'grace':
+            return GRACE_DOMAIN
+        else:
+            logger.info('Not support this kind satllite!')
+            exit()
+    
+    def ftpPath(self):
+        if self.sat == 'swarm':
+            if self.fileType == 'gps':
+                return f'/Level1b/Entire_mission_data/GPSx_RO/Sat_{self.id.upper()}'
+            elif self.fileType == 'sp3':
+                return f'/Level2daily/Entire_mission_data/POD/RD/Sat_{self.id.upper()}'
+            elif self.fileType == 'att':
+                return f'/Level1b/Entire_mission_data/STRxATT/Sat_{self.id.upper()}'
+        elif self.sat == 'grace':
+            return f'/grace-fo/Level-1B/JPL/INSTRUMENT/RL04/{self.t.str_year()}'
+
+    def zipFileName(self):
+        gnss_t = self.t - 1 
+        if self.sat == 'swarm':
+            if self.fileType == 'gps':
+                return f'SW_OPER_GPS{self.id.upper()}_RO_1B_{self.t.str_year()}{self.t.str_month()}{self.t.str_day()}T000000_{self.t.str_year()}{self.t.str_month()}{self.t.str_day()}T235959_0402.ZIP'
+            elif self.fileType == 'sp3':
+                return f'SW_OPER_SP3{self.id.upper()}COM_2__{gnss_t.str_year()}{gnss_t.str_month()}{gnss_t.str_day()}T235942_{self.t.str_year()}{self.t.str_month()}{self.t.str_day()}T235942_0101.ZIP'
+            elif self.fileType == 'att':
+                return f'SW_OPER_STR{self.id.upper()}ATT_1B_{self.t.str_year()}{self.t.str_month()}{self.t.str_day()}T000000_{self.t.str_year()}{self.t.str_month()}{self.t.str_day()}T235959_0402.CDF.ZIP'
+        elif self.sat == 'grace':
+            return f'gracefo_1B_{self.t.str_ymd()}_RL04.ascii.noLRI.tgz'
+	
+    def saveFileName(self):
+        if self.fileType == 'gps':
+            return f'{self.sat[0:3].lower()}{self.id.lower()}{self.t.str_doy()}.{self.t.str_yr()}o'
+        elif self.fileType == 'sp3':
+            return f'{self.sat[0:3].lower()}{self.id.lower()}{self.t.str_doy()}.sp3'
+        elif self.fileType == 'att':
+            return f'att_{self.t.str_yr()}{self.t.str_doy()}_{self.sat}-{self.id.lower()}'
+        elif self.fileType == '':
+            '''
+            default return obsfile
+            mainly for grace file download
+            '''
+            return f'{self.sat[0:3].lower()}{self.id.lower()}{self.t.str_doy()}.{self.t.str_yr()}o'
+
+def leo_abbr(satName):
+    if satName[0:3].lower() == 'swa':
+        return 'swarm'
+    elif satName[0:3].lower() == 'gra':
+        return 'grace'
+    else:
+        logger.info('Not support this kind satllite!')
+        exit()
+    
 if __name__ == "__main__":
     download_test()
     

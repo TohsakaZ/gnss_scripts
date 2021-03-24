@@ -45,17 +45,19 @@ def uncompressfile(file_path,
                    overwrite=True,
                    exist_ignore=True):
     """
-    uncompress .Z or .gZ file
-    file_path:zip file path
-    delete_zip:[Bool] delete the zip file
+    uncompress .Z or .gZ or .ZIP or .tgz file
+    file_path: zip file path
+    delete_zip: [Bool] delete the zip file
     """
+
     if check_file_exist_ignore(file_path, exist_ignore):
         idx = file_path.rfind(".")
-        if file_path.find(".Z") == -1 and file_path.find(".gz") == -1:
-            raise RuntimeError("Zipfile: " + file_path +
-                               " is not standard zip file name")
+
+        if file_path.find(".Z") == -1 and file_path.find(".gz") == -1 and file_path.find(".tgz") == -1:
+            raise RuntimeError ("Zipfile: " + file_path + " is not standard zip file name")
 
         unzip_filename = file_path[:idx]
+        
         if os.path.exists(unzip_filename):
             if not overwrite:
                 logger.warning(
@@ -63,10 +65,20 @@ def uncompressfile(file_path,
                 return
             else:
                 removefile(unzip_filename)
-        try:
-            run(f"gzip -d {file_path}")
-        except:
-            pass
+        
+        if file_path[idx:] == '.ZIP':
+            idxx = file_path.rfind('/')
+            os.system(f"unzip -o {file_path} -d {file_path[:idxx]}")
+            removefile(file_path) 
+        elif file_path[idx:] == '.tgz':
+            idxx = file_path.rfind('/')
+            run(f'tar -xzvf {file_path} -C {file_path[:idxx]}')
+            removefile(file_path)
+        else:
+            try:
+                run(f"gzip -d {file_path}")
+            except:
+                pass
 
 @file_decorator("Remove",1)
 def removefile(srcfile, exist_ignore=True):

@@ -14,6 +14,8 @@ DCB_DOMAIN = "ftp.aiub.unibe.ch"
 SLR_DOMAIN = "edc.dgfi.tum.de"
 WHU_DOMAIN = "igs.gnsswhu.cn"
 KAI_DOMAIN = "nfs.kasi.re.kr"
+SWARM_DOMAIN = "swarm-diss.eo.esa.int"
+GRACE_DOMAIN = "isdcftp.gfz-potsdam.de"
 
 HTTP = "http"
 FTP = "ftp"
