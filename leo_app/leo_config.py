@@ -3,190 +3,172 @@
 import os
 import logging
 import configparser
-from utils.gnss_time import gnss_time
-from utils.config import data_config
 
 logging.basicConfig(level=logging.INFO)
 
+def leo_trans(leoname):
+    leo_short = ['swa' + x for x in 'abc']
+    leo_short.extend(['gra' + x for x in 'abcd'])
+    leo_short.extend(['jas' + x for x in '23'])
+    leo_short.extend(['fy3' + x for x in 'cd'])
+    leo_short.extend(['met' + x for x in 'abc'])
+    leo_short.extend(['se' + x for x in ['1a', '1b', '2a', '2b', '3a', '3b']])
+    leo_short.append('tesx')
+    leo_short.append('tadx')
+
+    leo_long = ['swarm-' + x for x in 'abc']
+    leo_long.extend(['grace-' + x for x in 'abcd']) 
+    leo_long.extend(['jason-' + x for x in '23'] ) 
+    leo_long.extend(['fy-3' + x for x in 'cd'])  
+    leo_long.extend(['metop-' + x for x in 'abc'])
+    leo_long.extend(['sentinel-' + x for x in ['1a', '1b', '2a', '2b', '3a', '3b']])
+    leo_long.append('terrasar-x')
+    leo_long.append('tandem-x')
+
+    leo_slr = ['swarm'+ x for x in 'abc']
+    leo_slr.extend(['grace' + x for x in 'ab']) 
+    leo_slr.extend(['gracefo1','gracefo2']) 
+    leo_slr.extend(['jason' + x for x in '23'] ) 
+    leo_slr.extend(['fy3' + x for x in 'cd'])  
+    leo_slr.extend(['metop' + x for x in 'abc'])
+    leo_slr.extend(['sentinel' + x for x in ['1a', '1b', '2a', '2b', '3a', '3b']])
+    leo_slr.append('terrasarx')
+    leo_slr.append('tandemx')
+
+    if leo_short.count(leoname)!=0:
+        return leo_long[leo_short.index(leoname)], leo_slr[leo_short.index(leoname)]
+    else:
+        return 'Wrong', 'Wrong'
+
+def set_leo_log(t,sat,log_dir):
+
+    log_file = f"{log_dir}/leo_{t.str_yeardoy()}_{sat}.log"
+    main_logger = logging.getLogger("main")
+    main_logger.setLevel(logging.DEBUG)
+    main_logger.handlers.clear()
+
+    brief_formatter = logging.Formatter(fmt="%(asctime)s %(levelname)8s %(message)s")
+    simple_formatter = logging.Formatter(fmt="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+    detail_formatter = logging.Formatter(fmt="%(asctime)s - %(levelname)7s [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
+
+    debugfile_handler = logging.FileHandler(log_file+"_debug",mode="w")
+    debugfile_handler.setLevel(logging.DEBUG)
+    debugfile_handler.setFormatter(detail_formatter)
+
+    infofile_handler = logging.FileHandler(log_file+"_info",mode="w")
+    infofile_handler.setLevel(logging.INFO)
+    infofile_handler.setFormatter(brief_formatter)
+
+    errorfile_handler = logging.FileHandler(log_file+"_error",mode="w")
+    errorfile_handler.setLevel(logging.ERROR)
+    errorfile_handler.setFormatter(detail_formatter)
+
+    main_logger.addHandler(debugfile_handler)
+    main_logger.addHandler(infofile_handler)
+    main_logger.addHandler(errorfile_handler)
+
 class leo_config():
-    def __init__(self,time,config):
-        self.t=time
-        self.config=config
+    def __init__(self,configfile,sat):
+        self.configfile = configfile
+        self.sat = sat
+        self.cf = configparser.ConfigParser()
+        self.cf.read(self.configfile)
 
-        #project
-        self.sys_dir=''
-        self.bin_panda=''
-        self.bin_pod=''
-        self.project=''
-        self.work_dir=''
-        self.script_dir=''
+        if self.cf.sections():
+            if 'project' in self.cf.sections() and 'data' in self.cf.sections():
+                self.project = self.cf["project"]
+                self.data_info = self.cf["data"]
+            else:
+                logger.error("Not complete section in config file!")
+                exit()
+    
+    def satshort(self):
+        return self.sat
 
-        #data
-        self.att_dir=''
-        self.log_dir=''
-        self.nav_dir = config.nav_dir(self.t)
-        self.clk_dir = config.clk_dir(self.t)
-        self.dcb_dir = config.dcb_dir(self.t)
-        #self.dcb_dir = config.dcb_dir(self.t-31)
-        self.obs_dir = ''
-        self.sp3_dir = config.sp3_dir(self.t)
-        self.leosp3_dir = ''
-        self.obs_3d_dir = ''
+    def satlong(self,sat=''):
+        if not sat:
+            leolong, leoslr = leo_trans(self.sat)
+            return leolong
+        else:
+            leolong, leoslr = leo_trans(sat)
+            return leolong
+    
+    def satslr(self,sat=''):
+        if not sat:
+            leolong, leoslr = leo_trans(self.sat)
+            return leoslr
+        else:
+            leolong, leoslr = leo_trans(sat)
+            return leoslr
 
-        #other information
-        self.satsys='G'
-        self.leosys=''
-        self.time_length=''
-        self.AC=''
-        self.amb=''
+    def amb_mode(self):
+        if self.project['ambmode'] == 'False':
+            return False
+        else:
+            return True
+    
+    def upd(self):
+        if self.project['upd'] == 'False':
+            return False
+        else:
+            return True
+    
+    def satsys(self):
+        return self.project['satsys']
+    
+    def sys_dir(self):
+        return self.project['sys']
 
-    def read_upd_cf(self,config_file):
-        if not os.path.exists(config_file):
-            logging.error("Don't give " + config_file)
-            exit(1)
-        conf=configparser.ConfigParser()
-        conf.read(config_file)
+    def great_dir(self):
+        return self.project['great']
 
-        sys=conf.get("project","sys")
-        self.sys_dir=sys
-        bin_panda=conf.get("project","bin_panda")
-        self.bin_panda=bin_panda
-        bin_pod=conf.get("project","bin_pod")
-        self.bin_pod=bin_pod
-        project=conf.get("project","project")
-        self.project=project
-        self.work_dir=f"{self.project}/{self.t.year():04}{self.t.doy():03}"
-        if not os.path.exists(self.work_dir):
-            os.makedirs(self.work_dir)
-        script_dir=conf.get("project","script_dir")
-        self.script_dir=script_dir
-        log=conf.get("project","log_dir")
-        self.log_dir=log
+    def pod_dir(self):
+        return self.project["pod_tool"]
 
-        obs=conf.get("data","leoobs_dir")
-        self.obs_dir=f"{obs}/{self.t.year():04}/{self.t.doy():03}"
-        self.obs_3d_dir=f'{self.obs_dir}/3d'
-        att=conf.get("data","leoatt_dir")
-        self.att_dir=att
-        leosp3=conf.get("data","leosp3_dir")
-        self.leosp3_dir=leosp3
+    def work_dir(self,t):
+        return self.project["project"]+f"/{t.str_year()}/{t.str_doy()}/{self.satlong()}"
+    
+    def pdu_dir(self,t):
+        return self.project["product"]+f"/{t.str_year()}/{t.str_doy()}/{self.satlong()}"
+    
+    def journal_dir(self,t):
+        return self.project["journal"]+f"/{t.str_year()}/{t.str_doy()}"
 
-        time_length=int(conf.get("start","time_length"))
-        self.time_length=time_length
-        satsys=conf.get("start","satsys")
-        self.satsys=satsys
-        leosys=conf.get("start","leosys")
-        self.leosys=leosys
-        AC=conf.get("start","AC")
-        self.AC=AC
-        amb=conf.get("start","ambmode")
-        self.amb=amb
+    def ac(self):
+        return self.project["AC"].lower()
 
-def read_config(config_file,t):
-    if not os.path.exists(config_file):
-        logging.error("Don't give " + config_file)
-        exit(1)
-    config_info={'clk':'',
-                 'nav':'',
-                 'dcb':'',
-                 'sp3':'',
-                 'leoobs':'',
-                 'leosp3':'',
-                 'leoatt':'',
-                 'leosys_path':'',
-                 'bin_pod':'',
-                 'bin_panda':'',
-                 'project':'',
-                 'product':'',
-                 'log':'',
-                 'script_dir':'',
-                 'tmp_save_dir':'',
-                 'AC':'',
-                 'time_length':'',
-                 'leosat':''}
-    conf=configparser.ConfigParser()
-    conf.read(config_file)
-    #clk file
-    clk=conf.get("data","clk_dir")
-    config_info['clk']=f"{clk}/{t.year():04}/{t.doy():03}"
-    if not os.path.exists(f"{config_info['clk']}/3d"):
-        os.makedirs(f"{config_info['clk']}/3d")
-    #dcb file
-    dcb=conf.get("data","dcb_dir")
-    config_info['dcb']=f"{dcb}/{t.year():04}/{t.month():02}"
-    if not os.path.exists(config_info['dcb']):
-        os.makedirs(config_info['dcb'])
-    #nav file
-    nav=conf.get("data","nav_dir")
-    config_info['nav']=f"{nav}/{t.year():04}/{t.doy():03}"
-    if not os.path.exists(f"{config_info['nav']}/3d"):
-        os.makedirs(f"{config_info['nav']}/3d")
-    #sp3 file
-    sp3=conf.get("data","sp3_dir")
-    config_info['sp3']=f"{sp3}/{t.year():04}/{t.doy():03}"
-    if not os.path.exists(config_info['sp3']):
-        os.makedirs(config_info['sp3'])
-    #leo obs file
-    leoobs=conf.get("data","leoobs_dir")
-    config_info['leoobs']=f"{leoobs}/{t.year():04}/{t.doy():03}"
-    if not os.path.exists(f"{config_info['leoobs']}/3d"):
-        os.makedirs(f"{config_info['leoobs']}/3d")
-    #leo sp3 file
-    leosp3=conf.get("data","leosp3_dir")
-    config_info['leosp3']=f"{leosp3}/{t.year():04}/{t.doy():03}"
-    if not os.path.exists(config_info['leosp3']):
-        os.makedirs(config_info['leosp3'])  
-    #leo att file
-    leoatt=conf.get("data","leoatt_dir")
-    config_info['leoatt']=f"{leoatt}/{t.year():04}/{t.doy():03}"
-    if not os.path.exists(f"{config_info['leoatt']}/3d"):
-        os.makedirs(f"{config_info['leoatt']}/3d")
-    #leo sat
-    leosat=conf.get("start","leosys")
-    config_info['leosat']=leosat
-    #site_file=conf.get("data","site_list")
-    #config_info['site_list']=site_file
-    #project
-    project=conf.get("project","project")
-    config_info['project']=project
-    #product
-    product=conf.get("project","product")
-    config_info['product']=product
-    #leo sys dir
-    leosys_path=conf.get("project","sys")
-    config_info['leosys_path']=leosys_path
-    #bin_pod
-    bin_pod=conf.get("project","bin_pod")
-    config_info['bin_pod']=bin_pod
-    #bin_panda
-    bin_panda=conf.get("project","bin_panda")
-    config_info['bin_panda']=bin_panda
-    #script dir
-    script_dir=conf.get("project","script_dir")
-    config_info['script_dir']=script_dir
-    #data temporary save dir
-    tmp_save_dir=conf.get("project","tmp_save_dir")
-    config_info['tmp_save_dir']=tmp_save_dir
-    #log dir
-    log=conf.get("project","log_dir")
-    config_info['log']=log
-    #AC
-    ac=conf.get("start","AC")
-    config_info['AC']=ac
-    #time length
-    time_length=conf.get("start","time_length")
-    config_info['time_length']=time_length
-    return config_info
+    def nav_dir(self,t):
+        return self.data_info["nav_dir"]+f"/{t.str_year()}/{t.str_doy()}"
 
+    def obs_dir(self,t):
+        return self.data_info["obs_dir"]+f"/{t.str_year()}/{t.str_doy()}"
+
+    def leosp3(self,t):
+        return self.data_info["leosp3_dir"]+f"/{t.str_year()}/{t.str_doy()}"
+
+    def leoobs(self,t):
+        return self.data_info["leoobs_dir"]+f"/{t.str_year()}/{t.str_doy()}"
+
+    def leoatt(self,t):
+        return self.data_info["leoatt_dir"]+f"/{t.str_year()}/{t.str_doy()}"
+    
+    def leoslr(self,t):
+        return self.data_info["leoslr_dir"]+f"/{t.str_year()}/{t.str_month()}"
+    
+    def clk_dir(self,t):
+        return self.data_info["clk_dir"]+f"/{t.str_year()}/{t.str_doy()}"
+
+    def dcb_dir(self,t):
+        return self.data_info["dcb_dir"]+f"/{t.str_year()}/{t.str_month()}"
+
+    def sp3_dir(self,t):
+        return self.data_info["sp3_dir"]+f"/{t.str_year()}/{t.str_doy()}"
+
+    def bia_dir(self,t):
+        return self.data_info["bia_dir"]+f"/{t.str_year()}/{t.str_doy()}"
+    
+    def tmp_save_dir(self):
+        return self.data_info["tmp_save_dir"]
+        
 if __name__ == "__main__":
-    fname='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
-    t=gnss_time(2020,70)
-    config=data_config(fname)
-    LEO_Config=leo_config(t,config)
-    LEO_Config.read_upd_cf(fname)
-    #print (LEO_Config.work_dir)
-    cf="/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini"
-    t_com=gnss_time(2020,1)
-    info_com=read_config(cf,t_com)
-    print (info_com['product'])
-    print (info_com['project'])
+    pass

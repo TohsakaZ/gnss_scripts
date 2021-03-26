@@ -101,64 +101,8 @@ class multi_download:
                     return 
             else:
                 uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
-                self.editLeoFile(zip_f,save_path,src_f)
-                
-                if zip_f.find(".tgz") == -1:
-                    os.system(f"rm {save_path}/*.DBL")
-                    os.system(f"rm {save_path}/*.HDR")
-                    os.system(f"rm {save_path}/*.rnx")
-                    os.system(f"rm {save_path}/*.EFI")
-                    os.system(f"rm {save_path}/*.EEF")
-                    os.system(f"rm {save_path}/*cdf*")
-                else:
-                    os.system(f"rm {save_path}/*.rnx")
-                    os.system(f"rm {save_path}/*.txt")
-                    os.system(f"rm {save_path}/*.rpt")
+                #self.editLeoFile(zip_f,save_path,src_f)
         return
-    
-    def editLeoFile(self,zip_f,save_path,src_f,cdfdir='/home/iGMAS/software/pod/bin/cdf36_4-dist/bin'):
-        point_idx = zip_f.rfind(".")
-        idx = zip_f.find('.')
-        
-        if 'sw' in zip_f[0:2].lower():
-            obsName = zip_f[:point_idx] + '.rnx'
-            sp3Name = zip_f[:point_idx] + '.sp3'
-            attName = zip_f[:idx] + '_MDR_SAT_AT.cdf'
-        
-            if os.path.exists(f"{save_path}/{obsName}"):
-                movefile(f"{save_path}/{obsName}",f"{save_path}/{src_f}")
-                os.system(f'sed -i "s/SWARM POD  /SWARM-{src_f[3:4].upper()} ANT/g" {save_path}/{src_f}')
-            
-            if os.path.exists(f"{save_path}/{sp3Name}"):
-                movefile(f"{save_path}/{sp3Name}",f"{save_path}/{src_f}")
-                os.system(f'sed -i "s/M  cc GPS ccc cccc cccc cccc cccc ccccc ccccc ccccc ccccc/L SWARM-{src_f[3:4].upper()}/" {save_path}/{src_f}')
-                os.system(f"sed -i '/VL.*/d' {save_path}/{src_f}")
-            
-            if os.path.exists(f"{save_path}/{attName}"):
-                attfiletmp = attName + '_tmp'
-                os.system(f"{cdfdir}/cdfexport {save_path}/{attName} -batch text -text {save_path}/{attfiletmp} -initial horizontal")
-                os.system(f"{cdfdir}/convatt -i {save_path}/{attfiletmp} -o {save_path}/{src_f} -t SWARM-{src_f[-1:].upper()}")
-
-        elif 'gr' in src_f[0:2].lower():
-            convdir = '/home/iGMAS/software/pod/bin'
-            obsName_C = f"GPS1B_{zip_f[11:21]}_C_04.rnx"
-            sp3Name_C = f"GNV1B_{zip_f[11:21]}_C_04.txt"
-            attName_C = f"SCA1B_{zip_f[11:21]}_C_04.txt"
-            obsName_D = f"GPS1B_{zip_f[11:21]}_D_04.rnx"
-            sp3Name_D = f"GNV1B_{zip_f[11:21]}_D_04.txt"
-            attName_D = f"SCA1B_{zip_f[11:21]}_D_04.txt"
-            
-            os.system(f"{convdir}/convgnv_w -i {save_path}/{sp3Name_C} -o {save_path}/{src_f[:-4]}.sp3 -t GRACE-C")
-            os.system(f"{convdir}/convatt_w -i {save_path}/{attName_C} -o {save_path}/att_{src_f[-3:-1]}{src_f[4:7]}_grace-c -t GRACE-C")
-            os.system(f"{convdir}/convgnv_w -i {save_path}/{sp3Name_D} -o {save_path}/{src_f[0:3]}d{src_f[4:7]}.sp3 -t GRACE-D")
-            os.system(f"{convdir}/convatt_w -i {save_path}/{attName_D} -o {save_path}/att_{src_f[-3:-1]}{src_f[4:7]}_grace-d -t GRACE-D")
-            
-            movefile(f"{save_path}/{obsName_C}",f"{save_path}/{src_f}")
-            movefile(f"{save_path}/{obsName_D}",f"{save_path}/{src_f[0:3]}d{src_f[4:]}")
-            os.system(f"sed -i 's/RECNUM              RECTYPE             RECVERS             REC #/GRACE-C             BLACKJACK           UNDEF               REC #/' {save_path}/{src_f}")
-            os.system(f"sed -i 's/ANTNUM              ANTTYPE                                 ANT #/GRACE-C             GRACLEOANNTE                            ANT #/' {save_path}/{src_f}")
-            os.system(f"sed -i 's/RECNUM              RECTYPE             RECVERS             REC #/GRACE-D             BLACKJACK           UNDEF               REC #/' {save_path}/{src_f[0:3]}d{src_f[4:]}")
-            os.system(f"sed -i 's/ANTNUM              ANTTYPE                                 ANT #/GRACE-D             GRACLEOANNTE                            ANT #/' {save_path}/{src_f[0:3]}d{src_f[4:]}")
         
     def start(self):
         thread_num =min(len(self.download_list),self.max_thread_num) 
@@ -204,7 +148,10 @@ def ftp_download(domain,path,file_name,save_path):
     if os.path.exists(f"{save_path}/{file_name}"):
         #Add Compare local size and remote size
         with ftplib.FTP(domain,timeout=30) as myftp:
-            myftp.login()
+            if domain == "swarm-diss.eo.esa.int":
+                myftp.login('swarm0741','aphystio23')
+            else:
+                myftp.login()
             myftp.cwd(path)
             remote_size = myftp.size(file_name)
             local_size = os.path.getsize(f"{save_path}/{file_name}")

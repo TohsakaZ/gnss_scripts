@@ -39,6 +39,14 @@ def check_file_exist_ignore(file_path, exist_ignore):
     else:
         return True
 
+def compressfile(file_path,dst_path,delete_src=False):
+    if os.path.exists(file_path):
+        os.system(f'zip {dst_path} {file_path}')
+        if delete_src:
+            os.remove(file_path)
+    else:
+        logger.info(f'No {file_path}, please check!')
+
 @file_decorator("Uncompress",1)
 def uncompressfile(file_path,
                    delete_zip=False,

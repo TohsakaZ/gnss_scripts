@@ -2,20 +2,19 @@
 import os
 import logging
 import time
-import linecache
-from leo_app.leo_config import leo_config
-from utils.gnss_time import gnss_time
-from leo_app.cmd_leo import cmd_leo
-import xml.etree.ElementTree as et #读取xml文件
-from utils.config import data_config
-from utils.gnss_file import dcb_file,clk_file,sp3_file,nav_file,obs_file
-from utils.file_operation import read_sitelist,copyfile,movefile,uncompressfile
+import xml.etree.ElementTree as et
+from leo_app.leo_config import leo_config,leo_trans
+from utils.file_operation import read_sitelist,copyfile,removefile,movefile,create_dir,compressfile
+from utils.gnss_file import bia_file,sp3_file,nav_file,clk_file,leo_slr_file,leo_file,upd_file
+from utils.run import run
+from utils.transport import upload
 
-logger = logging.getLogger("main.leo_process")
+logger = logging.getLogger("main")
 
 def sat_sys(sys):
     syschar = ''
     syslist = []
+
     if 'G' in sys:
         syschar += 'G'
         syslist.append('GPS')
@@ -29,434 +28,569 @@ def sat_sys(sys):
         syschar += 'C'
         syslist.append('BDS')
     return syschar, syslist
-    
-def get_rec(leosys):
-    leosys_list=["swarm-a","swarm-b","swarm-c",'grace-a',"grace-b","grace-c","grace-d"]
-    rec=[]
-    if leosys_list[0] in leosys:
-        rec.append("swaa")
-    if leosys_list[1] in leosys:
-        rec.append("swab")
-    if leosys_list[2] in leosys:
-        rec.append("swac")
-    if leosys_list[3] in leosys:
-        rec.append("graa")
-    if leosys_list[4] in leosys:
-        rec.append("grab")
-    if leosys_list[5] in leosys:
-        rec.append("grac")
-    if leosys_list[6] in leosys:
-        rec.append("grad")
-    return rec
 
-def edit_att(fname,leosys):
-    os.system(f"cp {fname} {fname}_great")
-
-    line3 = linecache.getline(fname,3)
-    str=line3.split('  ',5)
-    info=[]
-    print(str)
-    for i in range(len(str)):
-        info.append(str[i].strip())
-
-    line_new=[]
-    line_new.append('%% Header of attitude data for LEO satellite\n')
-    line_new.append(f'% Satellite     {leosys.upper()}\n')
-    line_new.append(f"% Start time   {info[2]}   {info[3]}\n")
-    line_new.append(f"% End time     {info[4]}   {info[5]}\n")
-    line_new.append('% Time interval 1.0\n')
-    line_new.append('%% End of Header\n')
-    os.system(f"sed '1,3d' {fname} > {fname}_great")
-    for i in range(len(line_new)):
-        os.system(f"sed  -i '{i+1}i\{line_new[i]}' {fname}_great")
-    return 0
-
-def edit_obs(fname):
-    os.system(f"sed -i 's/GRAALEOANNTE    NONE                    ANT/GRAALEOANNTE                            ANT/' {fname}")
-    os.system(f"sed -i 's/GRABLEOANNTE    NONE                    ANT/GRABLEOANNTE                            ANT/' {fname}")
-    os.system(f"sed -i 's/GRACLEOANNTE    NONE                    ANT/GRACLEOANNTE                            ANT/' {fname}")
-    os.system(f"sed -i 's/GRADLEOANNTE    NONE                    ANT/GRADLEOANNTE                            ANT/' {fname}")
-    return 0
-
-def trimcor(obs_file,nav_file,bin_panda):
-    os.system(f"sed -i '/R0/,+3d' {nav_file}")
-    os.system(f"sed -i '/R1/,+3d' {nav_file}")
-    os.system(f"sed -i '/R1/,+3d' {nav_file}")
-    os.system(f"sed -i '/R2/,+3d' {nav_file}")
-    os.system(f"sed -i '/I0/,+7d' {nav_file}")
-    os.system(f"sed -i '/I1/,+7d' {nav_file}")
-
-    obs_orig=obs_file+'.orig'
-    if not os.path.exists(obs_orig):
-        result=os.system(f'{bin_panda}/trimcor {obs_file} -rnxn {nav_file} > trimcor.log')
-        if result != 0:
-            logger.info("This obs is invalid!")
-            exit(1)
-        else:
-            logger.info("Trimed successfully.")
-    return 0
-
-class gnss_leo():
-    def __init__(self,time,config,cmd,LEO):
-        self.t=time
-        self.config=config
-        self.command=cmd
-        self.LEO=LEO
+class leo_pod():
+    def __init__(self,time,leosat,config,cmd):
+        self.t = time
+        self.config = config
+        self.cmd = cmd
+        self.leoname = leosat
 
         #project
-        self.sys_dir=self.LEO.sys_dir
-        self.bin_panda=self.LEO.bin_panda
-        self.project=self.LEO.project
-        self.bin_script=self.LEO.script_dir
-        #self.work_dir=self.LEO.work_dir
-
-        #data
-        self.att_dir = self.LEO.att_dir
-        self.clk_dir = self.LEO.clk_dir
-        self.leolog_dir=self.LEO.log_dir
-        self.nav_dir = self.LEO.nav_dir
-        self.dcb_dir = self.LEO.dcb_dir
-        self.obs_dir = self.LEO.obs_dir
-        self.sp3_dir = self.LEO.sp3_dir
-        self.leosp3_dir = self.LEO.leosp3_dir
-        self.obs_3d_dir = self.LEO.obs_3d_dir
-
-        #other information
-        self.satsys=self.LEO.satsys
-        self.leosys=self.LEO.leosys
-        self.time_length=self.LEO.time_length
-        self.AC=self.LEO.AC
-        self.amb=self.LEO.amb
-
+        self.satsys = self.config.satsys()
+        self.leolong,self.slrname = leo_trans(self.leoname)
+        self.ac = self.config.ac()
+        self.amb_mode = self.config.amb_mode()
+        self.upd = self.config.upd()
         self.syschar,self.syslist=sat_sys(self.satsys)
-        self.rec=get_rec(self.leosys)
 
-        self.work_dir=f"{self.LEO.work_dir}/{self.LEO.leosys}"
-        if not os.path.exists(self.work_dir):
-            os.makedirs(self.work_dir)
-            
-        #files used
-        t_premon=self.t-31
-        self.leo_files={"sp3":sp3_file(self.t,self.config,self.AC),
-                        "sp3_pre":sp3_file(self.t-1,self.config,self.AC),
-                        "sp3_post1":sp3_file(self.t+1,self.config,self.AC),
-                        "sp3_post2":sp3_file(self.t+2,self.config,self.AC),
-                        "sp3_post3":sp3_file(self.t+3,self.config,self.AC),
-                        "dcb":dcb_file(t_premon,self.config),
-                        "nav":nav_file(self.t,self.config),
-                        "nav_pre":"",
-                        "nav_post1":"",
-                        "nav_post2":"",
-                        "nav_post3":"",
-                        "clk":clk_file(self.t,self.config,self.AC)}
-
-    def copy_sysfile(self):
-        sys_file=[f for f in os.listdir(self.sys_dir) if os.path.isfile(self.sys_dir+'/'+f)]
-        for f in sys_file:
-            copyfile(self.sys_dir+'/'+f,f)
-        with open('site_list', 'w') as f:
-            for i in range(len(self.rec)):
-                f.write(f" {self.rec[i]}\n")
-                f.close()
-        logger.info("copy sys_files finished!")
-
-    def copy_gnss_nav(self):
-        brdm=[]
-        save_dir=[]
-        brdm.append(self.leo_files['nav'].src_files[2])
-        save_dir.append(self.nav_dir)
-        save_dir.append(f"{self.nav_dir}/3d")
-
-        if self.time_length==0:
-            #print (save_dir[0]+'/'+brdm[0],brdm[0])
-            copyfile(save_dir[0]+'/'+brdm[0],brdm[0])
-            os.system(f"sed -i '/I0/,+7d' {brdm[0]}")
-            os.system(f"sed -i '/I1/,+7d' {brdm[0]}")
-            os.system(f"sed -i '/I2/,+7d' {brdm[0]}")
-        else:
-            #print (save_dir[1]+'/'+brdm[0],brdm[0])
-            copyfile(save_dir[1]+'/'+brdm[0],brdm[0])
-            os.system(f"sed -i '/I0/,+7d' {brdm[0]}")
-            os.system(f"sed -i '/I1/,+7d' {brdm[0]}")
-            os.system(f"sed -i '/I2/,+7d' {brdm[0]}")
-        logger.info("copy brdm file finshed!")
-        return brdm
-
-    def copy_gnss_sp3(self):
-        sp3_nav=[]
-        #sp3_nav.append(self.leo_files['sp3_pre'].src_files[0])
-        sp3_nav.append(self.leo_files['sp3'].src_files[0])
-        sp3_nav.append(self.leo_files['sp3_post1'].src_files[0])
-        sp3_nav.append(self.leo_files['sp3_post2'].src_files[0])
-        #if self.time_length==3:
-         #   sp3_nav.append(self.leo_files['sp3_post2'].src_files[0])
-          #  sp3_nav.append(self.leo_files['sp3_post3'].src_files[0])
-
-        #copyfile(self.leo_files['sp3_pre'].save_dir[0]+'/'+sp3_nav[0],sp3_nav[0])
-        copyfile(self.leo_files['sp3'].save_dir[0]+'/'+sp3_nav[0],sp3_nav[0])
-        copyfile(self.leo_files['sp3_post1'].save_dir[0]+'/'+sp3_nav[1],sp3_nav[1])
-        copyfile(self.leo_files['sp3_post2'].save_dir[0]+'/'+sp3_nav[2],sp3_nav[2])
-        #if self.time_length==3:
-         #   copyfile(self.leo_files['sp3_post2'].save_dir[0]+'/'+sp3_nav[3],sp3_nav[3])
-          #  copyfile(self.leo_files['sp3_post3'].save_dir[0]+'/'+sp3_nav[4],sp3_nav[4])
-        logger.info("copy sp3_gnss finished!")
-        return sp3_nav
-
-    def copy_clk(self):
-        if self.time_length==0:
-            save_dir=self.clk_dir
-            clk_file=f'{self.AC}{self.t.gwk()}{self.t.gwkd()}.clk'
-        else:
-            save_dir=self.clk_dir+'/3d'
-            clk_file=f'{self.AC}{self.t.gwk()}{self.t.gwkd()}.clk_3day'
-        copyfile(save_dir+'/'+clk_file,clk_file)
-        logger.info("copy clk file finished")
+        self.sys_dir = self.config.sys_dir()
+        self.bin_dir = self.config.great_dir()
+        self.work_dir = self.config.work_dir(self.t)
+        self.pdu_dir = self.config.pdu_dir(self.t)
+        self.applog_dir = self.work_dir + '/applog'       
+        self.process_dir = self.work_dir + '/info'
+        self.xml_dir = self.work_dir + '/xml'
+        self.log = self.work_dir + '/log'
+        self.log_tb = self.work_dir + '/log_tb'
+        print (self.work_dir)
         
-    def copy_leo_sp3(self):
-        sp3_leo=[]
-        save_dir=[]
-        t_pre=self.t-1
-        t_post1=self.t+1
-        t_post2=self.t+2
-        t_post3=self.t+3
+        self.leo_files = {
+            "nav": nav_file(self.t, self.config, time_length=3),
+            "dcb": bia_file(self.t, self.config, self.ac, time_length=3),
+            "clk": clk_file(self.t, self.config, self.ac, time_length=3),
+            "sp3": sp3_file(self.t, self.config, self.ac,time_length=3),
+            "upd": upd_file(self.t, self.config, time_length=3),
+            "slr": leo_slr_file(self.t + 1, self.config, self.slrname),
+            "leoobs": leo_file(self.t, self.config, self.leoname, 'gps', time_length=3),
+            "leoatt": leo_file(self.t, self.config, self.leoname, 'att', time_length=3),
+            "leosp3": leo_file(self.t+1, self.config, self.leoname, 'sp3')}
 
-        save_dir.append(f'{self.leosp3_dir}/{self.t.year():04}/{self.t.doy():03}')
-        save_dir.append(f'{self.leosp3_dir}/{t_post1.year():04}/{t_post1.doy():03}')
-        save_dir.append(f'{self.leosp3_dir}/{t_post2.year():04}/{t_post2.doy():03}')
+    def copy_sys_file(self):
+        '''
+        only copy xml files
+        other sys files use absolute path
+        '''
+        sysFiles = [f for f in os.listdir(self.sys_dir + '/xml')]
+        for f in sysFiles:
+            copyfile(self.sys_dir + '/xml/' + f, self.xml_dir + '/' + f, True)
+        logger.info("Copy xml files has finished!")  
 
-        sp3_leo.append(f'{self.rec[0]}{self.t.doy():03}0.sp3')
-        sp3_leo.append(f'{self.rec[0]}{t_post1.doy():03}0.sp3')
-        sp3_leo.append(f'{self.rec[0]}{t_post2.doy():03}0.sp3')
+    def prepare_data(self):
+        create_dir(self.applog_dir)
+        create_dir(self.process_dir)
+        create_dir(self.work_dir)
+        create_dir(self.xml_dir)
+        create_dir(self.log)
+        create_dir(self.log_tb)
 
-        os.system(f"sed -i 's#+    1        0#+    1   202  0#' {save_dir[0]}/{sp3_leo[0]}")
-        os.system(f"sed -i 's#+    1        0#+    1   202  0#' {save_dir[1]}/{sp3_leo[1]}")
-        os.system(f"sed -i 's#+    1        0#+    1   202  0#' {save_dir[2]}/{sp3_leo[2]}")
-        copyfile(save_dir[0]+'/'+sp3_leo[0],sp3_leo[0])
-        if self.time_length==3 or self.time_length==1:
-            copyfile(save_dir[1]+'/'+sp3_leo[1],sp3_leo[1])
-            copyfile(save_dir[2]+'/'+sp3_leo[2],sp3_leo[2])
-        logger.info("copy sp3_leo finished")
-        return sp3_leo
+        self.copy_sys_file()
+        logger.info("Prepare data has finished!")
 
-    def copy_att(self):
-        att=[]
-        save_dir=[]
-        att.append(f'att_{self.t.str_yr()}{self.t.doy():03}_{self.leosys}')
-        att.append(f'att_{self.t.str_yr()}{self.t.doy():03}_{self.leosys}_great')
-        save_dir.append(f"{self.att_dir}/{self.t.year():04}/{self.t.doy():03}")
-        save_dir.append(f"{self.att_dir}/{self.t.year():04}/{self.t.doy():03}/3d")
+    def edit_beg_end(self,fname,hour,minute,sec,time_length=3):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        gen = root.find('gen')
+        beg = gen.find('beg')
+        end = gen.find('end')
 
-        for i in range(len(self.rec)):
-            if self.time_length==0 and os.path.exists(save_dir[0]+'/3d/'+att[0]):
-                copyfile(save_dir[0]+'/'+att[0],att[0])
-                edit_att(att[0],self.leosys)
-                logger.info("copy att file finished!")
-            elif os.path.exists(save_dir[0]+'/3d/'+att[0]):
-                copyfile(save_dir[1]+'/'+att[0],att[0])
-                edit_att(att[0],self.leosys)
-                logger.info("copy att file finished!")
+        endtime = self.t + time_length - 1
+        if 'kin' in fname or 'turb' in fname or 'nav' in fname:
+            endhour = hour + 32 - 24*(time_length - 1)   
+        elif 'overlap' in fname:
+            endhour = hour + 4 - 24*(time_length - 1)  
+        elif 'orbsp3' in fname:
+            endhour = hour + 24 - 24*(time_length - 1)  
+        else:
+            endhour = hour + 30 - 24*(time_length - 1)
+
+        beg.text = f"{self.t.str_ymd()} {hour:02}:{minute:02}:{sec:02}"
+        end.text = f"{endtime.str_ymd()} {endhour:02}:{minute:02}:{sec:02}"
+        tree.write(fname)
+
+    def edit_ics(self,fname,inp=True):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        if 'turb' in fname:
+            outputs = root.find('outputs')
+            ics = outputs.find('ics')
+            ics.text = f' ics_{self.t.str_yeardoy()}_gps '
+        else:
+            if inp:
+                inputs = root.find('inputs')
+                ics = inputs.find('icsleo')
+                ics.text = f' ics_{self.t.str_yeardoy()}_{self.leoname} '
             else:
-                logger.info("WARNING:no att file")
-        
-
-    def copy_dcb(self):
-        dcb=[]
-        dcb.append(self.leo_files['dcb'].src_files[0])
-        dcb.append(self.leo_files['dcb'].src_files[1])
-        dcb.append(self.leo_files['dcb'].src_files[2])
-        copyfile(self.leo_files['dcb'].save_dir[0]+'/'+dcb[0],dcb[0])
-        copyfile(self.leo_files['dcb'].save_dir[0]+'/'+dcb[1],dcb[1])
-        copyfile(self.leo_files['dcb'].save_dir[0]+'/'+dcb[2],dcb[2])
-        logger.info("copy dcb files finished")
-        return dcb
-
-    def copy_leo_obs(self):
-        obs_leo=[]
-        save_dir=[]
-        save_dir.append(f"{self.obs_dir}")
-        save_dir.append(f"{self.obs_dir}/3d")
-        for i in range(len(self.rec)):
-            obs_leo.append(f"{self.rec[i]}{self.t.doy():03}0.{self.t.str_yr()}o")
-            if self.time_length==0:
-                copyfile(save_dir[0]+'/'+obs_leo[i],obs_leo[i])
-                trimcor(obs_leo[i],self.leo_files['nav'].src_files[2],self.bin_panda)
-                edit_obs(obs_leo[i])
-            else:
-                copyfile(save_dir[1]+'/'+obs_leo[i],obs_leo[i])
-                trimcor(obs_leo[i],self.leo_files['nav'].src_files[2],self.bin_panda)
-                edit_obs(obs_leo[i])
-        logger.info("copy obs files finished!")
-
-    def copy_all_file(self):
-        self.copy_sysfile()
-        self.copy_gnss_nav()
-        self.copy_gnss_sp3()
-        self.copy_leo_sp3()
-        # self.copy_att()
-        self.copy_clk()
-        self.copy_dcb()
-        self.copy_leo_obs()
-        logger.info("copy all files finished!")
-
-    def run_leo(self,cmd,fname):
-        result = os.system(cmd)
-        if result == 0:
-            logger.info(f'run {fname} is OK!')
-        else:
-            logger.error(f'run {fname} is failed!')
-            #exit(1)
-
-    def run_greatpart(self):
-        #edit xml
-        #run kinematic
-        #run dynamic
-        pass
-
-    def run_pandapart(self):   
-        if not os.path.exists(f"{self.work_dir}/tmp"):
-            os.makedirs(f"{self.work_dir}/tmp")
-        if not os.path.exists(f"{self.work_dir}/save_panda"):
-            os.makedirs(f"{self.work_dir}/save_panda")
-        os.system("rm -f att*")
-        # presrif
-        self.run_leo(self.command.cmd_presrif(self.t),"presrif")
-        os.system("sed -i '/G04/d' cf_net")
-        os.system(f"sed -i 's/{self.rec[0].upper()}         G.*/& {self.leosys.upper()}/g' cf_net")
-        os.system("rm P1P2*.DCB")
-        # sp3orb
-        self.run_leo(self.command.cmd_sp3orb_p(self.t),"sp3orb_panda")
-        os.system(f"mv orb_{self.t.year():04}{self.t.doy():03}_gns orb_{self.t.year():04}{self.t.doy():03}_gps")
-        os.system(f"csh {self.bin_panda}/sh_cf_net")
-
-        # Gspp
-        for i in range(len(self.rec)):
-            obs_leo=f"{self.rec[i]}{self.t.doy():03}0.{self.t.str_yr()}o"
-            self.run_leo(self.command.cmd_Gspp(obs_leo,self.t),"Gspp")
-        pos=f'{self.rec[0]}{self.t.doy():03}0.{self.t.str_yr()}o.pos'
-
-        # extkin
-        self.run_leo(self.command.cmd_extkin(pos),"extkin")
-        kin=f"kin_{self.t.year():04}{self.t.doy():03}_{self.leosys}"
-        os.system(f"sed -i 's/\%c .*/\%c L {self.leosys.upper()}/g' {kin}")  
-
-        # tb
-        if not os.path.exists('log'):
-            os.makedirs('log')
-        os.system("rm -f log/*.log")    
-        os.system(f"sed -i 's/-short 300/-short 300 -namb 100 -kin {kin}/' sh_tb_01")
-        os.system("sed -i 's/turboedit_kkz/turboedit/g' sh_tb_01")
-        if(self.rec[0][:-1] == 'jas'):
-            os.system('sed -i "s/-check_pc no/-check_pc yes 10000/" sh_tb_01')
-        os.system("chmod 777 sh_tb")
-        # temp=f"{self.bin_panda}/turboedit"
-        # os.system(f"sed -i 's#turboedit {self.rec[0]}#{self.bin_panda}/turboedit {self.rec[0]}#g' sh_tb_01")
-        
-        if not os.path.exists('log_save'):
-            os.makedirs('log_save')
-        if not os.path.exists('log_tb'):
-            os.makedirs('log_tb')
-        os.system("rm -f log_save/*.log")
-        os.system("rm -f log_tb/*.log")   
-        os.system("csh sh_tb")
-        os.system("cp log/*.log log_tb")
-        os.system("cp log/*.log log_save")
-
-        # Kinematic orbit determination
-        if os.path.exists(f"rec_{self.t.year():04}{self.t.doy():03}"):
-            os.system(f"mv rec_{self.t.year():04}{self.t.doy():03} rec_{self.t.year():04}{self.t.doy():03}_pre")
-        self.run_leo(self.command.cmd_lsq_p(),"lsq_panda")
-        self.run_leo(self.command.cmd_extclk(self.t),"extclk")
-        self.run_leo(self.command.cmd_extkin2(self.leosys,self.t,1),"extkin_K")
-
-        self.run_leo(self.command.cmd_lsq_p(),"lsq_panda")
-        self.run_leo(self.command.cmd_extclk(self.t),"extclk")
-        self.run_leo(self.command.cmd_extkin2(self.leosys,self.t,2),"extkin_K")
-
-        self.run_leo(self.command.cmd_lsq_p(),"lsq_panda")
-        self.run_leo(self.command.cmd_extkin2(self.leosys,self.t,3),"extkin_K")
-        self.run_leo(self.command.cmd_extclk(self.t),"extclk")
-
-        os.system(f'cp rec_{self.t.year():04}{self.t.doy():03} rec_{self.t.year():04}{self.t.doy():03}_save')
- 
-        # Dynamic orbit determination
-        os.system("sed -i 's/K1 CLK/D  CLK/' cf_net")
-        os.system("sed -i 's/Observation interval.*/Observation interval      =  10.0      ! seconds/g' cf_net")
-        if self.time_length==3 or self.time_length==1:
-            os.system(f"cp {self.AC}{self.t.gwk()}{self.t.gwkd()}.clk_3day clk_{self.t.year():04}{self.t.doy():03}")
-        else:
-            os.system(f"cp {self.AC}{self.t.gwk()}{self.t.gwkd()}.clk clk_{self.t.year():04}{self.t.doy():04}")
-
-        if os.path.exists('temp_line'):
-            os.system("rm temp_line")
-        self.run_leo(self.command.cmd_findkin(self.work_dir,kin),"findkin")
-        if os.path.exists('temp_line'):
-            tmp_line = linecache.getline('temp_line',1)
-            tmp_str = tmp_line.split(' ',5)
-        os.system("rm temp_line")
-        sod=int(tmp_str[0])
-        tmp_day=int(tmp_str[1])
-        tmp_hour=int(tmp_str[2])
-        tmp_min=int(tmp_str[3])
-        tmp_sec=int(tmp_str[4])
-        t_tmp=gnss_time(self.t.year(),self.t.doy()+tmp_day)
-        if self.time_length==3:
-            # This is for processing 70 hours data.
-            seslen=237600
-            seslen=seslen-sod-3600
-            os.system(f"sed -i 's#session length =.*#session length = {self.t.year():04}  {t_tmp.month():02}  {t_tmp.day():02} {tmp_hour}  33  {seslen} [GPST] ! year mo dd hh mi session_length(sec)#g' cf_net")
-        elif self.time_length==1:
-            # This is for processing 30 hours data.
-            seslen=108000
-            os.system(f"sed -i 's#session length =.*#session length = {self.t.year():04}  {t_tmp.month():02}  {t_tmp.day():02} 21  0  {seslen} [GPST] ! year mo dd hh mi session_length(sec)#g' cf_net")
-        else:
-            # This is for processing 24 hours data.
-            pass
+                outputs = root.find('outputs')
+                ics = outputs.find('icsleo')
+                ics.text = f' ics_{self.t.str_yeardoy()}_{self.leoname} '
+        tree.write(fname)
     
-        os.system("cp cf_net cf_orbdif")
-        self.run_leo(self.command.cmd_jday(tmp_day,self.t.year()),"jday")
-        os.system(f'{self.bin_panda}/jday {self.t.doy()+1} {self.t.year()} > Julian')
-        Jday=linecache.getline('Julian',1)
-        tmp_month2=Jday[0:2]
-        tmp_date2=Jday[2:4]
-        t_post=self.t+1
-        os.system(f"sed -i 's#session length =.*#session length = {t_post.year():04}  {t_post.month():02}  {t_post.day():02}  0 0  86400 [GPST] ! year mo dd hh mi session_length(sec)#g' cf_orbdif")
-        os.system("rm Julian")
+    def edit_orb(self,fname,inp=True):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        if 'kin' in fname:
+            if inp:
+                inputs = root.find('inputs')
+                orb = inputs.find('orb')
+                orb.text = f' orb_{self.t.str_yeardoy()}_gnss '
+            else:
+                outputs = root.find('outputs')
+                orb = outputs.find('orb')
+                orb.text = f' orb_{self.t.str_yeardoy()}_gnss '
+        else:
+            if inp:
+                inputs = root.find('inputs')
+                orb = inputs.find('orb')
+                orb.text = f' orb_{self.t.str_yeardoy()}_{self.leoname} '
+                if 'dyn' in fname:
+                    orb.text += f' orb_{self.t.str_yeardoy()}_gnss '
+            else:  
+                outputs = root.find('outputs')
+                orb = outputs.find('orb')
+                orb.text = f' orb_{self.t.str_yeardoy()}_{self.leoname} '
+        tree.write(fname)
 
-        os.system(f'cp {self.bin_script}/leo_app/sh_dynamic sh_dynamic')
-        os.system(f"sed -i 's#grace-c#{self.leosys}#g' sh_dynamic")
-        os.system(f"sed -i 's#2019222#{self.t.year():04}{self.t.doy():03}#g' sh_dynamic")
-        os.system(f"sed -i 's#grac223#{self.rec[0]}{self.t.doy()+1:03}#g' sh_dynamic")
+    def edit_rec_obs(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        gen = root.find('gen')
+        rec = gen.find('rec')
+        rec.text = f' {self.leoname} '
+        inputs = root.find('inputs')
+        rinexo = inputs.find('rinexo')
+        rinexo.text = '\n'
+        for i,f in enumerate(self.leo_files['leoobs'].src_files):
+            rinexo.text+=self.leo_files['leoobs'].save_dir[i]+'/'+f+"\n"
+        tree.write(fname)
+
+    def edit_nav(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        inputs = root.find('inputs')
+        rinexn = inputs.find('rinexn')
+        rinexn.text = '\n'
+        for i,f in enumerate(self.leo_files['nav'].src_files):
+            if 'brdm' in f:
+                rinexn.text += self.leo_files['nav'].save_dir[i]+'/'+f+"\n"
+        tree.write(fname)
+
+    def edit_sp3(self,fname,inp=True):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        if 'overlap' in fname:
+            inputs = root.find('inputs')
+            sp3 = inputs.find('sp3')
+            t_before = self.t - 1
+            sp3.text = f' {self.config.pdu_dir(self.t-1)}/SGG{self.leoname.upper()}{t_before.str_yeardoy()}0.SP3 '
+        else:
+            if inp:
+                inputs = root.find('inputs')
+                sp3 = inputs.find('sp3')
+                sp3.text = '\n'
+                for i,f in enumerate(self.leo_files['sp3'].src_files):
+                    sp3.text += self.leo_files['sp3'].save_dir[i]+'/'+f+"\n"
+                if 'dyn' in fname:
+                    sp3.text += self.leo_files['leosp3'].save_dir[-1]+'/'+self.leo_files['leosp3'].src_files[-1]+"\n"
+            else:
+                outputs = root.find('outputs')
+                sp3 = outputs.find('sp3')
+                sp3.text = f' SGG{self.leoname.upper()}{self.t.str_yeardoy()}0.SP3 '     
+
+        tree.write(fname)
+    
+    def edit_kin(self,fname,inp=True):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        if inp:
+            inputs = root.find('inputs')
+            sp3 = inputs.find('sp3')
+            if 'sp3orb' in fname:
+                sp3.text = f' kin_{self.t.str_yeardoy()}_{self.leoname} '
+            else:
+                sp3.text += f' kin_{self.t.str_yeardoy()}_{self.leoname}\n'
+        else:
+            outputs = root.find('outputs')
+            sp3 = outputs.find('sp3')
+            sp3.text = f' kin_{self.t.str_yeardoy()}_{self.leoname} '
+
+        tree.write(fname)
+
+    def edit_clk(self,fname,inp=True):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        if inp:
+            inputs = root.find('inputs')
+            clk = inputs.find('rinexc')
+            clk.text = '\n'
+            for i,f in enumerate(self.leo_files['clk'].src_files):
+                clk.text += self.leo_files['clk'].save_dir[i]+'/'+f+"\n"
+            clk.text += f' rec_{self.t.str_yeardoy()}\n '
+        else:
+            outputs = root.find('outputs')
+            clk = outputs.find('recclk')
+            clk.text = f' rec_{self.t.str_yeardoy()} '
+
+        tree.write(fname)
+
+    def edit_bias(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        inputs = root.find('inputs')
+        bias=inputs.find('biabern')
+        bias.text = '\n'
+        for i,f in enumerate(self.leo_files['dcb'].src_files):
+            bias.text += self.leo_files['dcb'].save_dir[i]+'/'+f+"\n"
+        tree.write(fname)
+
+    def edit_att(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        inputs = root.find('inputs')
+        att = inputs.find('attitude')
+        att.text = '\n'
+        for i,f in enumerate(self.leo_files['leoatt'].src_files):
+            att.text += self.leo_files['leoatt'].save_dir[i]+'/'+f+"\n"
+        tree.write(fname)
+
+    def edit_upd(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        inputs = root.find('inputs')
+        upd = inputs.find('upd')
+        upd.text = '\n'
+        for i,f in enumerate(self.leo_files['upd'].src_files):
+            upd.text += self.leo_files['upd'].save_dir[i]+'/'+f+"\n"
+        tree.write(fname)
+    
+    def edit_slr(self,fname,inp=True):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        if inp:
+            inputs = root.find('inputs')
+            npt = inputs.find('NPT')
+            npt.text = ' '
+            for i,f in enumerate(self.leo_files['slr'].src_files):
+                npt.text += self.leo_files['slr'].save_dir[i]+'/'+f+" "
+        else:
+            outputs = root.find('outputs')
+            slr = outputs.find('RESULT')
+            slr.text = f' slr_{self.t.str_yeardoy()}_{self.leoname} '
+        tree.write(fname)
+
+    def edit_edires(self,fname,shortnum,jumpnum,badnum):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        editres = root.find('editres')
+        short = editres.find('short_elisp')
+        short.text = shortnum
+        jump = editres.find('jump_elisp')
+        jump.text = jumpnum
+        bad = editres.find('bad_elisp')
+        bad.text = badnum
+        tree.write(fname)
+
+    def edit_ambflag(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        inputs = root.find('inputs')
+        ambflag = inputs.find('ambflag')
+        ambflag.text = f' ./log_tb/{self.leoname}{self.t.str_doy()}0.{self.t.str_yr()}o.log '
+        tree.write(fname)
+
+    def edit_res(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        inputs = root.find('inputs')
+        recover = inputs.find('recover')
+        recover.text = f' resfile_temp_{self.t.str_yeardoy()} '
+        tree.write(fname)
+
+    def ambfix_mode(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        ambiguity = root.find('ambiguity')
+        upd_mode = ambiguity.find('upd_mode')
+        if self.upd:
+            self.edit_upd(self,fname)
+            upd_mode.text = '    UPD    '
+        elif self.ac=='cod':
+            upd_mode.text = '    OSB    '
+        elif self.ac=='grm':
+            upd_mode.text = '    IRC    '
+        tree.write(fname)
         
-        logger.info("Begin dynamic......")
-        os.system(f"bash sh_dynamic {self.bin_panda}")
-        # print (self.command.cmd_orbsp3(self.t))
-        # self.run_leo(self.command.cmd_orbsp3(self.t),"orb2sp3")
-        # os.system(f'cp {self.bin_script}/leo_app/rd_pod_leo.sh rd_pod_leo.sh')
-        # os.system(f'cp {self.bin_script}/leo_app/leo_names leo_names')
-        # os.system(f"bash rd_pod_leo.sh {self.t.year()} {self.t.doy()} 1 {self.leosys} grm 30")
-        logger.info("orbit determination finished!")
-        os.system(f'cp {self.bin_script}/leo_app/sh_sp3orb sh_sp3orb')
-        os.system(f"csh sh_sp3orb {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo {self.leosys}")
-        logger.info("leo orbit product copy completed")
-        os.system(f'cp {self.bin_script}/leo_app/sh_slromc sh_slromc')
-        os.system(f"csh sh_slromc {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo {self.leosys}")
-        os.system(f'cp {self.bin_script}/leo_app/sh_overlap sh_overlap')
-        os.system(f"csh sh_overlap {self.t.year()} {self.t.doy()} 1 /home/iGMAS/project/leo D {self.leosys}")
+    def edit_ambcon(self,fname,inp=True):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        if inp:
+            inputs = root.find('inputs')
+            ambcon = inputs.find('ambcon')
+            ambcon.text = f' ambcon_{self.t.str_yeardoy()}_{self.leoname} '
+        else:
+            outputs = root.find('outputs')
+            ambcon = outputs.find('ambcon_leo')
+            ambcon.text = f' ambcon_{self.t.str_yeardoy()}_{self.leoname} '
+        tree.write(fname)
+
+    def edit_dif(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        outputs = root.find('outputs')
+        dif = outputs.find('orbdif')
+        if 'overlap' in fname:
+            dif.text = f" overlap_{self.t.str_yeardoy()}_{self.leoname} "
+        else:
+            dif.text = f" orbfit_{self.t.str_yeardoy()}_{self.leoname} "
+        tree.write(fname)
+
+    def edit_orbdif(self,fname,strd='STRD',fit='false'):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        orbdifleo = root.find('orbdifleo')
+        leo = orbdifleo.find('leo')
+        tran = orbdifleo.find('trans')
+        fitleo = orbdifleo.find('fit')
+        leo.text = f' {self.leolong.upper()} '
+        tran.text = f' {strd} '
+        fitleo.text = f' {fit} '
+        tree.write(fname)
+
+    def edit_leo(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        leo = root.find('LEO')
+        sat = leo.find('sat')
+        sat.text = f' {self.leolong.upper()} '
+        tree.write(fname)
+
+    def edit_sp3orbm(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        sp3orb = root.find('sp3orb')
+        sat = sp3orb.find('sat')
+        sat.text = f' {self.leolong.upper()} '
+        tree.write(fname)
+
+    def edit_orbsp3m(self,fname,intvnum='10'):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        orbsp3 = root.find('orbsp3')
+        sat = orbsp3.find('sat')
+        sat.text = f' {self.leolong.upper()} '
+        intv = orbsp3.find('intv')
+        intv = f' {intvnum} '
+        tree.write(fname)
+
+    def edit_upd(self,fname):
+        tree = et.parse(fname)
+        root = tree.getroot()
+        inputs = root.find('inputs')
+        upd = inputs.find('upd')
+        if self.upd:
+            pass
+        else:
+            upd.text = f'\n'
+        tree.write(fname)
+
+    def edit_podkin(self,fname):
+        if not os.path.exists(fname):
+            logger.error(f"Don't give {fname}")
+            exit(1)
         
+        self.edit_beg_end(fname,20,0,0)
+        self.edit_rec_obs(fname)
+        self.edit_orb(fname)
+        self.edit_att(fname)
+        self.edit_bias(fname)
+        self.edit_clk(fname)
+        self.edit_sp3(fname)
+        self.edit_kin(fname)
+        self.edit_kin(fname,False)
+        self.edit_clk(fname,False)
+        self.edit_orb(fname,False)
+
+    def edit_poddyn(self,fname,process=1):
+        if not os.path.exists(fname):
+            logger.error(f"Don't give {fname}")
+            exit(1)
+        
+        self.edit_beg_end(fname,21,0,0)
+        self.edit_rec_obs(fname)
+        self.edit_ambcon(fname)
+        self.edit_ambflag(fname)
+        self.edit_res(fname)
+        self.edit_sp3(fname)
+        #self.edit_sp3(fname,False)
+        self.edit_att(fname)
+        self.edit_bias(fname)
+        self.edit_clk(fname)
+        self.edit_orb(fname)
+        self.edit_ics(fname)
+        self.edit_slr(fname)
+        self.edit_upd(fname)
+        self.edit_dif(fname)
+        self.edit_ambcon(fname,False)
+        self.edit_slr(fname,False)
+        self.edit_ics(fname,False)
+        self.edit_clk(fname,False)
+        self.edit_orb(fname,False)
+        self.ambfix_mode(fname)
+        if process == 1:
+            self.edit_edires(fname,'120','100','100')
+        elif process == 2:
+            self.edit_edires(fname,'120','80','80')
+        elif process == 3:
+            self.edit_edires(fname,'120','60','60')
+        self.edit_orbdif(fname)
+        self.edit_leo(fname)
+
+    def edit_sp3orb(self,fname):
+        self.edit_beg_end(fname,21,0,0)
+        self.edit_kin(fname)
+        self.edit_sp3orbm(fname)
+        self.edit_orb(fname,False)
+
+    def edit_turboedit(self,fname):
+        self.edit_beg_end(fname,20,0,0)
+        self.edit_rec_obs(fname)
+        self.edit_nav(fname)
+        self.edit_ics(fname)
+
+    def edit_overlap(self,fname):
+        self.edit_beg_end(fname,22,0,0,time_length=2)
+        self.edit_sp3(fname)
+        self.edit_orb(fname)
+        self.edit_orbdif(fname,' ')
+        self.edit_dif(fname)
+    
+    def edit_orbsp3(self,fname):
+        self.edit_beg_end(fname,24,0,0)
+        self.edit_orb(fname)
+        self.edit_orbsp3m(fname)
+        self.edit_sp3(fname,False)
+
+    def edit_all_xml(self):
+        print (self.xml_dir + '/' + 'pod-kin.xml')
+        print (self.xml_dir + '/' + 'pod-dyn.xml')
+        print (self.xml_dir + '/' + 'turboedit.xml')
+        print (self.xml_dir + '/' + 'sp3orb.xml')
+        print (self.xml_dir + '/' + 'orbsp3.xml')
+        print (self.xml_dir + '/' + 'overlap.xml')
+        self.edit_podkin(self.xml_dir + '/' + 'pod-kin.xml')
+        self.edit_poddyn(self.xml_dir + '/' + 'pod-dyn.xml')
+        self.edit_turboedit(self.xml_dir + '/' + 'turboedit.xml')
+        self.edit_sp3orb(self.xml_dir + '/' + 'sp3orb.xml')
+        self.edit_orbsp3(self.xml_dir + '/' + 'orbsp3.xml')
+        self.edit_overlap(self.xml_dir + '/' + 'overlap.xml')
+        logger.info("Edit all xml files has finished!")
+
+    def run_great(self,cmd,fname):
+        great_time_beg = time.time()
+        result = run(cmd)
+        if result == 0:
+            logger.info(f'Run {fname} is OK!')
+        else:
+            logger.error(f'Run {fname} is failed!')
+            exit(1)
+        great_time_end = time.time()
+        great_dur = great_time_end-great_time_beg
+        logger.info (f"Running {fname} has used {great_dur}s")
+
+    def run_pod_float(self):
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'turboedit.xml','turboedit'),'turboedit')
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-kin.xml','sp3orb'),'sp3orbnav')
+        for i in range(3):
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-kin.xml','podlsq'),'podkin')
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'sp3orb.xml','sp3orb'),'sp3orb')
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','oi','leo'),'oi')
+        self.backup_applog(0)
+
+        for i in range(3):      
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','podlsq'),'poddyn')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','oi','leo'),'oi')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','orbfitleo'),'orbfitleo')
+            self.backup_applog(i+1)
+
+        for i in range(3):
+            self.edit_poddyn(self.xml_dir + '/' + 'pod-dyn.xml',i)
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','editres'),f'editres {i} loop')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','podlsq'),'poddyn')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','oi','leo'),'oi')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','orbfitleo'),'orbfitleo')
+            self.backup_applog(i+4)
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','slr'),'slr float')
+            
+    def run_pod_fix(self):
+        for i in range(2):
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','ambfixD'),'ambfixD')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','podlsq','ambfix'),'poddyn')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','oi','leo'),'oi')
+            self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','orbfitleo'),'orbfitleo')
+            self.backup_applog(i+7)
+
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'pod-dyn.xml','slr'),'slr fix')
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'orbsp3.xml','orbsp3'),'orbsp3')
+        self.run_great(self.cmd_leopod(self.xml_dir + '/' + 'overlap.xml','orbfitleo'),'overlap')
+
+    def backup_applog(self,loop=0):
+        icsFile = f'{self.work_dir}/ics_{self.t.str_yeardoy()}_{self.leoname}'
+        orbFile = f'{self.work_dir}/orb_{self.t.str_yeardoy()}_{self.leoname}'
+        recFile = f'{self.work_dir}/rec_{self.t.str_yeardoy()}'
+        resFile = f'{self.work_dir}/resfile_temp_{self.t.str_yeardoy()}'
+        difFile = f'{self.work_dir}/orbfit_{self.t.str_yeardoy()}_{self.leoname}'
+        slrFile = f'{self.work_dir}/slr_{self.t.str_yeardoy()}_{self.leoname}'
+
+        applogFiles=['great_preedit.app_log','great_oi.app_log','orbdifleo.log','orbsp3.log',
+                     'great_podlsq.app_log','great_editres.app_log','ambfixD.log','slr.log']
+        
+        for f in applogFiles:
+            movefile(self.applog_dir + '/' + f, self.applog_dir + '/' + f + '_' + loop)
+                        
+        '''
+        copy processing files to backup dir
+        '''
+        copyfile(icsFile, self.process_dir + '/' + f'ics_{loop}')
+        copyfile(orbFile, self.process_dir + '/' + f'orb_{loop}')
+        copyfile(recFile, self.process_dir + '/' + f'rec_{loop}')
+        copyfile(resFile, self.process_dir + '/' + f'res_{loop}')
+        copyfile(slrFile, self.process_dir + '/' + f'slr_{loop}')
+        copyfile(difFile, self.process_dir + '/' + f'orbfit_{loop}')
+        
+    def copy2pdu(self):
+        '''copy slr, sp3, dif to pdu_dir'''
+        slrFile = f'{self.work_dir}/slr_{self.t.str_yeardoy()}_{self.leoname}'
+        difFile = f'{self.work_dir}/orbfit_{self.t.str_yeardoy()}_{self.leoname}'
+        sp3File = f'{self.work_dir}/SGG{self.leoname.upper()}{self.t.str_yeardoy()}0.SP3'
+
+        copyfile(slrFile, self.pdu_dir + '/' + slrFile)
+        copyfile(difFile, self.pdu_dir + '/' + difFile)
+        copyfile(sp3File, self.pdu_dir + '/' + sp3File)
+
+    def upload_main(self):
+        host = "172.18.120.0"
+        username = "zhenghongjie"
+        password = "zhenghongjie"
+
+        slrFile = f'{self.work_dir}/slr_{self.t.str_yeardoy()}_{self.leoname}'
+        difFile = f'{self.work_dir}/orbfit_{self.t.str_yeardoy()}_{self.leoname}'
+        sp3File = f'{self.work_dir}/SGG{self.leoname.upper()}{self.t.str_yeardoy()}0.SP3'
+        overlapFile = f'{self.work_dir}/overlap_{self.t.str_yeardoy()}_{self.leoname}'
+        slrFile_hq = f'{self.work_dir}/slr_{self.t.str_yeardoy()}_{self.leoname}_hq'
+
+        orb_dir = f"/data/iGMAS/gnss_product/products/leo_orbit/{t.gwk()}"
+        slr_dir = f'/data/iGMAS/gnss_product/leo_orbit/{self.t.str_year()}'
+
+        pdu = [sp3File + '.gz']
+        slr = [slrFile,slrFile_hq]
+        dif = [sp3File,overlapFile]
+        
+        os.chdir(self.pdu_dir)
+        compressfile(sp3File, sp3File + '.gz')        
+        upload(pdu,host,username,password,orb_dir)
+        upload(slr,host,username,password,slr_dir)
+        upload(dif,host,username,password,slr_dir) 
+        logger.info(f"Upload orb of {t.str_ymdh()} finished!")
+    
 if __name__ == "__main__":
-    t=gnss_time(2019,241)
-    fname='/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini'
-    command=cmd_leo()
-    config=data_config('/home/iGMAS/Scripts/templates/leo_sysdata/leo_config_cs.ini')
-    LEO=leo_config(t,config)
-    LEO.read_upd_cf(fname)
-    leo=gnss_leo(t,config,command,LEO)
-    if not os.path.exists(leo.work_dir):
-        os.makedirs(leo.work_dir)
-    os.chdir(leo.work_dir)
-    #leo.copy_sysfile()
-    leo.copy_all_file()
-    #leo.edit_all_xml()
-    leo.run_pandapart()
-    #leo.run_greatpart()
-    #pass
+    pass
