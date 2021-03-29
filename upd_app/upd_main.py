@@ -20,7 +20,7 @@ from utils.run import run
 from utils.transport import upload
 from utils.config import gnss_config
 from utils.send_email import send_upd_report
-from utils.gnss_file import dcb_file,snx_file,clk_file,sp3_file,nav_file,obs_file
+from utils.gnss_file import dcb_file,snx_file,clk_file,sp3_file,nav_file,obs_file,dcb_triple_file
 from utils.file_operation import read_sitelist,read_snxfile,copyfile,movefile
 from utils.decorator import process_logger_decorator
 
@@ -175,7 +175,7 @@ class gnss_upd():
         time_premon = self.t - 40
 
         self.gnss_files = {
-            "dcb": dcb_file(time_premon, self.config),
+            "dcb": dcb_triple_file(self.t, self.config),
             "nav": nav_file(self.t,self.config),
             "snx": snx_file(time_premon, self.config),
             "sp3": sp3_file(self.t, self.config, AC=self.AC),
@@ -187,7 +187,7 @@ class gnss_upd():
         gmt = time.gmtime()
         time_now = gnss_time(gmt.tm_year,gmt.tm_yday)
         if (time_now.mjd - self.t.mjd) > 40:
-            self.gnss_files["dcb"] = dcb_file(self.t,self.config)
+            self.gnss_files["dcb"] = dcb_triple_file(self.t,self.config)
             self.gnss_files["snx"] = snx_file(self.t,self.config)
 
 

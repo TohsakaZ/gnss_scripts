@@ -468,9 +468,10 @@ class dcb_triple_file(gnss_file):
 
         self.src_files.append(self.zip_files[-1][:-3])
 
-        self.address.append(f"/gps/products/mgex/dcb/{self.t.str_year()}")
+        self.address.append(f"/pub/gps/products/mgex/dcb/{self.t.str_year()}")
 
-        self.domain = CDDIS_HTTP_DOMAIN
+        self.domain = WHU_DOMAIN
+        self.method = FTP
 
         self.save_dir.append(config.dcb_dir(self.t))
     
