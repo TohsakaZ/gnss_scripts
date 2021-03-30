@@ -24,3 +24,7 @@ This is python scripts for iGMAS projects
 ### Python install requirement
 install : pip install -r requirements.txt
 ouptut  : pip freeze >requirements.txt
+
+
+### git clone
+git clone git@202.114.120.2:Scripts.git

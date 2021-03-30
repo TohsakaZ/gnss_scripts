@@ -12,7 +12,7 @@ from pod_app.cmd_great import cmd
 from pod_app.panda_log import tb_main
 from pod_app.pod_config import read_config
 from pod_app.download_gnss import download_main
-from utils.file_operation import copyfile,create_dir
+from utils.file_operation import copyfile,removefile
 from utils.transport import upload
 
 logger = logging.getLogger("main")
@@ -79,23 +79,9 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
 
         pod = gnss_pod(t,config,command,dir,info,pod_type)
         clear_work_data(pod.work_dir,True)
-
-        '''new version process '''
-        pod.pod_download()
-        pod.pod_prepare()
-        if is_preare:
-            continue
-        pod.pod_main()  
-        #pod.pod_prepare_tmp()
-        continue
-
-        '''trimcor obs files'''
-        trimcor_multi(t.year(),t.doy())
-        tb_main(t.year(),t.doy(),pod_type,f'{pod.work_dir}/turboedit12.xml')
-        os.chdir(pod.work_dir)
-        pod.prepare_data()
-        pod.edit_all_xml()
         
+        pod.pod_prepare()
+
         if is_preare:
             pod.run_great(pod.cmd.cmd_preedit(),"preedit")
             pod.run_great(pod.cmd.cmd_oi(),"oi")
@@ -103,14 +89,12 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
             pod.edit_pod()
             pod.run_great(pod.cmd.cmd_oi(),"oi")
             continue
-        if pod.amb_mode=='0':
-            pod.run_pod_float()
         else:
-            pod.run_pod_fix()
-        
-        run_compare(t,'orb')
-        run_compare(t,'clk')
-        upload_main(t)
+            pod.pod_main() 
+            if pod_type == 'scheduler':
+                run_compare(t,'orb')
+                run_compare(t,'clk')
+                upload_main(t)
         
     time_finish=time.time()
     time_process=time_finish-time_start
@@ -124,7 +108,7 @@ def run_compare(t,prod_type):
     if prod_type == 'orb':
         control = 16
     elif prod_type == 'clk':
-        control = 3
+        control = 14
     
     t = t - control + 1
 
@@ -139,7 +123,8 @@ def run_compare(t,prod_type):
         if prod_type == 'orb':
             pod.dif_orb()
         elif prod_type == 'clk':
-            pod.dif_clk()
+            pod.dif_clk(intv=30)
+            pod.dif_clk(intv=300)
     else:
         logger.inf(f"No project of {t.year()} {t.doy()}!")
 
@@ -150,19 +135,18 @@ def upload_main(t):
     
     pdu = []
     slr = []
-    overlap_code = []
-    overlap_gfz = []
-    overlap_wum = []
     
     pdu_dir = f"{dir['pdu']}/{t.year():04}/{t.doy():03}"
     os.chdir(pdu_dir)
 
-    ### upload orb and clk
+    ### upload orb, clk_300s and clk_30s
     pdu.append(f"GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3.gz")
     pdu.append(f"GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_CLK.CLK.gz")
+    pdu.append(f"GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_30S_CLK.CLK.gz")
     ### zip orb and sp3 files
     os.system(f"zip GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3.gz GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_ORB.SP3")
     os.system(f"zip GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_CLK.CLK.gz GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_05M_CLK.CLK")
+    os.system(f"zip GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_30S_CLK.CLK.gz GRT0MGXRAP_{t.year():04}{t.doy():03}0000_01D_30S_CLK.CLK")
     dst_dir = f"/data/iGMAS/gnss_product/products/gnss_orbit/rapid/{t.gwk()}"
     upload(pdu,host,username,password,dst_dir)
     logger.info(f"Upload orb and clk of {t.year()}-{t.doy()} finished!")
@@ -184,10 +168,9 @@ def upload_main(t):
 
     for i in range(len(ACs)):
         dst_dir = f'/data/iGMAS/gnss_product/orb_rapid/quality/{ACs[i]}'
-        os.system(f"cp {overlap[i]} {dif[0]}")
+        copyfile(overlap[i],dif[0])
         upload(dif,host,username,password,dst_dir) 
-        if os.path.exists(dif[0]):
-            os.remove(dif[0])
+        removefile(dif[0])
     logger.info(f"Upload orbdif of {t_pre.year()}-{t_pre.doy()} finished!")
 
 if __name__ == "__main__":

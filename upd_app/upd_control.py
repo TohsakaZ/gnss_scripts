@@ -48,7 +48,7 @@ class upd_ctl_pool:
                 self.fail.setdefault(task.t.mjd,[]).append(task)
                 continue
             self.finish.setdefault(task.t.mjd,[]).append(task)
-            self.logger.info(task_info+"Success!")
+            self.logger.info(task_info+" Success!")
 
     def upload_pdu():
         pass

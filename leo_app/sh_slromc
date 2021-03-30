@@ -37,8 +37,10 @@ while ($count)
    set mm_n = `printf "%2s" "$mm_n"`
    set dd_n = `printf "%2s" "$dd_n"`
    # if ( ! -e $tmpdir/$longname'_'$yyyy$mm_n'.npt') then
-	wget -r -c -nc -np -nd ftp://cddis.gsfc.nasa.gov/pub/slr/data/npt_crd/$longname/$yyyy/$longname'_'$yyyy$mm_n'.npt' -P $tmpdir/
+	#wget -r -c -nc -np -nd ftp://cddis.gsfc.nasa.gov/pub/slr/data/npt_crd/$longname/$yyyy/$longname'_'$yyyy$mm_n'.npt' -P $tmpdir/
+    curl -c .urs_cookies -b .urs_cookies -n -L  "https://cddis.nasa.gov/archive/slr/data/npt_crd/$longname/$yyyy/{$longname}_{$yyyy$mm_n}.npt" -O
 	# endif
+    mv {$longname}_{$yyyy$mm_n}.npt $tmpdir/
   set fitdir = /home/iGMAS/gnss_product/leo/orbfit/$yyyy/$cdoy1
   if (! -d $fitdir) mkdir -p $fitdir
   if ( -e $workdir/$yyyy$cdoy/$sat) then

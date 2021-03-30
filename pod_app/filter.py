@@ -170,15 +170,15 @@ class filter_pod():
                 bad_sat_pc.append(lei[i].sat[index_max_pc])
                 bad_sta_pc.append(lei[i].sta[index_max_pc])
         #print (big_sat_lc,big_sta_lc)  
-        print (sort_lis(big_sat_lc),sort_lis(big_sta_lc))
-        print (sort_lis(big_sat_pc),sort_lis(big_sta_pc))
+        #print (sort_lis(big_sat_lc),sort_lis(big_sta_lc))
+        #print (sort_lis(big_sat_pc),sort_lis(big_sta_pc))
         #print (len(big_sat_lc),len(big_sta_lc))   
         #print (big_sat_pc,big_sta_pc)
         #print (len(big_sat_pc),len(big_sta_pc))
         #print (bad_sat_lc,bad_sta_lc)
-        print (sort_lis(bad_sat_lc),sort_lis(bad_sta_lc))
+        #print (sort_lis(bad_sat_lc),sort_lis(bad_sta_lc))
         #print (len(bad_sat_lc),len(bad_sta_lc))
-        print (sort_lis(bad_sat_pc),sort_lis(bad_sta_pc))
+        #print (sort_lis(bad_sat_pc),sort_lis(bad_sta_pc))
         #print (len(bad_sat_pc),len(bad_sta_pc))
 
         '''find satellite or sation whose lc or pc bigger than given threshold by frequency'''
@@ -212,8 +212,9 @@ class filter_pod():
         #con_sat_lc = find_max_cons(big_sat_lc,'sat')
         return remove_sat_pc,remove_sta_pc,remove_sat_lc,remove_sta_lc,remove_sat_pc_max,remove_sta_pc_max,remove_sat_lc_max,remove_sta_lc_max
 
-    def filter_brd(self):
-        orbfit_file=f"{self.work_dir}/orbfit{self.t.year():04}{self.t.doy():03}"
+    def filter_brd(self,orbfit_file=''):
+        if len(orbfit_file) == 0:
+            orbfit_file=f"{self.work_dir}/orbfit{self.t.year():04}{self.t.doy():03}"
         if os.path.exists(orbfit_file):
             orbfitFile=orbfit_file
         elif os.path.exists(orbfit_file[:-7]):
@@ -237,6 +238,7 @@ class filter_pod():
 
         strr1=[]
         strr2=[]
+        
         for strr in str1:
             if strr != '' and strr != '\n':
                 strr1.append(strr.replace("\n",""))
@@ -244,17 +246,23 @@ class filter_pod():
             if strr != '' and strr != '\n':
                 strr2.append(strr.replace("\n",""))       
 
-        for i in range(1,len(strr2)):
-            if strr1 != '' and len(strr2[i]) < 5:
+        for i in range(2,len(strr1)):
+            if strr1 != '':
                 sat.append(strr1[i])
-            else:
-                badsat.append(strr1[i+1])
-            if strr2 != '' and len(strr2[i]) < 5:
-                rms.append(strr2[i])
-        logger.info (f"Filter_brd: badsat: {badsat} in orbfit!")
+        for i, r in enumerate(strr2):
+            if len(r) < 5 and i != 1 and i != 0:
+                rms.append(r)
+            elif len(r) >= 5 and i != 1 and i != 0:
+                rms.append(r[0:3])
+                rms.append(r[3:])
+        for i,r in enumerate(rms):
+            if len(r) >= 5:
+                badsat.append(sat[i])
+        
         for ss in badsat:
             remove_sat(ss)
         removefile(tmp)
+        logger.info (f"Filter_brd: badsat: {badsat} in orbfit!")
         return badsat
             
     def filter_log(self,sites,pod_pro='great',max_thread=4):
@@ -469,7 +477,8 @@ def remove_sat(sat):
             os.system(f"sed -i 's\{sat} \   \g' xml/pod.xml")
             os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")       
             os.system(f"sed -i 's\{sat} \   \g' xml/gns_pod.xml")      
-    elif sat != 'G08':
+    #elif sat != 'G08':
+    else:
         if not os.path.exists('xml'):
             sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml','pce.xml']
             for f in sysFiles:

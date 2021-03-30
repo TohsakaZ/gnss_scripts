@@ -61,7 +61,7 @@ class gnss_ppp():
 
         self.gnss_files = {
             "nav": download.nav_file(self.t,self.config),
-            "dcb": download.dcb_file(self.t, self.config),
+            "dcb": download.dcb_triple_file(self.t, self.config),
             "snx": download.snx_file(time_premon, self.config),
             "sp3": download.sp3_file(self.t, self.config, AC=self.AC),
             "sp3_pre": download.sp3_file(time_pre, self.config, AC=self.AC),

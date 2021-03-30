@@ -82,23 +82,28 @@ class multi_download:
         self.__make_dirs(save_path)
 
         logger.debug("make dirs end")
-
+        
         if not self.download_func(domain,path,zip_f,save_path):
             self.__add_error_info(idx)
             return
-
-        if zip_f.find(".Z") != -1 or zip_f.find(".gz") != -1 :
-            try:
+        
+        if zip_f.find(".Z") != -1 or zip_f.find(".gz") != -1 or zip_f.find(".tgz") != -1:
+            if zip_f.find(".ZIP") == -1 and zip_f.find(".tgz") == -1:
+                
+                try:
+                    uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
+                    point_idx = zip_f.rfind(".")
+                    if zip_f[:point_idx] != src_f :
+                        movefile(f"{save_path}/{zip_f[:point_idx]}",f"{save_path}/{src_f}")
+                except RuntimeError:
+                    logger.exception()
+                    self.__add_error_info(idx)
+                    return 
+            else:
                 uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
-                point_idx = zip_f.rfind(".")
-                if zip_f[:point_idx] != src_f :
-                    movefile(f"{save_path}/{zip_f[:point_idx]}",f"{save_path}/{src_f}")
-            except RuntimeError:
-                logger.exception()
-                self.__add_error_info(idx)
-                return 
+                #self.editLeoFile(zip_f,save_path,src_f)
         return
-
+        
     def start(self):
         thread_num =min(len(self.download_list),self.max_thread_num) 
         logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num} Download Method is {self.method}")
@@ -143,7 +148,10 @@ def ftp_download(domain,path,file_name,save_path):
     if os.path.exists(f"{save_path}/{file_name}"):
         #Add Compare local size and remote size
         with ftplib.FTP(domain,timeout=30) as myftp:
-            myftp.login()
+            if domain == "swarm-diss.eo.esa.int":
+                myftp.login('swarm0741','aphystio23')
+            else:
+                myftp.login()
             myftp.cwd(path)
             remote_size = myftp.size(file_name)
             local_size = os.path.getsize(f"{save_path}/{file_name}")

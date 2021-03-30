@@ -1,15 +1,10 @@
 #-*- coding-f:utf-8 -*-
 
 import os
-from ultra_pod_app.ultra_pod_config import igu_config
 
-class cmd():
-    def __init__(self,utc):
-        self.t=utc.t
-        self.hour=utc.hour
-        igu_cf=igu_config(utc)
-        data,proj,config=igu_cf.read_config()
-        self.bin_dir=proj['bin_great']
+class igu_cmd():
+    def __init__(self,bin_dir):
+        self.bin_dir = bin_dir
 
     def cmd_preedit(self,fname):
         cmd_preedit = f"{self.bin_dir}/great_preedit -x {fname} 2>&1"
@@ -21,7 +16,6 @@ class cmd():
 
     def cmd_orbfit(self,fname):
         cmd_orbfit = f"{self.bin_dir}/great_orbfit -x {fname} 2>&1"
-        #cmd_orbfit = f"/home/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_orbfit -x {fname}"
         return cmd_orbfit
 
     def cmd_pod(self,fname):
@@ -40,8 +34,8 @@ class cmd():
         cmd_editres_1 = f"{self.bin_dir}/great_editres -x {fname} 2>&1"
         return cmd_editres_1
 
-    def cmd_editres_2(self):
-        cmd_editres_2 = f"{self.bin_dir}/great_editres -x editres_2.xml 2>&1"
+    def cmd_editres_2(self,fname):
+        cmd_editres_2 = f"{self.bin_dir}/great_editres -x {fname} 2>&1"
         return cmd_editres_2
 
     def cmd_orbdif(self,fname):
@@ -53,18 +47,26 @@ class cmd():
         return cmd_ambfix
 
     def cmd_slr(self,fname):
-        cmd_slr=f"{self.bin_dir}/great_slr -x great-slr.xml"
+        cmd_slr=f"{self.bin_dir}/great_slr -x {fname}"
         cmd_slr=f"/home/iGMAS/software/slr2/build/Bin/great_slr -x {fname} 2>&1"
         return cmd_slr
 
-    def cmd_turboedit(self,tb_file,thread=-1):
-        if thread == -1:
-            cmd_turboedit=f"{self.bin_dir}/great_turboedit -x turboedit12.xml"
-        else:
-            cmd_turboedit=f"{self.bin_dir}/great_turboedit -x {tb_file[:-4]}_{thread}.xml"
+    def cmd_turboedit(self,fname):
+        cmd_turboedit = f"{self.bin_dir}/great_turboedit -x {fname}"
         return cmd_turboedit
 
     def cmd_orbsp3(self,fname):
         cmd_orbsp3=f"{self.bin_dir}/great_orbsp3 -x {fname}"
-        cmd_orbsp3 = '/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_orbsp3 -x orbsp3.xml'
+        cmd_orbsp3 = f'/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_orbsp3 -x {fname}'
         return cmd_orbsp3
+
+    def cmd_clockrepair(self,fname):
+        cmd_clockrepair = f"{self.bin_dir}/great_clockrepair -x {fname}"
+        return cmd_clockrepair
+    
+    def cmd_gnspod(self,xmlfile,process,para=''):
+        if para:
+            cmd_gnspod = f"{self.bin_dir}/great_{process} -x {xmlfile} -{para} 2>&1"
+        else:
+            cmd_gnspod = f"{self.bin_dir}/great_{process} -x {xmlfile} 2>&1"
+        return cmd_gnspod

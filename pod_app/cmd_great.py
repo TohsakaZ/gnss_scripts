@@ -20,7 +20,6 @@ class cmd():
 
     def cmd_orbfit(self):
         cmd_orbfit = f"{self.bin_dir}/great_orbfit -x orbfit.xml 2>&1"
-        #cmd_orbfit = "/home/iGMAS/software/pod/bin/great/merge_ppp/build/Bin/great_orbfit -x orbfit.xml"
         return cmd_orbfit
 
     def cmd_pod(self):
@@ -55,9 +54,9 @@ class cmd():
         cmd_crx2rnx=f"{self.crx2rnx_dir} {crxfile_path}"
         return cmd_crx2rnx
 
-    def cmd_slr(self):
-        cmd_slr=f"{self.bin_dir}/great_slr -x slr.xml"
-        cmd_slr="/home/iGMAS/software/slr2/build/Bin/great_slr -x slr.xml"
+    def cmd_slr(self,fname='slr.xml'):
+        cmd_slr = f"{self.bin_dir}/great_slr -x slr.xml"
+        cmd_slr = f"/home/iGMAS/software/slr2/build/Bin/great_slr -x {fname}"
         return cmd_slr
 
     def cmd_turboedit(self,tb_file,max_thread=-1):
@@ -67,17 +66,17 @@ class cmd():
             cmd_turboedit=f"{self.bin_dir}/great_turboedit -x {tb_file}_{max_thread}.xml"
         return cmd_turboedit
 
-    def cmd_orbsp3(self):
+    def cmd_orbsp3(self,fname='orbsp3.xml'):
         cmd_orbsp3=f"{self.bin_dir}/great_orbsp3 -x orbsp3.xml"
-        cmd_orbsp3 = '/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_orbsp3 -x orbsp3.xml'
+        cmd_orbsp3 = f'/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_orbsp3 -x {fname}'
         return cmd_orbsp3
 
-    def cmd_pcelsq(self):
-        cmd_pcelsq = "/home/iGMAS/software/merge_navpod_merge_ppp2/build/Bin/great_pcelsq -x pce.xml"
+    def cmd_pcelsq(self,fname='pce.xml'):
+        cmd_pcelsq = f"/home/iGMAS/software/merge_navpod_merge_ppp2/build/Bin/great_pcelsq -x {fname}"
         return cmd_pcelsq
 
-    def cmd_clkdif(self):
-        cmd_clkdif = "/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_clkdif -x clkdif.xml"
+    def cmd_clkdif(self,fname='clkdif.xml'):
+        cmd_clkdif = f"/home/iGMAS/software/merge_navpod_merge_ppp/build/Bin/great_clkdif -x {fname}"
         return cmd_clkdif
 
     def cmd_clockrepair(self,fname):

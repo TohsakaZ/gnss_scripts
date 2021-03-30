@@ -178,7 +178,57 @@ class gnss_time:
     def str_ymd(self):
         return f"{self.str_year()}-{self.str_month()}-{self.str_day()}"
 
+class utc_time(gnss_time):
+    def __init__(self,year,doy,hour): 
+        self.inp_hour = hour
+        super().__init__(year,doy)
 
+    def sub(self):
+        other = copy.copy(self)
+        other.hour_sub()
+        if int(self.inp_hour) == 0:
+            other.add(-1)
+        return other
+
+    def hour(self):
+        return self.inp_hour
+    
+    def str_hour(self):
+        return f"{self.inp_hour:02}"
+    
+    def even_hour(self):
+        hour = int(self.inp_hour/2)*2
+        return hour
+    
+    def odd_hour(self):
+        if self.inp_hour%2 == 1:
+            odd_hour = self.inp_hour
+        elif self.inp_hour == 0:
+            odd_hour = 23
+        else:
+            odd_hour = self.inp_hour - 1
+        return odd_hour
+    
+    def hour_sub(self):    
+        '''only for subtract 1 hour'''
+        if int(self.inp_hour) == 0:
+            self.inp_hour = 23 
+        else:
+            self.inp_hour = self.inp_hour - 1
+
+    def hour_add(self):
+        '''only for add 1 hour'''
+        if self.inp_hour == 23:
+            self.inp_hour = 0 
+        else:
+            self.inp_hour = self.inp_hour + 1
+
+    def str_yeardoyhour(self):
+        return f"{self.str_year()}{self.str_doy()}{self.inp_hour:02}"
+
+    def str_ymdh(self):
+        return f"{self.str_year()}-{self.str_month()}-{self.str_day()}-{self.inp_hour:02}"
+        
 class TestGnssTimeMethod(unittest.TestCase):
 
     def test_mjd_ydoy(self):

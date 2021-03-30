@@ -126,7 +126,7 @@ class gnss_ppp:
         time_premon = self.t - 40
 
         self.gnss_files = {
-            "dcb": dcb_file(time_premon, self.config),
+            "dcb": dcb_triple_file(self.t, self.config),
             "nav": nav_file(self.t,self.config),
             "snx": snx_file(time_premon, self.config),
             "sp3": sp3_file(self.t, self.config, AC=self.AC),
@@ -141,7 +141,7 @@ class gnss_ppp:
         gmt = time.gmtime()
         time_now = gnss_time(gmt.tm_year,gmt.tm_yday)
         if (time_now.mjd - self.t.mjd) > 40:
-            self.gnss_files["dcb"] = dcb_file(self.t,self.config)
+            self.gnss_files["dcb"] = dcb_triple_file(self.t,self.config)
             self.gnss_files["snx"] = snx_file(self.t,self.config)
 
 

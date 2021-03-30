@@ -11,12 +11,12 @@ sys_path='/home/iGMAS/pod_sysdata'
 
 def get_ac(ac):
     aclist = []
-    if 'wum' or 'wuh' in ac:
-        aclist.append('wum')
     if 'gbm' or 'gfz' in ac:
         aclist.append('gbm')
     if 'cod' in ac:
         aclist.append('cod')
+    if 'wum' or 'wuh' in ac:
+        aclist.append('wum')
     return aclist
 
 '''read config file'''

@@ -1,0 +1,16 @@
+<config>
+	<inputs>
+		<recover>   resfile_temp_2019073  </recover>
+		<ambflag>  ./log_tb/grac0730.19o.log</ambflag>
+	</inputs>
+	
+	<outputs>
+   <sum> sum </sum>                  
+ </outputs>
+ 
+	<editres>
+		<short_elisp>600</short_elisp>
+		<jump_elisp>100</jump_elisp>
+		<bad_elisp>100</bad_elisp>
+	</editres>
+</config>

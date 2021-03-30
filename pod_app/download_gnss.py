@@ -157,32 +157,12 @@ def run_check(t,count):
         check.check_snx()
         check.check_sp3()
 
-def glo_id(obs_file,sys_path=dir['sys']):
-    out_file=f"{sys_path}/GLO_ID"
-    cmd=f"grep -oP 'R10.*R11'  {obs_file} > {out_file}"
-    os.system(cmd)
-    with open(out_file, 'r') as f1:
-        list1 = f1.readlines()
-        for i in range(0, len(list1)):
-            list1[i] = list1[i].strip('\n')
-        id = list1[0].split( )
-    os.remove(out_file)
-
-    #edit sat_parameters_new
-    if id[1]=='-7':
-        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {sys_path}/sat_parameters_new")
-        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#g' {sys_path}/sat_parameters_new")
-    elif id[1]=='-5':
-        os.system(f"sed -i 's#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R723                 R10                  2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {sys_path}/sat_parameters_new")
-        os.system(f"sed -i 's#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -7#R10                  R723                 2020038:00000 0000000:00000 2007-065C  1415.00   0.250  -5#g' {sys_path}/sat_parameters_new")
-    logger.info(f"ID of glonass is {id[1]}, edit sat_parameters_new finished!")
-
 def trimcor_obs(year,doy):
     t=gnss_time(year,doy)
     trimcor_path=dir['bin_pod']
     
     FP=filter_pod(t,dir)
-    FP.get_rinex_version()
+    #FP.get_rinex_version()
 
     osb_dir=f"{dir['obs']}/{t.year():04}/{t.doy():03}"
     nav_dir=f"{dir['nav']}/{t.year():04}/{t.doy():03}"
@@ -191,7 +171,6 @@ def trimcor_obs(year,doy):
         os.chdir(osb_dir)
         
         obsFiles = [f for f in os.listdir(osb_dir) if os.path.isfile(osb_dir+'/'+f) and os.path.splitext(f)[1]==f'.{t.str_yr()}o']
-        #glo_id(obsFiles[0])
 
         copyfile(f"{dir['sys']}/sat_parameters_new","sat_parameters_new", True)
         copyfile(f"{dir['sys']}/file_table","file_table",True)
