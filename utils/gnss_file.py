@@ -68,12 +68,12 @@ class gnss_file(ABC):
     def init_filename(self,config):
         pass
 
-    def copy2dstdir(self,dst_dir):
+    def copy2dstdir(self,dst_dir,overwrite=True):
 
         self.download()
         
         for idx,src_f in enumerate(self.src_files):
-            copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,exist_ignore=True)
+            copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,overwrite=overwrite,exist_ignore=True)
 
     def download(self,thread_num=5,overwrite=False):
 
@@ -155,14 +155,14 @@ class obs_file(gnss_file):
         self.obsfile_list=[]
 
 
-    def copy2dstdir(self, dst_dir):
+    def copy2dstdir(self, dst_dir,overwrite=True):
         
         self.download()
 
         #sites = [src[:-1]+"o" for src in self.src_files]
         sites = self.obsfile_list
         with ThreadPoolExecutor(max_workers=50) as pool:
-            all_works = [pool.submit(copyfile,d+"/"+src_file,dst_dir+"/"+src_file) for d,src_file in sites]
+            all_works = [pool.submit(copyfile,d+"/"+src_file,dst_dir+"/"+src_file,overwrite=overwrite) for d,src_file in sites]
             wait(all_works,return_when=ALL_COMPLETED)
 
         return [site[:4].lower() for d,site in sites]

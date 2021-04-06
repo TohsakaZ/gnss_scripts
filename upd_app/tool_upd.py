@@ -8,6 +8,7 @@ import logging.config
 from .upd_control import upd_ctl_pool
 from .upd_config import upd_config
 from .ppp_main import ppp_config,ppp_ctl_pool
+from .ifcb_main import ifcb_ctl_pool
 
 logger = logging.getLogger("tool")
 logger.setLevel(logging.INFO)
@@ -31,6 +32,15 @@ def tool_main(configurefile):
     pool.logger = logger
     pool.start()
     pool.merge_pdu()
+
+def tool_ifcb(configurefile):
+    if not os.path.exists(configurefile):
+        logger.error(f"missing configure file:{configurefile}")
+        exit(1)
+    cfg = upd_config(configurefile)
+    pool = ifcb_ctl_pool(cfg)
+    pool.logger = logger
+    pool.start()
 
 def tool_ppp(configurefile):
 

@@ -115,7 +115,7 @@ def copyfile(srcfile, destfile, overwrite=True, exist_ignore=True):
     if check_file_exist_ignore(srcfile, exist_ignore):
         if (os.path.exists(destfile)):
             if not overwrite:
-                logger.warning("Already exist destination file: {destfile}")
+                logger.info(f"Already exist destination file: {destfile}")
                 return 
             else:
                 os.remove(destfile)

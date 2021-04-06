@@ -39,6 +39,11 @@ class upd_config(basic_project_config):
         return sys
 
     @decorator_config
+    def site_list_name(self):
+        site_list = self.project_info.get("site_list","site_list")
+        return site_list
+
+    @decorator_config
     def ac(self):
         return self.project_info.get("ac","cod")
 
@@ -73,6 +78,14 @@ class upd_config(basic_project_config):
     def srun_option(self):
         use_srun =  self.project_info.get("srun_option","false")
         if use_srun == "true":
+            return True
+        else:
+            return False
+
+    @decorator_config
+    def IFCB_option(self):
+        option = self.project_info.get("IFCB_option","false")
+        if option == "true":
             return True
         else:
             return False

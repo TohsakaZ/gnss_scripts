@@ -127,7 +127,7 @@ class gnss_upd():
     def __init__(self,time,config,sys="G",orb_AC="igr",site_list="site_list",ambupd_parallel = 1):
         self.t = time
         self.config = copy.copy(config)
-        self.site_list_filename = site_list
+        self.site_list_filename = self.config.site_list_name()
 
         self.ipnode = ""
         if self.config.srun_option():
@@ -224,16 +224,17 @@ class gnss_upd():
 
        
     @process_logger_decorator(logger,"Prepare Data")
-    def prepare_data(self,sites_num=10):
+    def prepare_data(self,sites_num=10,clear_old=True):
         
         ## Clear old data
-        logger.info("Clear old data...")
-        os.system(f"rm -rf {self.config.work_dir()}/*")
+        if clear_old:
+            logger.info("Clear old data...")
+            os.system(f"rm -rf {self.config.work_dir()}/*")
 
         logger.info("Copy other gnss data...")
         for gnss_type in self.gnss_files.keys():
             try:
-                self.gnss_files[gnss_type].copy2dstdir(self.config.work_dir())
+                self.gnss_files[gnss_type].copy2dstdir(self.config.work_dir(),overwrite=clear_old)
             except Exception as e:
                 if gnss_type != "sp3_post":
                     error_info = f"Can't Get the GNSS data! {gnss_type}:{self.gnss_files[gnss_type].src_files[0]}"
@@ -253,7 +254,7 @@ class gnss_upd():
 
         logger.info("Copy obs && log data...")
         all_obsfiles = obs_file(self.t,self.sites,self.config)
-        self.sites = all_obsfiles.copy2dstdir(self.config.work_dir())
+        self.sites = all_obsfiles.copy2dstdir(self.config.work_dir(),overwrite=clear_old)
         #self.copy_obsfiles()
         #self.sites = [site for site in self.sites if os.path.exists(f"{self.log_dir}/{site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o.log")]
         logger.info(f"sites num is :{len(self.sites)}")
@@ -638,10 +639,13 @@ class gnss_upd():
             for site in self.sites:
                 site = site.lower()
                 obsfile = f"{site}{self.t.str_doy()}0.{self.t.str_yr()}o"
+                logfile = f"log_tb/{obsfile}.log{tb_type}"
+                if os.path.exists(logfile):
+                    continue
                 command = f"{self.config.tb_bindir()}/turboedit{tb_type}  {obsfile} "
                 command += f" -time {self.t.mjd} 0 86130 -intv 30.0 -sys GREC -rnxn {self.gnss_files['nav'].src_files[-1]}"
                 command += f" -short 300  -elev 7.0  -xyz  0.0  0.0  0.0 -check_lc no -check_lwlg yes 4 -check_pc yes "
-                command += f" -log log_tb/{obsfile}.log{tb_type}"
+                command += f" -log {logfile}"
                 def get_tb_sitename(command,site):
                     run(command,logfile=f"log_tb/{obsfile}_log{tb_type}",ipnode=self.ipnode)
                     return site
@@ -736,6 +740,12 @@ class gnss_upd():
             self.write_ewlxmlfile()
             self.run_ewl()
 
+        if self.config.IFCB_option:
+            self.run_tb(tb_type="12")
+            self.run_tb(tb_type="13")
+            self.write_ifcb_xmlfile()
+            self.run_ifcb()
+
         self.back_up()
 
         ## DRAW TODO:change struct
@@ -748,28 +758,16 @@ class gnss_upd():
         ## Back up
         logger.info("Processing Upd Data :Normal End!")
 
-def test_EWL():
+def test_ifcb():
     logging.basicConfig(level=logging.INFO)
     upd_cfg =upd_config("test.ini")
-    upd_test = gnss_upd(upd_cfg.time_beg(),upd_cfg,upd_cfg.satsys(),upd_cfg.ac(),site_list="site_list_GREC",ambupd_parallel=13)
-    upd_test.prepare_data()
-
-    upd_test.write_wlupd_xml()
-    upd_test.write_nlupd_xml()
-    upd_test.write_ambupd_xml()
+    upd_test = gnss_upd(upd_cfg.time_beg(),upd_cfg,"G",upd_cfg.ac(),ambupd_parallel=5)
+    upd_test.prepare_data(clear_old=False)
     upd_test.run_tb(tb_type="12")
-    upd_test.run_wl()
-    upd_test.run_ambupd()
-    upd_test.run_nl()
-
-    return
-    upd_test.write_ifcb_xmlfile()
-    upd_test.write_ewlxmlfile()
     upd_test.run_tb(tb_type="13")
+    upd_test.write_ifcb_xmlfile()
+    return
     upd_test.run_ifcb()
-    upd_test.run_ewl()
-    upd_test.back_up()
-
 if __name__ == "__main__":
-    test_EWL()
+    test_ifcb()
     pass
