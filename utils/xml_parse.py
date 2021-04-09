@@ -117,6 +117,12 @@ class great_xml:
     def set_output_obsdir(self,path):
         self.set_node_text(["outputs","obs_dir"],path) 
 
+    def set_output_ambflagdir(self,path):
+        self.set_node_text(["outputs","ambflag_dir"],path)
+
+    def set_output_applog(self,filename):
+        self.set_node_text(["outputs","log"],filename)
+
     def set_input_jpl(self,sys_path,jpl_name="jpleph_de405"):
         self.set_node_text(["inputs","jpl"],os.path.join(sys_path,jpl_name))
 

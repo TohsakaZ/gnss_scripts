@@ -190,13 +190,18 @@ class obs_file(gnss_file):
         self.add_lock.release()
         # site_list from ftp
         #logging.debug("Getting site list from ftp ....")
-        if download_sites:
+        if download_sites or len(self.site_list) == 0:
             if self.method == FTP:
                 map_obsfiles = self.__get_site_list_from_ftp(gnsst)
             elif self.method ==HTTP:
                 map_obsfiles = self.__get_site_list_from_http(gnsst)
             else:
                 raise RuntimeError("Download Method is Wrong! Only use Ftp or Http")
+            
+            # if site_list empty download all
+            if not self.site_list:
+                download_sites = list(set([site_id.lower() for site_id in map_obsfiles.keys()]))
+                
  
         #interpresion
         self.add_lock.acquire()

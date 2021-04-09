@@ -267,9 +267,6 @@ class gnss_upd():
         os.system(f"sed -i '/I0/,+7d' {brdmfile}")
         os.system(f"sed -i '/I1/,+7d' {brdmfile}")
 
-        if not os.path.exists("./log_tb"):
-            os.makedirs("./log_tb")
-
 
     @process_logger_decorator(logger,"Write WL xml")
     def write_wlupd_xml(self):
@@ -466,6 +463,8 @@ class gnss_upd():
         beg.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 00:00:00"
         end = gen.find("end")
         end.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 23:55:00"
+        sys = gen.find("sys")
+        sys.text = " ".join([sat_system(s)  for s in self.config.satsys()])
 
         inputs = root.find("inputs")
         rinexn = inputs.find("rinexn")
@@ -627,6 +626,8 @@ class gnss_upd():
 
     @process_logger_decorator(logger,"Process tb data")
     def run_tb(self,tb_type="12"):
+        if not os.path.exists("./log_tb"):
+            os.makedirs("./log_tb")
 
         if tb_type != "13":
             tb_type = ""
