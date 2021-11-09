@@ -39,6 +39,31 @@ class upd_config(basic_project_config):
         return sys
 
     @decorator_config
+    def bds_band(self):
+        bds_band = self.project_info.get("bds_band","2 7 6")
+        return bds_band.split()
+
+    @decorator_config
+    def lsq_mode(self):
+        return self.project_info["lsq_mode"]
+
+    @decorator_config
+    def num_threads(self):
+        return self.project_info["num_threads"]
+
+    @decorator_config
+    def matrix_remove(self):
+        return self.project_info["matrix_remove"]
+
+    @decorator_config
+    def cmb_equ_multi_thread(self):
+        return self.project_info["cmb_equ_multi_thread"]
+
+    @decorator_config
+    def realtime_tb(self):
+        return self.project_info["realtime_tb"]
+
+    @decorator_config
     def site_list_name(self):
         site_list = self.project_info.get("site_list","site_list")
         return site_list

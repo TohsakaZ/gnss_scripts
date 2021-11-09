@@ -1,0 +1,263 @@
+#-*- coding:utf-8 -*-
+
+import logging
+import pod_app.pod_config as cfg
+from utils.gnss_file import *
+from utils.xml_parse import *
+from utils.file_operation import read_sitelist,sat_sys
+
+logger = logging.getLogger("main.pod_xml")
+
+def edit_xml(t,fname):
+    if not os.path.exists(fname):
+        logger.error(f"Don't give {fname}")
+        exit(1)
+    grt_xml = great_xml(fname)
+    
+    time_length = cfg.GlobalPodCfg.time_length()
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+
+    tree = et.parse(fname)
+    root = tree.getroot()
+    gnss_t=t+time_length-1
+    if"orbsp3.xml" in fname:
+        grt_xml.set_input_orb(t)
+        grt_xml.set_output_sp3(t)
+        grt_xml.set_input_erp(cfg.GlobalPodCfg.sys_dir())
+
+    if "slr.xml" in fname:
+        grt_xml.set_gen_beg(t)
+        grt_xml.set_gen_end(t+time_length-1)
+        grt_xml.set_gen_sys(sys_list)
+        grt_xml.set_input_slr([f for f in os.listdir(cfg.GlobalPodCfg.work_dir(t)+'/slr')])
+        grt_xml.set_input_orb(t)
+        grt_xml.set_input_ics(t)
+        grt_xml.set_output_slr(t)
+    grt_xml.write() 
+    logger.info(f"Edit {fname} has finished!")
+
+def edit_all_xml(self):
+    self.edit_xml("preedit.xml")
+    self.edit_xml("oi.xml")
+    self.edit_xml("orbfit.xml")
+    self.edit_xml("pod.xml")
+    self.edit_xml("pod_1.xml")
+    self.edit_xml("editres_1.xml")
+    self.edit_xml("editres_2.xml")
+    self.edit_xml("pod_fix.xml")
+    self.edit_xml("ambfix.xml")
+    self.edit_xml("slr.xml")
+    self.edit_xml("orbdif.xml")
+    self.edit_xml("orbsp3.xml")
+    '''this is for generate 30s clk product'''
+    self.edit_pce("pce.xml")
+    self.edit_clkdif('clkdif.xml')
+    logger.info("Edit all xml files has finished!")
+
+def edit_pce(t,site_list,gnss_files,fname):
+    if not os.path.exists(fname):
+        logger.error(f"Don't give {fname}")
+        exit(1)
+
+    time_length = cfg.GlobalPodCfg.time_length()
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    
+    grt_xml = great_xml(fname)
+    grt_xml.set_gen_beg(t)
+    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_sys(sys_list)
+    grt_xml.set_gen_rec(site_list)
+    
+    grt_xml.set_input_dcb(gnss_files["dcb"])
+    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,site_list,t,time_length)
+    grt_xml.set_input_nav(gnss_files["nav"])
+    #grt_xml.set_input_sp3(self.gnss_files["sp3"])
+    pdu_dir = cfg.GlobalPodCfg.pdu_dir(t)
+    grt_xml.set_node_text(["inputs","sp3"]," ".join([os.path.join(pdu_dir[:-8],(t-1+i).str_yeardoy(),grt_sp3_rap_name(t-1+i)) for i in range(3)]))
+
+    sys_dir = cfg.GlobalPodCfg.sys_dir()
+    grt_xml.set_input_jpl(sys_dir)
+    grt_xml.set_input_satpar(sys_dir)
+    grt_xml.set_input_atx(sys_dir)
+    grt_xml.set_input_blq(sys_dir)
+    grt_xml.set_input_erp(sys_dir)
+    grt_xml.set_input_snx(gnss_files["snx"])
+
+    grt_xml.write() 
+    '''change reference clk to YEL2 when there is no obs and log for ALGO'''
+    ref_clk = 'YEL2'
+    #if not os.path.exists(f'ALGO{self.t.doy():03}0.{self.t.str_yr()}o') or not os.path.exists(f'ALGO{self.t.doy():03}0.{self.t.str_yr()}o.log'):
+    #    ref_str = 'ref_clk="ALGO"'
+    #    os.system(f"sed -i 's#ALGO#ref_clk="YEL2"#' ")
+    logger.info(f"Edit {fname} has finished!")
+
+def edit_clkdif(t,gnss_files,fname):
+    if not os.path.exists(fname):
+        logger.error(f"Don't give {fname}")
+        exit(1)
+    
+    time_length = cfg.GlobalPodCfg.time_length()
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    grt_xml = great_xml(fname)
+    grt_xml.set_gen_beg(t)
+    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_sys(sys_list)
+    grt_xml.set_input_rinexc_prd(t)
+    grt_xml.set_input_rinexc_ref(gnss_files["clk"])
+
+    grt_xml.write()
+
+    logger.info(f"Edit {fname} has finished!")        
+
+def edit_antenna(fname,src_file='preedit.xml'):
+    '''get antenna and receiver info from IGS_network file'''
+    sys_dir = cfg.GlobalPodCfg.sys_dir()
+    site2 = read_sitelist(sys_dir+'/site_list')
+    site = []
+    for ss in site2:
+        site.append(ss.upper())
+
+    ant = []
+    rec = []
+    ant_info = []
+    sites = []
+    with open(sys_dir+'/IGS_network') as f:
+        lines = f.readlines()
+        for line in lines:
+            if line.strip()[0:4] in site:
+                sites.append(line.strip()[0:4])
+                info = (line.strip()).split(' ')
+                if len(info) == 6: 
+                    rec.append(f"{info[1]} {info[2]} {info[3]}")
+                    ant_info.append(f'ant="{info[4]:<16}{info[5]}" rec="{info[1]} {info[2]} {info[3]}"')
+                    ant.append(f"{info[4]}      info{5}")
+                if len(info) == 5:
+                    rec.append(f"{info[1]} {info[2]}")
+                    ant.append(f"{info[3]}      {info[4]}")
+                    ant_info.append(f'ant="{info[3]:<16}{info[4]}" rec="{info[1]} {info[2]}"')
+
+    '''get receiver info from preedit.xml'''
+    strr = ''
+    with open(src_file,'r') as foo:
+        for line in foo.readlines():
+            if 'rec id' in line:
+                strr+=f"{line.strip()}\n"
+    f = open('igs_xyz','w+')
+    f.write(strr)
+    f.close()
+
+    res = []
+    with open('igs_xyz') as f:
+        lines = f.readlines()
+        for line in lines:
+            if line.strip()[9:13] in sites:
+                res.append(f"{line.strip()[:-3]} {ant_info[sites.index(line.strip()[9:13])]}/>")
+            else:
+                res.append(f'{line.strip()[:-3]} ant="UNKNOWN" rec="UNKNOWN"/>')
+    receiver_info = ''
+    for rr in res:
+        receiver_info+=rr+'\n'
+
+    '''write to pce.xml'''
+    tree = et.parse(fname)
+    root = tree.getroot()
+    receiver = root.find('receiver')
+    receiver.text = '\n' + receiver_info
+    tree.write(fname)        
+    os.system(f"sed -i 's#&gt;#>#g' {fname}")
+    os.system(f"sed -i 's#&lt;#<#g' {fname}")
+    os.remove('igs_xyz')
+    logger.info(f"Add receiver info to {fname} finished!")
+
+
+
+
+def edit_gnspod(process,t,site_list,cfname,gnss_files,loop=0):
+
+    if not site_list:
+        site_list = site_list
+    if not os.path.exists(cfname):
+        logger.error(f"Don't give {cfname}")
+        exit(1)
+
+    grt_xml = great_xml(cfname)
+
+    time_length = cfg.GlobalPodCfg.time_length()
+    ### GEN part
+    grt_xml.set_gen_beg(t)
+    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_rec(site_list)
+
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    if 'clock' in process or 'repair' in process:
+        grt_xml.set_gen_sys()
+    else:
+        grt_xml.set_gen_sys(sys_list)
+
+    if 'ambfix' in process or 'clockrepair' in process:
+        grt_xml.set_gen_interval(30)
+    else:
+        grt_xml.set_gen_interval(300)
+
+    if 'ambfix' in process:
+        grt_xml.set_node_text(["process","read_ofile_mode"],"REALTIME")
+    else:
+        grt_xml.set_node_text(["process","read_ofile_mode"],"READALL")
+
+    
+    ### Process part
+    grt_xml.set_process_num_thread(cfg.GlobalPodCfg.num_thread())
+    grt_xml.set_process_cmb_equ_multi_thread(cfg.GlobalPodCfg.cmb_equ_multi_thread())
+    grt_xml.set_process_matrix_remove(cfg.GlobalPodCfg.matrix_remove())
+    
+    ### Editres part
+    if 'editres' in process and loop == 2:
+        grt_xml.set_editres_jump(40)
+        grt_xml.set_editres_bad(40)
+    else:
+        grt_xml.set_editres_jump(80)
+        grt_xml.set_editres_bad(80)
+
+    ### Output part
+    grt_xml.set_output_ics(t)
+    grt_xml.set_output_cas(t)
+    grt_xml.set_output_car(t)
+    grt_xml.set_output_rcv(t)
+    grt_xml.set_output_orb(t)
+    grt_xml.set_output_con(t)
+    grt_xml.set_output_obsdir(cfg.GlobalPodCfg.obs_dir(t))
+
+    ### Input part
+    ###### system part(not related to time)
+    sys_dir = cfg.GlobalPodCfg.sys_dir()
+    grt_xml.set_input_jpl(sys_dir)
+    grt_xml.set_input_satpar(sys_dir)
+    grt_xml.set_input_atx(sys_dir)
+    grt_xml.set_input_receiver(sys_dir)
+    grt_xml.set_input_egm(sys_dir)
+    grt_xml.set_input_lep(sys_dir)
+    grt_xml.set_input_otd(sys_dir)
+    grt_xml.set_input_blq(sys_dir)
+    grt_xml.set_input_erp(sys_dir)
+
+    ###### nav obs sp3 dcb snx ics orb....(related to time)
+    grt_xml.set_input_nav(gnss_files["nav"])
+    grt_xml.set_input_ics(t)
+    grt_xml.set_input_cas(t)
+    grt_xml.set_input_car(t)
+    grt_xml.set_input_recover(t)
+    grt_xml.set_input_orb(t)
+    grt_xml.set_input_con(t)
+
+    #### TODO:snx dcb must process multi day
+    grt_xml.set_input_snx(gnss_files["snx"])
+    grt_xml.set_input_dcb(gnss_files["dcb"])
+
+    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,site_list,t,time_length)
+    grt_xml.set_input_flg([])
+    if not 'clockrepair' in process:
+        logFiles = [f for f in os.listdir(cfg.GlobalPodCfg.work_dir(t)+'/log')]
+        grt_xml.set_input_flg(logFiles)
+
+    grt_xml.write()
+    logger.info(f"Edit {cfname} has finished!")

@@ -2,12 +2,12 @@
 
 import os
 import logging
-import configparser #读取ini配置文件
+import configparser
 
-logger = logging.getLogger("main.pod_process")
+import jinja2 #读取ini配置文件
+from utils.config import decorator_config,basic_project_config
 
-sys_path='/home/iGMAS/pod_sysdata'
-
+GlobalPodCfg = None
 
 def get_ac(ac):
     aclist = []
@@ -19,55 +19,75 @@ def get_ac(ac):
         aclist.append('wum')
     return aclist
 
-'''read config file'''
-def read_config():
-    from .import config_file
-    if not os.path.exists(config_file):
-        logger.error(f"Missing configure file:{config_file}",)
-        exit(1)
 
-    dir={'sys':'','bin_great':'','bin_pod':'','project':'','pdu':'',
-         'nav':'','obs':'','log':'','journal':''}
-    info={'satsys':'','time_length':'','ac_list':'','amb':''}
+class podConfig(basic_project_config):
 
-    conf=configparser.ConfigParser()
-    conf.read(config_file)
 
-    sys=conf.get("project","sys")
-    dir['sys']=sys
-    bin_great=conf.get("project","bin_great")
-    dir['bin_great']=bin_great
-    bin_pod=conf.get("project","bin_pod")
-    dir['bin_pod']=bin_pod
-    project=conf.get("project","project")
-    journal=conf.get("project","journal_dir")
-    dir['journal']=journal
+    @decorator_config
+    def time_length(self):
+        return int(self.project_info.get("time_length",1))
+
+    @decorator_config
+    def sat_sys(self):
+        return self.project_info.get("satsys","G")
+
+    @decorator_config
+    def ac_list(self):
+        return get_ac(self.project_info.get("AC","wum gbm cod"))
+
+    @decorator_config
+    def amb_mode(self):
+        return int(self.project_info.get("ambmode",1))
     
-    pdu=conf.get("project",'pdu_dir')
+    @decorator_config
+    def num_thread(self):
+        return int(self.project_info.get("num_thread",1))
 
-    log=conf.get("data","log_dir")
-    dir['log']=log
-    nav=conf.get("data","nav_dir")
-    dir['nav']=nav
-    obs=conf.get("data","obs_dir")
-    dir['obs']=obs
+    @decorator_config
+    def tb_thread(self):
+        return int(self.project_info.get("tb_thread",4))
 
-    time_length=int(conf.get("start","time_length"))
-    info['time_length']=time_length
-    satsys=conf.get("start","satsys")
-    info['satsys']=satsys
-    AC=conf.get("start","AC")
-    info['ac_list']=get_ac(AC)
-    amb=conf.get("start","ambmode")
-    info['amb']=amb
-    info["num_thread"]=int(conf.get("start","num_thread"))
-    info["cmb_equ_multi_thread"]=conf.get("start","cmb_equ_multi_thread")
-    info["matrix_remove"]=conf.get("start","matrix_remove")
+    @decorator_config
+    def cmb_equ_multi_thread(self):
+        option = self.project_info.get("cmb_equ_multi_thread","false")
+        if "t" or "T" in option:
+            return True
+        else:
+            return False
 
-    dir['project']=f'{project}'
-    dir['pdu']=f'{pdu}'
-    return dir,info
+    @decorator_config
+    def matrix_remove(self):
+        option = self.project_info.get("matrix_remove","false")
+        if "t" or "T" in option:
+            return True
+        else:
+            return False
 
-if __name__ == "__main__":
-    dir,info=read_config()
-    print (dir,info)
+    @decorator_config
+    def site_list_file(self):
+        return self.project_info.get("site_list","site_list")
+
+    @decorator_config
+    def sys_dir(self):
+        return self.project_info["sys"]
+
+    @decorator_config
+    def work_dir(self,gnss_t):
+        return jinja2.Template(self.project_info["project"]).render(t=gnss_t)
+
+    @decorator_config
+    def bin_dir(self):
+        return self.project_info["bin_great"]
+
+    @decorator_config
+    def pdu_dir(self,gnss_t):
+        return jinja2.Template(self.project_info["pdu_dir"]).render(t=gnss_t)
+
+    @decorator_config
+    def log_dir(self,gnss_t):
+        return jinja2.Template(self.project_info["journal_dir"]).render(t=gnss_t)
+
+
+def initGlobalPodConfig(configFile):
+   global GlobalPodCfg 
+   GlobalPodCfg = podConfig(configFile)

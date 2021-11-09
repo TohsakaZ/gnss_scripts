@@ -170,6 +170,7 @@ class obs_file(gnss_file):
     def get_download_list(self,gnsst):
 
         download_sites = []
+        exist_sites= []
         # add already 
         self.add_lock.acquire()
         for site in self.site_list:
@@ -177,6 +178,7 @@ class obs_file(gnss_file):
             obs_pre = f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}"
             if os.path.exists(self.obs_save_dir(gnsst)+"/"+f"{obs_pre}o"):
                 self.obsfile_list.append([self.obs_save_dir(gnsst),f"{obs_pre}o"])
+                exist_sites.append(site)
                 continue
             if os.path.exists(self.obs_save_dir(gnsst)+ "/" + f"{obs_pre}d"):
                 self.src_files.append(f"{obs_pre}d")
@@ -201,6 +203,7 @@ class obs_file(gnss_file):
             # if site_list empty download all
             if not self.site_list:
                 download_sites = list(set([site_id.lower() for site_id in map_obsfiles.keys()]))
+                download_sites = list(set(download_sites) & set(exist_sites))
                 
  
         #interpresion

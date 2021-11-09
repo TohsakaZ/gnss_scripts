@@ -49,6 +49,14 @@ class ppp_config(basic_project_config):
         return jinja2.Template(super().work_dir()).render(t=gnsst)
 
     @decorator_config
+    def satsys(self):
+        return self.project_info["satsys"].split()
+
+    @decorator_config
+    def ppp_type(self):
+        return self.project_info["ppp_type"].split()
+
+    @decorator_config
     def sys_dir(self):
         return self.project_info["sys_dir"]
 
@@ -60,6 +68,10 @@ class ppp_config(basic_project_config):
     def bin_dir(self):
         return self.project_info["bin_dir"]
 
+    @decorator_config
+    def ifcb_zero(self):
+        if self.project_info.get("ifcb_zero","False") == "True":
+            return True
     
     @decorator_config
     def ac(self):
@@ -103,7 +115,7 @@ class gnss_ppp:
         if "triple" in ppp_type:
             if "fix" in ppp_type:
                 self.upd_files.append(f"upd_ewl_{time.str_yeardoy()}")
-            self.ifcb_file= f"ifcb_{time.str_yeardoy()}"
+            self.ifcb_file= f"ifcb_{time.str_yeardoy()}_GCE"
 
         #self.config.project_info["work_dir"]+=f"/{sys}_{ppp_type}"
         work_dir = self.config.work_dir(self.t)+f"/{sys}_{ppp_type}"
@@ -188,6 +200,7 @@ class gnss_ppp:
             for upd_f in self.upd_files:
                 copyfile(self.config.upd_dir()+f"/{upd_f}",self.config.work_dir()+f"/{upd_f}",exist_ignore=False)
 
+        # copy ifcb files
         if "triple" in self.ppp_type:
             copyfile(self.config.upd_dir()+f"/{self.ifcb_file}",self.config.work_dir()+f"/{self.ifcb_file}",exist_ignore=False)
 
@@ -210,7 +223,7 @@ class gnss_ppp:
 
 
     @process_logger_decorator(logger,"write PPP xmlfile")
-    def write_xmlfile(self):
+    def write_xmlfile(self,ifcb_zero=False):
         self.ppp_num = 0
         seq_len = math.floor(len(self.sites) / float(self.config.parallel_num()))
         rest_num = len(self.sites) - seq_len*self.config.parallel_num()
@@ -220,11 +233,11 @@ class gnss_ppp:
                 site_list.append(self.sites[seq_len*self.config.parallel_num()+i])
             if len(site_list) == 0:
                 break
-            self.__write_one_xmlfile(site_list,f"ppp_{i+1:02}.xml")
+            self.__write_one_xmlfile(site_list,f"ppp_{i+1:02}.xml",ifcb_zero)
             self.ppp_num+=1
        
 
-    def __write_one_xmlfile(self,site_list,outfile_name):
+    def __write_one_xmlfile(self,site_list,outfile_name,ifcb_zero=False):
 
         os.chdir(self.config.work_dir())
 
@@ -307,14 +320,20 @@ class gnss_ppp:
             count +=1
 
         outputs = root.find("outputs")
+        zero_tail = ""
+        if ifcb_zero:
+            zero_tail = "_zero"
         log = outputs.find("log")
         log.text = f" LOGRT_{outfile_name}.log "
         ppp = outputs.find("ppp")
-        ppp.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.ppp"
+        ppp.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.ppp{zero_tail}"
         enu= outputs.find("enu")
-        enu.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.enu "
+        enu.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.enu{zero_tail} "
         flt= outputs.find("flt")
-        flt.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.flt"
+        flt.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.flt{zero_tail}"
+        recover = outputs.find("recover")
+        recover.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.res{zero_tail}"
+
 
 
         tree.write(outfile_name)
@@ -345,18 +364,34 @@ class gnss_ppp:
             #logger.error("Some PPP Thread Fail! Checkt the Log File!")
             raise RuntimeError("Some PPP Thread Fail! Checkt the Log File!")
                 
+    @process_logger_decorator(logger,"Convert ifcb to zero")
+    def convert_ifcb(self,orig_f,new_f):
+        line_list=[]
+        with open(orig_f,"r") as myfile:
+            for line in myfile:
+                if len(line.split()) == 4:
+                    line = line[:16]+" 0.000"+line[22:]
+                line_list.append(line)
+        with open(new_f,"w") as myfile:
+            myfile.writelines(line_list)
 
 
     @process_logger_decorator(logger,"PPP Main Process")
     def main_process(self):
 
-        self.clear_data()
+        #self.clear_data()
 
         self.prepare_data()
 
         self.write_xmlfile()
 
         self.run_ppp()
+        
+        if "triple" in self.ppp_type and self.config.ifcb_zero():
+            copyfile(self.ifcb_file,self.ifcb_file+"_bak")
+            self.write_xmlfile(ifcb_zero=True)
+            self.convert_ifcb(self.ifcb_file+"_bak",self.ifcb_file)
+            self.run_ppp()
 
     
 
@@ -408,26 +443,26 @@ class ppp_ctl_pool:
         sites = obsfiles.copy2dstdir(tb_work_dir)
         logger.info(f"sites num :{len(sites)}")
 
-        #run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"12","log_tb",self.config.parallel_num())
-        #run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"13","log_tb",self.config.parallel_num())
+        run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"12","log_tb",self.config.parallel_num())
+        run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"13","log_tb",self.config.parallel_num())
 
     def start(self):
 
-        sys_list = ["G","E","GR","GC","GREC"]
-        type_list = ["triple_fix"]
+        sys_list = self.config.satsys()
+        type_list = self.config.ppp_type()
         for i in range(self.config.time_length()):
             t = self.config.time_beg() + i
 
             # add tb work
             self.logger.info("Runing tb and ifcb "+t.str_yeardoy())
-            #self.run_tb(t)
-            self.run_ifcb(t)
+            self.run_tb(t)
+            #self.run_ifcb(t)
             
             # add ppp work
             for sys in sys_list:
                 for ppp_type in type_list:
                     cfg = copy.copy(self.config)
-                    ppp = gnss_ppp(cfg,t,sys,ppp_type,cfg.work_dir(t)+"/ifcb_dir/log_tb",self.config.ac())
+                    ppp = gnss_ppp(cfg,t,sys,ppp_type,cfg.work_dir(t)+"/tb_dir/log_tb",self.config.ac())
                     try:
                         ppp_info = "PPP "+ppp_type+" " +sys
                         self.logger.info("Begin "+ppp_info)

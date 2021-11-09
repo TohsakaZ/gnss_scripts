@@ -178,9 +178,7 @@ class gnss_upd():
             "dcb": dcb_triple_file(self.t, self.config),
             "nav": nav_file(self.t,self.config),
             "snx": snx_file(time_premon, self.config),
-            "sp3": sp3_file(self.t, self.config, AC=self.AC),
-            "sp3_pre": sp3_file(time_pre, self.config, AC=self.AC),
-            "sp3_post": sp3_file(time_post, self.config, AC=self.AC),
+            "sp3": sp3_file(self.t-1, self.config, AC=self.AC,time_length=3),
             "clk": clk_file(self.t, self.config, AC=self.AC,Interval=self.config.clk_interval()),
         } 
 
@@ -472,6 +470,10 @@ class gnss_upd():
         biabern = inputs.find("biabern")
         biabern.text = " ".join(self.gnss_files["dcb"].src_files)
 
+        bds = root.find("bds")
+        bds_band = bds.find("band")
+        bds_band.text = " ".join(self.config.bds_band())
+
         outputs = root.find("outputs").find("upd")
         outputs.text = self.ifcb_outfile
 
@@ -501,7 +503,7 @@ class gnss_upd():
         tree.write(self.ifcb_xmlfile)
 
     @process_logger_decorator(logger,"Write EWL XML file")
-    def write_ewlxmlfile(self):
+    def write_ewlxmlfile(self,estimate_epoch=False):
 
         tree = et.parse(self.ewl_xmlfile)
         root = tree.getroot()
@@ -522,8 +524,15 @@ class gnss_upd():
         ifcb = inputs.find("ifcb")
         ifcb.text = self.ifcb_outfile
 
+        if estimate_epoch:
+            ambiguity = root.find("ambiguity")
+            upd_mode = ambiguity.find("upd")
+            upd_mode.text = "EWL_epoch"
+
         outputs = root.find("outputs").find("upd")
         outputs.text = self.ewl_outfile
+        if estimate_epoch:
+            outputs.text+="_epoch"
 
         # site cycle for rec;log;log13;obsfile
         rec = gen.find("rec")
@@ -668,10 +677,10 @@ class gnss_upd():
 
 
 
-    def run_ifcb(self):
+    def run_ifcb(self,bin_name="great_updlsq"):
         os.chdir(self.config.work_dir())
         ## run ifcb   
-        run(f"{self.bin_dir}/great_updlsq -x {self.ifcb_xmlfile}",log_info=True,ipnode=self.ipnode)
+        run(f"{self.bin_dir}/{bin_name} -x {self.ifcb_xmlfile}",log_info=True,ipnode=self.ipnode)
 
 
     @process_logger_decorator(logger,"Process Ambupd data")
@@ -715,7 +724,7 @@ class gnss_upd():
         logger.info(f"Begin Processing upd {self.satsys} data: {self.t.str_year()} {self.t.str_doy()}")
 
         ## DATA
-        self.prepare_data()
+        self.prepare_data(clear_old=False)
 
         if self.config.WL_option():
             self.write_wlupd_xml()
@@ -740,12 +749,6 @@ class gnss_upd():
 
             self.write_ewlxmlfile()
             self.run_ewl()
-
-        if self.config.IFCB_option:
-            self.run_tb(tb_type="12")
-            self.run_tb(tb_type="13")
-            self.write_ifcb_xmlfile()
-            self.run_ifcb()
 
         self.back_up()
 

@@ -5,14 +5,14 @@ import sys
 import logging
 import linecache
 import operator
+from utils.filter import filter_res
 import pandas as pd
+import pod_app.pod_config as cfg
 from  collections import Counter
-from pod_app.pod_config import read_config
 from utils.gnss_time import gnss_time
 from utils.file_operation import removefile,movefile
 
 logger = logging.getLogger("main.pod_process")
-dir,info=read_config()
 
 class one_epoch():
     def __init__(self):
@@ -29,42 +29,13 @@ class filter_pod():
             args = [tar for tar in args]
         except Exception as e:
             raise ValueError("Input arugments error!")
-        self.t=''
-        self.work_dir=''
-        self.log_dir=''
-        self.obs_dir=''
+        self.t=args[0]
+        self.work_dir=cfg.GlobalPodCfg.work_dir(self.t)
+        self.log_dir=cfg.GlobalPodCfg.logtb_dir(self.t)
+        self.obs_dir=cfg.GlobalPodCfg.obs_dir(self.t)
         self.syschar=''
-        
-        if len(args) == 2:
-            self.t=args[0]
-            self.work_dir=args[1]['project']
-            self.log_dir=f"{args[1]['log']}/{self.t.year():04}/{self.t.doy():03}"
-            self.obs_dir=f"{args[1]['obs']}/{self.t.year():04}/{self.t.doy():03}"  
-            self.hour=0
-            self.end_hour=23
-        elif len(args) == 4:
-            self.t=args[0]
-            self.log_dir=args[1]
-            self.obs_dir=args[2]
-            self.work_dir=args[3]
-            self.hour=0
-            self.end_hour=23
-        elif len(args) == 5:
-            self.t=args[0]
-            self.log_dir=args[1]
-            self.obs_dir=args[2]
-            self.work_dir=args[3]
-            self.hour=args[4]
-            self.end_hour=self.hour-1
-        elif len(args) == 6:
-            self.t=args[0]
-            self.log_dir=args[1]
-            self.obs_dir=args[2]
-            self.work_dir=args[3]
-            self.hour=args[4]
-            self.end_hour=args[5]
-        else:
-            raise ValueError("Wrong input number, input 2 or 4 arguments!")
+        self.hour = args[1] if len(args)>1 else 0
+        self.end_hour = args[2] if len(args) >2 else 23
     
     def filter_res(self,re_count,resFile=''):
         if resFile == '':
@@ -81,12 +52,12 @@ class filter_pod():
                     EPOCH.append(line[11:30])
                     SITE.append(line[39:43])
                     SAT.append(line[48:51])
-                    if line[55:59]=='PC12':
+                    if line[55:57]=='PC':
                         if not '*' in line.strip()[-10:]:
                             pc_res.append(abs(float(line.strip()[-10:])))
                         else:
                             pc_res.append(100000000.0)
-                    elif line[55:59]=='LC12':
+                    elif line[55:57]=='LC':
                         if not '*' in line.strip()[-10:]:
                             lc_res.append(abs(float(line.strip()[-10:])))
                         else:
@@ -265,7 +236,7 @@ class filter_pod():
         logger.info (f"Filter_brd: badsat: {badsat} in orbfit!")
         return badsat
             
-    def filter_log(self,sites,pod_pro='great',max_thread=4):
+    def filter_log(self,sites,max_thread=4):
         #delete bad log files and obs files
         if os.path.exists(self.log_dir):
             os.chdir(self.log_dir)
@@ -277,49 +248,29 @@ class filter_pod():
             if os.path.exists(f'{self.log_dir}/tmp'):
                 removefile(f'{self.log_dir}/tmp')
 
-            if pod_pro == 'panda':
-                log_Files = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]==f'.{self.t.str_yr()}o_log']
-                if len(logFiles)>=70:        
-                    for i in range(len(log_Files)):
-                        os.system(f"grep '{target_str}' {self.log_dir}/{log_Files[i]} > {self.log_dir}/tmp")
-                        with open(f'{self.log_dir}/tmp','r') as foo:
-                            for line in foo.readlines():
-                                if not target_str in line:
-                                    removefile(f"{self.log_dir}/{logFiles[i]}")
-                                    removefile(f"{self.log_dir}/{log_Files[i]}")
-                                    logger.info (f"Filter_log: Remove bad log file {logFiles[i]}!")
-                                else:
-                                    count=count+1
-                    logger.info(f"Filter_log: {count} valid obs and log files!")
-                    logger.info(f"Filter_log: {len(log_Files)-count} sites are delete!")
-                    removefile(f"{self.log_dir}/tmp")
-                else:
-                    os.system(f"rm -r {self.log_dir}")
-            else:
-                good_sta=[]
-                all_sta=[]
-                for f in logFiles:
-                    all_sta.append(f[0:4])
+            good_sta=[]
+            all_sta=[]
+            for f in logFiles:
+                all_sta.append(f[0:4])
 
-                for i in range(max_thread):
-                    log_Files.append(f"great_turboedit.app.log_{i}") 
+            for i in range(max_thread):
+                log_Files.append(f"great_turboedit.app.log_{i}") 
 
-                for i in range(max_thread):
-                    os.system(f"grep '{target_str}' {self.log_dir}/{log_Files[i]} >> {self.log_dir}/tmp")
-                with open(f'{self.log_dir}/tmp','r') as foo:
-                    for line in foo.readlines():
-                        if target_str in line:
-                            good_sta.append(line[58:62].lower())
-                            count = count+1
+            for i in range(max_thread):
+                os.system(f"grep '{target_str}' {self.log_dir}/{log_Files[i]} >> {self.log_dir}/tmp")
+            with open(f'{self.log_dir}/tmp','r') as foo:
+                for line in foo.readlines():
+                    if target_str in line:
+                        good_sta.append(line[58:62].lower())
+                        count = count+1
             
-                for sta in all_sta:
-                    if not sta in good_sta:
-                        count=count-1
-                        removefile(f"{self.log_dir}/{sta}{self.t.doy():03}0.{self.t.str_yr()}o.log")
-                        logger.info (f"Filter_log: Remove bad log file {sta}{self.t.doy():03}0.{self.t.str_yr()}o.log!")
-                logger.info(f"Filter_log: {count} valid obs and log files!")
-                logger.info(f"Filter_log: {len(logFiles)-count} sites are delete!")
-                removefile(f"{self.log_dir}/tmp")
+            for sta in all_sta:
+                if not sta in good_sta:
+                    removefile(f"{self.log_dir}/{sta}{self.t.doy():03}0.{self.t.str_yr()}o.log")
+                    logger.info (f"Filter_log: Remove bad log file {sta}{self.t.doy():03}0.{self.t.str_yr()}o.log!")
+            logger.info(f"Filter_log: {count} valid obs and log files!")
+            logger.info(f"Filter_log: {len(all_sta)-count} sites are delete!")
+            removefile(f"{self.log_dir}/tmp")
         else:
             logger.error(f"No log files for {self.t.year():04} {self.t.doy():03}!")
 
@@ -688,3 +639,15 @@ def find_over_thres(epoch_res,tar_type,lc_thres,pc_thres):
         pass
         #logger.info(f"Filter_res: find_over_thres_{tar_type}: {epoch_res.epoch} This is a good epoch!")
     return epoch_res.epoch,big_sat_epoch,big_sta_epoch
+
+if __name__=="__main__":
+    pass
+    work_dir = "/cache/zhj/pod_GREC_orig/2020105"
+    cfg.initGlobalPodConfig("./temp")
+    cfg.GlobalPodCfg.project_info.setdefault("project",work_dir)
+    cfg.GlobalPodCfg.data_info.setdefaulte("log","")
+    cfg.GlobalPodCfg.data_info.setdefault("obs","")
+    os.chdir(work_dir)
+    FP = filter_pod(gnss_time(2020,105))
+    print(FP.filter_res(1,"recover_2020105"))
+    #filter_res("recover_2020105",)

@@ -204,8 +204,8 @@ class great_xml:
         t_text = f"{t.str_ymd()} 00:00:00"
         self.set_node_text(["gen","beg"],t_text)
 
-    def set_gen_end(self,t):
-        t_text = f"{t.str_ymd()} 23:55:00"
+    def set_gen_end(self,t,end_hour=24):
+        t_text = f"{t.str_ymd()} {end_hour-1}:55:00"
         self.set_node_text(["gen","end"],t_text)
 
     def set_gen_sys(self,syslist=["GPS","GAL","BDS","GLO"]):
@@ -241,6 +241,10 @@ class great_xml:
 
     def set_process_matrix_remove(self,value):
         self.set_node_attribute(["process"],"matrix_remove",value)
+    
+    def set_process_lsq_mode(self,value):
+        self.set_node_attribute(["process"],"lsq_mode",value)
+
         
 
 

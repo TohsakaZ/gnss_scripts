@@ -172,6 +172,8 @@ def run_tb(t,work_dir,tb_bindir,sites,tb_type="12",tb_file="log_tb",parallel_num
             def get_tb_sitename(command,site):
                 run(command,logfile=f"log_tb/{obsfile}_log{tb_type}",ipnode="")
                 return site
+            if os.path.exists(f"log_tb/{obsfile}.log{tb_type}"):
+                continue
             all_works.append(pool.submit(get_tb_sitename,command,site))
             #all_works.append(pool.submit(run,command,logfile=f"log_tb/{obsfile}_log{tb_type}",ipnode=self.ipnode))
         

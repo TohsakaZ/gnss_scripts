@@ -3,56 +3,16 @@
 import os
 import logging
 import time
-import configparser
-import argparse
+from pod_app.pod_log import set_pod_log
+from pod_app.pod_config import initGlobalPodConfig
+from pod_app.pod_process import gnss_pod
+
 from utils.gnss_time import gnss_time
 from utils.config import data_config
-from pod_app.pod import gnss_pod
-from pod_app.cmd_great import cmd
-from pod_app.panda_log import tb_main
-from pod_app.pod_config import read_config
-from pod_app.download_gnss import download_main
 from utils.file_operation import copyfile,removefile
 from utils.transport import upload
 
 logger = logging.getLogger("main")
-
-dir,info=read_config()
-
-def set_pod_log(t):
-    log_dir=f"{dir['journal']}/{t.year():04}{t.doy():03}"
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-
-    log_file = f"{log_dir}/pod_{t.year():04}{t.doy():03}_{info['satsys']}.log"
-    main_logger = logging.getLogger("main")
-    main_logger.setLevel(logging.DEBUG)
-    main_logger.handlers.clear()
-
-    brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)s] -- %(message)s")
-    simple_formatter = logging.Formatter(fmt="%(asctime)s -- %(name)s -- [%(levelname)s] - %(message)s")
-    detail_formatter = logging.Formatter(fmt="%(asctime)s -- %(levelname)s -- [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
-
-    debugfile_handler = logging.FileHandler(log_file+"_debug",mode="w")
-    debugfile_handler.setLevel(logging.DEBUG)
-    debugfile_handler.setFormatter(detail_formatter)
-
-    infofile_handler = logging.FileHandler(log_file+"_info",mode="w")
-    infofile_handler.setLevel(logging.INFO)
-    infofile_handler.setFormatter(brief_formatter)
-
-    errorfile_handler = logging.FileHandler(log_file+"_error",mode="w")
-    errorfile_handler.setLevel(logging.ERROR)
-    errorfile_handler.setFormatter(detail_formatter)
- 
-    stream_handler = logging.StreamHandler()
-    stream_handler.setLevel(logging.INFO)
-    stream_handler.setFormatter(brief_formatter)
-
-    main_logger.addHandler(debugfile_handler)
-    main_logger.addHandler(infofile_handler)
-    main_logger.addHandler(errorfile_handler)
-    main_logger.addHandler(stream_handler)
 
 def clear_work_data(work_dir,removeall=False):
     if removeall:
@@ -66,39 +26,21 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
         logger.error(f"missing configure file:{config_file}",)
         exit(1)
 
-    t_beg=gnss_time(year,doy_beg)
-    config=data_config(config_file)
-    command=cmd()
+    initGlobalPodConfig(config_file)
 
-    time_start=time.time()
+    t_beg=gnss_time(year,doy_beg)
     for i in range (count):
         t=t_beg+i;
-        #download_main(t.year(),t.doy(),pod_type,config)
+
         set_pod_log(t)
-        logger.info(f"Processing the {i+1}st day, {t.str_year()} {t.str_doy()}......")
 
-        pod = gnss_pod(t,config,command,dir,info,pod_type)
-        clear_work_data(pod.work_dir,True)
-        
-        pod.pod_prepare()
+        pod = gnss_pod(t,pod_type,is_preare)
+        pod.main_process()
 
-        if is_preare:
-            pod.run_great(pod.cmd.cmd_preedit(),"preedit")
-            pod.run_great(pod.cmd.cmd_oi(),"oi")
-            pod.run_great(pod.cmd.cmd_orbfit(),"orbfit")
-            pod.edit_pod()
-            pod.run_great(pod.cmd.cmd_oi(),"oi")
-            continue
-        else:
-            pod.pod_main() 
-            if pod_type == 'scheduler':
-                run_compare(t,'orb')
-                run_compare(t,'clk')
-                upload_main(t)
-        
-    time_finish=time.time()
-    time_process=time_finish-time_start
-    logger.info(f"Pod process finished, processing uesd {time_process:.3f}s.")
+        if pod_type == 'scheduler':
+            run_compare(t,'orb')
+            run_compare(t,'clk')
+            upload_main(t)
     
 
 def run_compare(t,prod_type):

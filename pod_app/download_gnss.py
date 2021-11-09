@@ -161,7 +161,7 @@ def trimcor_obs(year,doy):
     t=gnss_time(year,doy)
     trimcor_path=dir['bin_pod']
     
-    FP=filter_pod(t,dir)
+    FP=filter_pod(t)
     #FP.get_rinex_version()
 
     osb_dir=f"{dir['obs']}/{t.year():04}/{t.doy():03}"
