@@ -14,6 +14,24 @@ from .decorator import process_logger_decorator
 
 logger = logging.getLogger("main.file_operation")
 
+def sat_sys(sys):
+    syschar = ''
+    syslist = []
+
+    if 'G' in sys:
+        syschar += 'G'
+        syslist.append('GPS')
+    if 'R' in sys:
+        syschar += 'R'
+        syslist.append('GLO')
+    if 'E' in sys:
+        syschar += 'E'
+        syslist.append('GAL')
+    if 'C' in sys:
+        syschar += 'C'
+        syslist.append('BDS')
+    return syschar, syslist
+
 
 #Debug Record
 def file_decorator(process,filenum):
@@ -225,6 +243,7 @@ def read_snxfile(snxfile, site_list):
         if snx_crd.get(site.lower()):
             crd[site.lower()] = snx_crd[site.lower()]
     return crd
+
 
 class TestFileMethod(unittest.TestCase):
     

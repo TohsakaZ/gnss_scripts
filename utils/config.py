@@ -5,6 +5,7 @@ import os
 import logging
 import configparser
 import unittest
+import jinja2
 from functools import wraps
 
 from .gnss_time import gnss_time
@@ -94,6 +95,10 @@ class data_config:
     def upd_dir(self):
         return self.data_info["upd_dir"]
 
+    @decorator_config
+    def logtb_dir(self,t):
+        return os.path.join(self.data_info["logtb_dir"],t.str_year(),t.str_doy())
+
     
 
 
@@ -108,9 +113,6 @@ class basic_project_config(data_config):
     def work_dir(self):
         return self.project_info["work_dir"]
     
-
-
-
 class gnss_config:
 
     def __init__(self,configfile=""):

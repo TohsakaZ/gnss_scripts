@@ -68,12 +68,12 @@ class gnss_file(ABC):
     def init_filename(self,config):
         pass
 
-    def copy2dstdir(self,dst_dir,overwrite=True):
+    def copy2dstdir(self,dst_dir,overwrite=True,exist_ignore=True):
 
         self.download()
         
         for idx,src_f in enumerate(self.src_files):
-            copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,overwrite=overwrite,exist_ignore=True)
+            copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,overwrite=overwrite,exist_ignore=exist_ignore)
 
     def download(self,thread_num=5,overwrite=False):
 

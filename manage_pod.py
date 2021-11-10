@@ -25,8 +25,6 @@ if __name__ == "__main__":
     count=args.count
     pod_type=args.pod_type
     config_file=args.config_file
-    import pod_app
-    pod_app.config_file = config_file
 
     from pod_app.pod_tool import pod_tool
     from pod_app.scheduler_pod import scheduler_main

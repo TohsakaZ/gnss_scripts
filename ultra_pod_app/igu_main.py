@@ -284,7 +284,7 @@ class gnss_igu():
     def run_igu(self):
         os.chdir(self.work_dir)
 
-        FP = filter_pod(self.utc -1 ,self.log_dir, self.obs_dir, self.work_dir, self.hour, self.end_hour)
+        FP = filter_pod(self.utc -1 ,self.hour, self.end_hour)
 
         logger.info("---------------------Prepare---------------------")
         self.run_great(f"{self.xml_dir}/gns_pod.xml","preedit")

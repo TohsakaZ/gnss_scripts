@@ -182,8 +182,8 @@ class great_xml:
     def set_input_dcb(self,dcb_f):
         self.set_node_text(["inputs","dcb"]," ".join(dcb_f.get_abspath_filelist()))
 
-    def set_input_rno_by_site(self,obs_dir,site_list,t):
-        self.set_node_text(["inputs","rno"],"\n".join([ os.path.join(obs_dir,get_obsfilename(site,t)) for site in site_list]))
+    def set_input_rno_by_site(self,obs_dir_func,site_list,t,time_length=1):
+        self.set_node_text(["inputs","rno"],"\n".join([ os.path.join(obs_dir_func(t+i),get_obsfilename(site,t+i)) for i in range(time_length) for site in site_list ]))
 
     def set_input_rno_by_obsf(self,obs_f):
         self.set_node_text(["inputs","rno"]," ".join(obs_f.get_abspath_filelist()))

@@ -157,7 +157,7 @@ class great_tb():
 
 def tb_main(utc,config,cmd,fname):
     TB = great_tb(utc,config,cmd)
-    FP = filter_pod(TB.utc,TB.log_dir,TB.obs_dir,'')
+    FP = filter_pod(TB.utc)
 
     if os.path.exists(TB.log_dir):
         logFiles = [f for f in os.listdir(TB.log_dir) if os.path.splitext(f)[1]=='.log']
