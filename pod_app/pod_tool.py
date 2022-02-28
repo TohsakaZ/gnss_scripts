@@ -21,7 +21,7 @@ def clear_work_data(work_dir,removeall=False):
             os.system(f"rm -rf {work_dir}/* ")
         return
     
-def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
+def pod_tool(year,doy_beg,count,pod_type,config_file,prepare_type):
     if not os.path.exists(config_file):
         logger.error(f"missing configure file:{config_file}",)
         exit(1)
@@ -30,11 +30,11 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,is_preare=False):
 
     t_beg=gnss_time(year,doy_beg)
     for i in range (count):
-        t=t_beg+i;
+        t=t_beg+i
 
         set_pod_log(t)
 
-        pod = gnss_pod(t,pod_type,is_preare)
+        pod = gnss_pod(t,pod_type,prepare_type)
         pod.main_process()
 
         if pod_type == 'scheduler':

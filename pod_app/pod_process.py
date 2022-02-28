@@ -23,15 +23,16 @@ logger = logging.getLogger("main.pod_process")
 
 
 class gnss_pod():
-    def __init__(self,time,pod_type,isPrepare):
+    def __init__(self,time,pod_type,prepare_type):
         self.t=time
         self.pod_type=pod_type
-        self.isPrepare = isPrepare
+        self.prepare_type = prepare_type
 
         # Get Config Settings
         self.sys_dir = cfg.GlobalPodCfg.sys_dir()
         self.bin_dir = cfg.GlobalPodCfg.bin_dir()
-        self.log_dir = cfg.GlobalPodCfg.log_dir(self.t)
+        self.logtb_dir = cfg.GlobalPodCfg.logtb_dir(self.t)
+        self.slr_dir = cfg.GlobalPodCfg.slr_dir()
 
         self.satsys = cfg.GlobalPodCfg.sat_sys()
         self.time_length = cfg.GlobalPodCfg.time_length()
@@ -55,16 +56,17 @@ class gnss_pod():
             "dcb": dcb_file(self.t, cfg.GlobalPodCfg,self.time_length),
             "clk": clk_file(self.t, cfg.GlobalPodCfg,'gbm',time_length=self.time_length),
             "nav": nav_file(self.t-1,cfg.GlobalPodCfg,self.time_length+2),
-            "snx": snx_file(self.t - 31, cfg.GlobalPodCfg),
+            "snx": snx_file(self.t, cfg.GlobalPodCfg),
             "obs":obs_file(self.t,self.site_list,cfg.GlobalPodCfg,"mgex",self.time_length),
             "slr":slr_file(self.t,cfg.GlobalPodCfg)
         }
 
         if pod_type == "scheduler":
             self.gnss_files["dcb"] = dcb_file(self.t-31,cfg.GlobalPodCfg,self.time_length)
+            self.gnss_files["snx"] = snx_file(self.t-31,cfg.GlobalPodCfg)
 
         for ac in cfg.GlobalPodCfg.ac_list():
-            self.gnss_files['sp3_'+ac] = sp3_file(self.t-1,cfg.GlobalPodCfg,ac,3)
+            self.gnss_files['sp3_'+ac] = sp3_file(self.t-1,cfg.GlobalPodCfg,ac,self.time_length+2)
             if pod_type == "scheduler":
                 self.gnss_files['sp3_early_'+ac] = sp3_file(self.t-16,cfg.GlobalPodCfg,ac,3)
 
@@ -79,9 +81,9 @@ class gnss_pod():
         log_tbdir=self.work_dir+'/log_tb'
         create_dir(log_tbdir)
 
-        logFiles = [f for f in os.listdir(self.log_dir) if os.path.splitext(f)[1]=='.log' and f[:4] in self.site_list]
+        logFiles = [f for f in os.listdir(self.logtb_dir) if os.path.splitext(f)[1]=='.log' and f[:4] in self.site_list]
         for f in logFiles:
-            copyfile(self.log_dir + '/' + f, log_tbdir+'/'+f)
+            copyfile(self.logtb_dir+ '/' + f, log_tbdir+'/'+f)
         os.system("cp -r log_tb log")     
         logger.info("Copy log files has finished!")  
 
@@ -331,14 +333,18 @@ class gnss_pod():
         if self.time_length == 1:
             sites_no_clockpair=[]
             for site in self.site_list:
-                if os.path.exists(self.obs_dir+"/"+get_obsfilename(site,self.t)) and  not os.path.exists(self.obs_dir+"/"+get_obsfilename(site,self.t)+".orig"):
-                    copyfile(os.path.join(self.obs_dir,get_obsfilename(site,self.t)),os.path.join(self.obs_dir,get_obsfilename(site,self.t)+".orig"))
+                if os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t))) and \
+                      not os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)+".orig")):
+                    copyfile(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)),os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)+".orig"))
                     sites_no_clockpair.append(site)
             if sites_no_clockpair:
-                self.edit_gnspod('clockrepair',f"{self.xmldir}/gns_pod.xml",site_list=sites_no_clockpair)
-                self.run_great(cmd.cmd_gnspod(f"{self.xmldir}/gns_pod.xml",'great_clockrepair'),'great_clockrepair')
+                podxml.edit_gnspod('clockrepair',self.t,sites_no_clockpair,f"{self.xmldir}/gns_pod.xml",self.gnss_files)
+                self.run_great(self.cmd_gnspod('great_clockrepair'))
         else:
             logger.info(f"Skipp for repari clock for time length {self.time_length} > 1")
+
+        if self.prepare_type == "clock_repair":
+            return
         
         tb_main(self.t,f'{self.xmldir}/turboedit12.xml',self.site_list)
 
@@ -375,6 +381,10 @@ class gnss_pod():
 
         self.prepare_data()
 
+        if self.prepare_type in ("prepare_tb","clock_repair"):
+            logger.info(f"Prepare type: {self.prepare_type}, normal end!")
+            return
+
         os.chdir(self.work_dir)
 
         # run pod process
@@ -388,8 +398,8 @@ class gnss_pod():
         self.run_great(self.cmd_gnspod("great_oi"))
         self.backup_applog(0)
 
-        if self.isPrepare:
-            logger.info("Only Prepare basic data, process finish.")
+        if self.prepare_type == "prepare_ics":
+            logger.info(f"Prepare type: {self.prepare_type}, process finish.")
             return
         
         logger.info("*"*10+"POD Float First Iter"+"*"*10)
@@ -429,9 +439,9 @@ class gnss_pod():
         if self.pod_type == 'tool':
             self.dif_orb()
 
-        self.run_great(self.cmd_gnspod("xml/orbsp3.xml",'great_orbsp3'),'orbsp3')
-        if 'E' in self.satsys or 'C' in self.satsys:
-            self.run_great(self.cmd_gnspod("xml/slr.xml","great_slr"),"slr")
+        #self.run_great(self.cmd_gnspod("xml/orbsp3.xml",'great_orbsp3'),'orbsp3')
+        #if 'E' in self.satsys or 'C' in self.satsys:
+        #    self.run_great(self.cmd_gnspod("xml/slr.xml","great_slr"),"slr")
        
         self.backup_applog(4)
 

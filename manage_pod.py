@@ -4,6 +4,7 @@ import sys
 import argparse
 import logging
 
+
 mainlogger = logging.getLogger("main")
 stream_handler = logging.StreamHandler()
 brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)5s] -- %(message)s")
@@ -16,7 +17,7 @@ if __name__ == "__main__":
     parser.add_argument("year",help="year",type=int)
     parser.add_argument("doy",help="doy",type=int)
     parser.add_argument("count",help="days calculate",type=int)
-    parser.add_argument("pod_type",choices=['scheduler','tool','prepare'],help="make the pod application type")
+    parser.add_argument("pod_type",choices=['scheduler','tool','clock_repair','prepare_tb',"prepare_ics","srif"],help="make the pod application type")
     parser.add_argument("config_file",help="config file path")
     args = parser.parse_args()
 
@@ -27,14 +28,16 @@ if __name__ == "__main__":
     config_file=args.config_file
 
     from pod_app.pod_tool import pod_tool
+    from pod_app.pod_srif import pod_srif
     from pod_app.scheduler_pod import scheduler_main
 
     if pod_type == "scheduler":
         scheduler_main(config_file)
-    elif pod_type == "tool":
-        pod_tool(year,doy,count,'tool',config_file)
-    elif pod_type == "prepare":
-        pod_tool(year,doy,count,'tool',config_file,True)
+    elif pod_type == "srif":
+        pod_srif(year,doy,count,config_file)
+    else:
+        pod_tool(year,doy,count,'tool',config_file,pod_type)
+        
 
     
 

@@ -51,17 +51,17 @@ class podConfig(basic_project_config):
     def cmb_equ_multi_thread(self):
         option = self.project_info.get("cmb_equ_multi_thread","false")
         if "t" or "T" in option:
-            return True
+            return "true"
         else:
-            return False
+            return "false"
 
     @decorator_config
     def matrix_remove(self):
         option = self.project_info.get("matrix_remove","false")
         if "t" or "T" in option:
-            return True
+            return "true"
         else:
-            return False
+            return "false" 
 
     @decorator_config
     def site_list_file(self):

@@ -245,7 +245,23 @@ class great_xml:
     def set_process_lsq_mode(self,value):
         self.set_node_attribute(["process"],"lsq_mode",value)
 
-        
+    def set_process_max_res_norm(self,value):
+        self.set_node_attribute(["process"], "max_res_norm", value)        
+
+    def set_process_rndwk_sat_vel(self,value):
+        self.set_node_attribute(["process"], "rndwk_sat_vel", value)
+
+    def set_process_rndwk_ecom(self,value):
+        self.set_node_attribute(["process"], "rndwk_ecom", value)
+
+    def set_process_update_orb_interval(self,value):
+        self.set_node_attribute(["process"], "update_orb_interval", value)
+
+    def set_process_update_oi_interval(self,value):
+        self.set_node_attribute(["process"], "update_oi_interval", value)
+
+    def set_process_ref_clk(self,value):
+        self.set_node_attribute(["process"], "ref_clk", value)
 
 
 

@@ -77,8 +77,14 @@ def cmd_clockrepair(fname):
     return cmd_clockrepair
     
 def cmd_gnspod(xmlfile,process,para=''):
-        if para != '':
-            cmd_gnspod = f"{cfg.GlobalPodCfg.bin_dir()}/{process} -x {xmlfile} -{para}"
-        else:
-            cmd_gnspod = f"{cfg.GlobalPodCfg.bin_dir()}/{process} -x {xmlfile}"
-        return cmd_gnspod
+    if para != '':
+        cmd_gnspod = f"{cfg.GlobalPodCfg.bin_dir()}/{process} -x {xmlfile} -{para}"
+    else:
+        cmd_gnspod = f"{cfg.GlobalPodCfg.bin_dir()}/{process} -x {xmlfile}"
+    return cmd_gnspod
+
+
+def cmd_general(process,xmlfile,paralist=[]):
+    paralist = ["-"+item for item in paralist]
+    str_para = " ".join(paralist)
+    return f"{cfg.GlobalPodCfg.bin_dir()}/{process} -x {xmlfile}  {str_para}"

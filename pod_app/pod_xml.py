@@ -169,8 +169,48 @@ def edit_antenna(fname,src_file='preedit.xml'):
     os.remove('igs_xyz')
     logger.info(f"Add receiver info to {fname} finished!")
 
+def edit_orbdif(t,xml_file):
+    if not os.path.exists(xml_file):
+        logger.error(f"Don't give {cfname}")
+        exit(1)
+    grt_xml = great_xml(xml_file)
+    grt_xml.set_input_sp3(sp3_file(t-1,cfg.GlobalPodCfg,"cod",3))
+    grt_xml.set_gen_beg(t+1)
+    grt_xml.set_input_ics(t)
+    grt_xml.set_input_orb(t)
 
+    grt_xml.set_output_orbdif(t, "cod")
 
+    grt_xml.write()
+    logger.info(f"Edit {xml_file} has finished!")
+   
+
+def edit_srifpod(t,site_list,xml_file):
+    if not os.path.exists(xml_file):
+        logger.error(f"Don't give {cfname}")
+        exit(1)
+
+    grt_xml =great_xml(xml_file)
+    # change site_list 
+    grt_xml.set_gen_rec(site_list)
+    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,3)
+    # change LSQ->flt  addd FLT config
+    grt_xml.set_process_lsq_mode("FLT")
+    grt_xml.set_process_rndwk_sat_vel("1.0E-12")
+    grt_xml.set_process_rndwk_ecom("1.0E-12")
+    grt_xml.set_process_update_orb_interval(300)
+    grt_xml.set_process_update_oi_interval(86500)
+    grt_xml.set_process_max_res_norm(3.0)
+    grt_xml.set_process_num_thread(6)
+    grt_xml.set_process_ref_clk("TWTF")
+
+    grt_xml.set_node_text(["inputs","ics"],f"result/{grt_ics_name(t)}_0")
+    grt_xml.set_node_text(["inputs","orb"],f"result/{grt_orb_name(t)}_0")
+
+    # change ambiguity config
+
+    grt_xml.write()
+    logger.info(f"Edit {xml_file} has finished!")
 
 def edit_gnspod(process,t,site_list,cfname,gnss_files,loop=0):
 

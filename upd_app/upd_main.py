@@ -476,6 +476,8 @@ class gnss_upd():
 
         outputs = root.find("outputs").find("upd")
         outputs.text = self.ifcb_outfile
+        outputs = root.find("outputs").find("ifcb")
+        outputs.text = self.ifcb_outfile
 
         # site cycle for rec;log;log13;obsfile
         rec = gen.find("rec")
@@ -491,8 +493,10 @@ class gnss_upd():
             rec.text += f" {site.upper()} "
             obsfile = f"{site}{self.t.str_doy()}0.{self.t.str_yr()}o"
             rinexo.text+=f" {obsfile} "
-            ambflag.text += f" ./log_tb/{obsfile}.log "
-            ambflag13.text += f" ./log_tb/{obsfile}.log13 "
+            ambflag.text += f" ./ambflag/{obsfile}.ambflag"
+            ambflag13.text += f" ./ambflag13/{obsfile}.ambflag"
+            #ambflag.text += f" ./log_tb/{obsfile}.log "
+            #ambflag13.text += f" ./log_tb/{obsfile}.log13 "
 
             if (i+1) % 10 == 0:
                 rec.text+="\n"

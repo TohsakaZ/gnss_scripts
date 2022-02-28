@@ -168,7 +168,9 @@ def tb_main(t,tb_file,site_list):
 
     FP=filter_pod(t)
     FP.filter_log(sites_no_log,max_thread=tb_thread)
-    FP.filter_obs(sites_no_log)
+    # 1 day can delete obs files of bad log
+    if cfg.GlobalPodCfg.time_length() == 1:
+        FP.filter_obs(sites_no_log)
     return
 
 if __name__ == "__main__":
