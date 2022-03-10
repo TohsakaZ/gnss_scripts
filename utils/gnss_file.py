@@ -497,12 +497,12 @@ class nav_file(gnss_file):
     def init_filename(self,config):
         
         self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.gz") 
-        self.src_files.append(self.zip_files[-1][:-2])
+        self.src_files.append(self.zip_files[-1][:-3])
         self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
         self.save_dir.append(config.nav_dir(self.t))
 
         self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}g.gz")
-        self.src_files.append(self.zip_files[-1][:-2])
+        self.src_files.append(self.zip_files[-1][:-3])
         self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
         self.save_dir.append(config.nav_dir(self.t))
 

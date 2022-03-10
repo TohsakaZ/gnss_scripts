@@ -214,11 +214,12 @@ def test_main():
 def test_update_eop():
     logging.basicConfig(level=logging.INFO)
     gmt = time.gmtime()
-    t= gnss_time(2019, 300)
-    cfg = data_config(configfile="test.ini")
-    for i in range(23):
-        update_eop(t,cfg)
-        t.add(7)
+    t= gnss_time(2022, 50)
+    cfg = data_config(configfile="../config/download_srif.ini")
+    update_eop(t,cfg)
+    #for i in range(23):
+    #    update_eop(t,cfg)
+    #    t.add(7)
 
 if __name__ == "__main__":
     # MAIN

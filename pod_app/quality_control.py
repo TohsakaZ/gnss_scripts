@@ -5,8 +5,10 @@ import sys
 import logging
 import linecache
 import operator
+import math
 from utils.filter import filter_res
 import pandas as pd
+import numpy as np
 import pod_app.pod_config as cfg
 from  collections import Counter
 from utils.gnss_time import gnss_time
@@ -22,6 +24,31 @@ class one_epoch():
         self.pc=[]
         self.sat=[]
         self.sta=[]
+
+    def get_average_sta(self):
+        before_sta = ""
+        sta_table={}
+        for idx,sta in enumerate(self.sta):
+            sta_table.setdefault(sta,[])
+            sta_table[sta].append(abs(self.pc[idx]))
+        for k,v in sta_table.items():
+            sta_table[k] = float(sum(v)) / len(v)
+
+        return sta_table
+
+    def get_average_sat(self):
+        before_sat = ""
+        sat_table={}
+        for idx,sat in enumerate(self.sat):
+            sat_table.setdefault(sat,[])
+            sat_table[sat].append(abs(self.pc[idx]))
+        for k,v in sat_table.items():
+            sat_table[k] = float(sum(v)) / len(v)
+
+        return sat_table
+
+
+            
         
 class filter_pod():
     def __init__(self, *args):
@@ -91,6 +118,7 @@ class filter_pod():
             lei.append(one_epoch())
             lei[i].epoch = str(epoch_list[i])
 
+        #construct res structure table
         for i in range(len(epoch)):
             if epoch_index.count(epoch[i]) == 0:
                 continue
@@ -100,6 +128,34 @@ class filter_pod():
             lei[index].sat.append(sat[i])
             lei[index].sta.append(site[i])
 
+        
+        total_sta_table={}
+        total_sat_table={}
+        for i in range(len(epoch_list)):
+            epoch_sta_table = lei[i].get_average_sta()
+            epoch_sat_table = lei[i].get_average_sat()
+            for k,v in epoch_sta_table.items():
+                total_sta_table.setdefault(k,[]).append(v)
+            for k,v in epoch_sat_table.items():
+                total_sat_table.setdefault(k,[]).append(v)
+        
+        mean_sta,std_sta,list_sta=find_max_list(total_sta_table,2)
+        mean_sat,std_sat,list_sat=find_max_list(total_sat_table,1)
+
+        pc_thres = 5.0
+        if mean_sta > pc_thres or mean_sat > pc_thres:
+            if list_sta:
+                logger.info(f"Big Station bias mean {mean_sta} std {std_sta}  erase {list_sta} ")
+                for sta in list_sta:
+                    remove_sta(sta)
+            if list_sat:
+                logger.info(f"Big Station bias mean {mean_sat} std {std_sat}  erase {list_sat} ")
+                for sat in list_sat:
+                    remove_sat(sat)
+                return 'erase','nan','nan','nan','nan','nan','nan','nan'
+        #else:
+        #    return 'nan','nan','nan','nan','nan','nan','nan','nan'
+            
         #count_index_start,count_index_end=sum_index(COUNT)
         #
         #for i in range(len(epoch_list)):
@@ -108,7 +164,7 @@ class filter_pod():
         #        lei[i].pc.append(pc_res[j])
         #        lei[i].sat.append(sat[j])
         #        lei[i].sta.append(site[j])
-        
+
         pc_thres = 45.0
         lc_thres = 2.0
         big_sat_pc=[]
@@ -412,76 +468,36 @@ class filter_pod():
         else:
             logger.error(f"No obs files for {self.t.year():04} {self.t.doy():03}!")
 
+def find_max_list(input_table,threshold=1.5):
+    for k,v in input_table.items():
+        input_table[k] = abs(sum(v) /len(v))
+
+    max_list = []
+    mean = np.mean(list(input_table.values()))
+    std = np.std(list(input_table.values()))
+    for k,v in input_table.items():
+        if abs(v-mean) > threshold*std:
+            max_list.append(k)
+    return mean,std,max_list
+
 def remove_sat(sat):
-    if sat =='C12' or sat == 'C22':
-        if not os.path.exists('xml'):
-            sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml','pce.xml']
-            for f in sysFiles:
-                os.system(f"sed -i 's\{sat} \   \g' {f}")
-        else:
-            os.system(f"sed -i 's\{sat} \   \g' xml/preedit.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/oi.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/orbfit.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/pod_fix.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/ambfix.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/pod_1.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/pod.xml")
-            os.system(f"sed -i 's\{sat} \   \g' xml/orbdif.xml")       
-            os.system(f"sed -i 's\{sat} \   \g' xml/gns_pod.xml")      
-    #elif sat != 'G08':
-    else:
-        if not os.path.exists('xml'):
-            sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml','pce.xml']
-            for f in sysFiles:
-                os.system(f"sed -i 's\{sat} \   \g' {f}")
-        else:
-            os.system(f"sed -i 's\{sat}\   \g' xml/preedit.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/oi.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/orbfit.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/pod_fix.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/ambfix.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/pod_1.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/pod.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/oi.xml")
-            os.system(f"sed -i 's\{sat}\   \g' xml/orbdif.xml")    
-            os.system(f"sed -i 's\{sat}\   \g' xml/gns_pod.xml")       
+    if not os.path.exists("./xml"):
+        logger.error(f"Xml direcotry not exist int the project: {os.getcwd()}")
+    for xmlfile in os.listdir("./xml"):
+        if xmlfile[-4:] == ".xml":
+            command  = f"sed -i 's\{sat}\   \g' xml/{xmlfile}"
+            os.system(command)
 
 def remove_sta(sta):
-    if not os.path.exists('xml'):
-        sysFiles = ['preedit.xml','oi.xml','orbfit.xml','orbdif.xml','pod.xml','pod_1.xml','pod_fix.xml','ambfix.xml','gns_pod.xml','pce.xml']
-        for f in sysFiles:
-            if f != 'pce.xml':
-                os.system(f"sed -i 's\{sta.upper()} \   \g' {f}")
-                os.system(f"sed -i '/{sta.lower()}/d' {f}")
-            else:
-                if sta.upper() != 'ALGO':
-                    os.system(f"sed -i 's\{sta.upper()} \   \g' {f}")
-                    os.system(f"sed -i '/{sta.lower()}/d' {f}")
-                else:
-                    logger.info(f"ALGO in bad station!")
-    else:
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/preedit.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/oi.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/orbfit.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_fix.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/ambfix.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod_1.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pod.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/pce.xml")
-        os.system(f"sed -i 's\{sta.upper()} \   \g' xml/gns_pod.xml")
+    if not os.path.exists("./xml"):
+        logger.error(f"Xml direcotry not exist int the project: {os.getcwd()}")
 
-        os.system(f"sed -i '/{sta.upper()}/d' xml/preedit.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' xml/oi.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' xml/orbfit.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' xml/pod_fix.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' xml/ambfix.xml")
-        os.system(f"sed -i '/{sta.upper()}/d' xml/pod_1.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' xml/ambfix.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' xml/pod.xml")
-        os.system(f"sed -i '/{sta.lower()}/d' xml/pce.xml")     
-        os.system(f"sed -i '/{sta.lower()}/d' xml/editres_1.xml")    
-        os.system(f"sed -i '/{sta.lower()}/d' xml/editres_2.xml") 
-        os.system(f"sed -i '/{sta.lower()}/d' xml/gns_pod.xml")  
+    for xmlfile in os.listdir("./xml"):
+        if xmlfile[-4:] == ".xml":
+            command = f"sed -i 's\{sta.upper()}\   \g' xml/{xmlfile}"
+            os.system(command)
+            command = f"sed -i '/{sta.lower()}/d' xml/{xmlfile}"
+            os.system(command)
 
 def find_max_res(epoch_res):
     if len(epoch_res.lc) != 0 and len(epoch_res.pc) != 0:
@@ -509,9 +525,23 @@ def find_freq_ove_thres(lis):
             remove_list.append(lis_sort[i][0])
             logger.info (f'Filter_res: find_freq_ove_thres: remove {lis_sort[i][0]} for lc {lis_sort[i][1]} times!')
     return remove_list
+
+def find_max_in_list(l):
+    table={} 
+    for i in l:
+        table.setdefault(i,0)
+        table[i]+=1
+    max_k = ""
+    max_v = 0
+    for k,v in table.items():
+        if v > max_v:
+            max_k = k
+            max_v = v
+    return max_k
     
 def find_max_freq(bad_sta_pc,bad_sta_lc,bad_sat_pc,bad_sat_lc,thres=False,loop=0):
     if len(bad_sta_pc) != 0:
+        max_sta_pc = find_max_in_list(bad_sta_pc)
         max_sta_pc = max(bad_sta_pc,key=bad_sta_pc.count)
     else:
         max_sta_pc = 'nan'

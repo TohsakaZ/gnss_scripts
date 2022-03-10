@@ -249,6 +249,7 @@ def edit_gnspod(process,t,site_list,cfname,gnss_files,loop=0):
     grt_xml.set_process_num_thread(cfg.GlobalPodCfg.num_thread())
     grt_xml.set_process_cmb_equ_multi_thread(cfg.GlobalPodCfg.cmb_equ_multi_thread())
     grt_xml.set_process_matrix_remove(cfg.GlobalPodCfg.matrix_remove())
+    grt_xml.set_process_ref_clk("TWTF")
     
     ### Editres part
     if 'editres' in process and loop == 2:

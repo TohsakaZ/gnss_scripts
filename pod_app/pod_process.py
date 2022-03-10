@@ -125,7 +125,7 @@ class gnss_pod():
                 removefile(grt_clk_name(self.t))
                 removefile(grt_rec_name(self.t))
 
-                self.run_great(cmd.cmd_gnspod(f"xml/gns_pod.xml",'great_podlsq','brdm'),'podlsq for quality control')
+                self.run_great(self.cmd_gnspod("great_podlsq","brdm"))
 
                 res[0],res[1],res[2],res[3],res[4],res[5],res[6],res[7] = FP.filter_res(re_count,grt_recover_name(self.t))
                 copyfile(grt_recover_name(self.t),self.backup_dir+'/'+grt_recover_name(self.t)+f"_qc_{re_count}")
@@ -136,9 +136,10 @@ class gnss_pod():
             bad_orbfit = FP.filter_brd()
             re_count = 1
             if len(bad_orbfit) != 0:
-                self.run_great(cmd.cmd_gnspod(f"xml/gns_pod.xml",'great_preedit'),'preedit')
-                self.run_great(cmd.cmd_gnspod(f"xml/gns_pod.xml",'great_oi'),'oi')
-                self.run_great(cmd.cmd_gnspod(f"xml/gns_pod.xml",'great_orbfit'),'orbfit')
+                self.run_great(self.cmd_gnspod("great_preedit"))
+                self.run_great(self.cmd_gnspod("great_oi"))
+                self.run_great(self.cmd_gnspod("great_orbfit"))
+
 
     def run_pod_float(self):
         FP=filter_pod(self.t)
@@ -341,7 +342,7 @@ class gnss_pod():
                 podxml.edit_gnspod('clockrepair',self.t,sites_no_clockpair,f"{self.xmldir}/gns_pod.xml",self.gnss_files)
                 self.run_great(self.cmd_gnspod('great_clockrepair'))
         else:
-            logger.info(f"Skipp for repari clock for time length {self.time_length} > 1")
+            logger.info(f"Skipp for repari clock for time length {self.time_length} > 0")
 
         if self.prepare_type == "clock_repair":
             return
@@ -376,6 +377,11 @@ class gnss_pod():
     def main_process(self):
 
         logger.info(f"Processing the day {self.t.str_year()} {self.t.str_doy()}......")
+        ######### DEBUG
+        #os.chdir(self.work_dir)
+        #FP = filter_pod(self.t)
+        #self.quality_control(FP,'res',True)
+        ######### DEBUG
 
         self.clear_work_data()
 

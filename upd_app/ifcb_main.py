@@ -126,7 +126,7 @@ class gnss_ifcb(gnss_upd):
     def ifcb_main(self):
         self.prepare_data(clear_old=False)
         #self.great_tb()
-        self.ifcb_outfile = f"ifcb_new_{self.t.str_yeardoy()}_"+"".join(self.config.satsys())+"".join(self.config.bds_band())
+        self.ifcb_outfile = f"ifcb_06e4a_{self.t.str_yeardoy()}_"+"".join(self.config.satsys())+"".join(self.config.bds_band())
         self.write_ifcb_xmlfile()
         self.run_ifcb(bin_name="great_ifcb")
         copyfile(self.config.work_dir()+"/"+self.ifcb_outfile,self.config.pdu_dir(self.t)+"/"+self.ifcb_outfile)

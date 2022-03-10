@@ -58,7 +58,7 @@ class podConfig(basic_project_config):
     @decorator_config
     def matrix_remove(self):
         option = self.project_info.get("matrix_remove","false")
-        if "t" or "T" in option:
+        if "t" in option or "T" in option:
             return "true"
         else:
             return "false" 
