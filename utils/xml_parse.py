@@ -204,8 +204,8 @@ class great_xml:
         t_text = f"{t.str_ymd()} 00:00:00"
         self.set_node_text(["gen","beg"],t_text)
 
-    def set_gen_end(self,t,end_hour=24):
-        t_text = f"{t.str_ymd()} {end_hour-1}:55:00"
+    def set_gen_end(self,t,end_hour=24,end_minute=55):
+        t_text = f"{t.str_ymd()} {(end_hour-1):02}:{end_minute:02}:00"
         self.set_node_text(["gen","end"],t_text)
 
     def set_gen_sys(self,syslist=["GPS","GAL","BDS","GLO"]):
@@ -232,6 +232,9 @@ class great_xml:
 
     def set_editres_bad(self,value):
         self.set_node_text(["editres","bad_elisp"],str(value))
+
+    def set_ambiguity_fix_dd_mode(self,value):
+        self.set_node_text(["ambiguity","fix_dd_mode"],str(value))
 
     def set_process_num_thread(self,value):
         self.set_node_attribute(["process"],"num_threads",value)
@@ -262,6 +265,17 @@ class great_xml:
 
     def set_process_ref_clk(self,value):
         self.set_node_attribute(["process"], "ref_clk", value)
+
+    def set_process_flt_qc(self,value):
+        self.set_node_attribute(["process"], "isQC", value)
+
+    def set_process_read_ofile_mode(self,mode,step,interval):
+        self.set_node_text(["process","read_ofile_mode"],mode)
+        self.set_node_attribute(["process","read_ofile_mode"],"step",step)
+        self.set_node_attribute(["process","read_ofile_mode"],"interval",interval)
+
+    def set_turboedit_lite_mode(self,value):
+        self.set_node_attribute(["turboedit"],"lite_mode",value)
 
 
 

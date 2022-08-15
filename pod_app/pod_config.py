@@ -38,7 +38,31 @@ class podConfig(basic_project_config):
     @decorator_config
     def amb_mode(self):
         return int(self.project_info.get("ambmode",1))
-    
+
+    @decorator_config
+    def read_ofile_mode(self):
+        return int(self.project_info.get("read_ofile_mode",0))
+
+    @decorator_config
+    def fix_dd_mode(self):
+        return self.project_info.get("fix_dd_mode","ALL")
+
+    @decorator_config
+    def lite_tb(self):
+        option = self.project_info.get("lite_tb","false")
+        if "t" in option or "T" in option:
+            return "true"
+        else:
+            return "false"
+
+    @decorator_config
+    def flt_qc(self):
+        option = self.project_info.get("flt_qc","true")
+        if "t" in option or "T" in option:
+            return "true"
+        else:
+            return "false"
+   
     @decorator_config
     def num_thread(self):
         return int(self.project_info.get("num_thread",1))
@@ -50,7 +74,7 @@ class podConfig(basic_project_config):
     @decorator_config
     def cmb_equ_multi_thread(self):
         option = self.project_info.get("cmb_equ_multi_thread","false")
-        if "t" or "T" in option:
+        if "t" in option or "T" in option:
             return "true"
         else:
             return "false"

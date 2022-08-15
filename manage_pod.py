@@ -28,13 +28,10 @@ if __name__ == "__main__":
     config_file=args.config_file
 
     from pod_app.pod_tool import pod_tool
-    from pod_app.pod_srif import pod_srif
     from pod_app.scheduler_pod import scheduler_main
 
     if pod_type == "scheduler":
         scheduler_main(config_file)
-    elif pod_type == "srif":
-        pod_srif(year,doy,count,config_file)
     else:
         pod_tool(year,doy,count,'tool',config_file,pod_type)
         

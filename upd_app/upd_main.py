@@ -684,7 +684,7 @@ class gnss_upd():
     def run_ifcb(self,bin_name="great_updlsq"):
         os.chdir(self.config.work_dir())
         ## run ifcb   
-        run(f"{self.bin_dir}/{bin_name} -x {self.ifcb_xmlfile}",log_info=True,ipnode=self.ipnode)
+        run(f"{self.bin_dir}/{bin_name} -x {self.ifcb_xmlfile} > debug.txt",log_info=True,ipnode=self.ipnode)
 
 
     @process_logger_decorator(logger,"Process Ambupd data")

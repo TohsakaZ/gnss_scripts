@@ -83,7 +83,8 @@ def update_eop(t,config):
     copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
     copyfile(config.eop_sys_dir()+"/poleut1","./poleut1",overwrite=True,exist_ignore=False)
     os.system("rm finals2000A.data*")    
-    run("wget ftp://ftp.iers.org/products/eop/rapid/standard/finals2000A.data",log_info=True,timeout=5*60)
+    #run("wget ftp://ftp.iers.org/products/eop/rapid/standard/finals2000A.data",log_info=True,timeout=5*60)
+    run('curl -c .urs_cookies -b .urs_cookies -n -L "https://cddis.nasa.gov/archive/products/iers/finals2000A.data" -O',log_info=True,timeout=5*60) 
 
     ### Merge old and new file
     nyear = 1
@@ -214,7 +215,7 @@ def test_main():
 def test_update_eop():
     logging.basicConfig(level=logging.INFO)
     gmt = time.gmtime()
-    t= gnss_time(2022, 50)
+    t= gnss_time(2022, 150)
     cfg = data_config(configfile="../config/download_srif.ini")
     update_eop(t,cfg)
     #for i in range(23):

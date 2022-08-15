@@ -140,6 +140,7 @@ class filter_pod():
                 total_sat_table.setdefault(k,[]).append(v)
         
         mean_sta,std_sta,list_sta=find_max_list(total_sta_table,2)
+        #TODO:threshold change 1.5 ????
         mean_sat,std_sat,list_sat=find_max_list(total_sat_table,1)
 
         pc_thres = 5.0
@@ -152,7 +153,7 @@ class filter_pod():
                 logger.info(f"Big Station bias mean {mean_sat} std {std_sat}  erase {list_sat} ")
                 for sat in list_sat:
                     remove_sat(sat)
-                return 'erase','nan','nan','nan','nan','nan','nan','nan'
+            return list_sat,list_sta,'nan','nan','nan','nan','nan','nan'
         #else:
         #    return 'nan','nan','nan','nan','nan','nan','nan','nan'
             
@@ -496,8 +497,8 @@ def remove_sta(sta):
         if xmlfile[-4:] == ".xml":
             command = f"sed -i 's\{sta.upper()}\   \g' xml/{xmlfile}"
             os.system(command)
-            command = f"sed -i '/{sta.lower()}/d' xml/{xmlfile}"
-            os.system(command)
+            #command = f"sed -i '/{sta.lower()}/d' xml/{xmlfile}"
+            #os.system(command)
 
 def find_max_res(epoch_res):
     if len(epoch_res.lc) != 0 and len(epoch_res.pc) != 0:

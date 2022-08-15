@@ -169,17 +169,23 @@ def edit_antenna(fname,src_file='preedit.xml'):
     os.remove('igs_xyz')
     logger.info(f"Add receiver info to {fname} finished!")
 
-def edit_orbdif(t,xml_file):
+def edit_orbdif(t,xml_file,ac="cod"):
     if not os.path.exists(xml_file):
         logger.error(f"Don't give {cfname}")
         exit(1)
+    
+    time_length = cfg.GlobalPodCfg.time_length()
     grt_xml = great_xml(xml_file)
-    grt_xml.set_input_sp3(sp3_file(t-1,cfg.GlobalPodCfg,"cod",3))
+    grt_xml.set_input_sp3(sp3_file(t-1,cfg.GlobalPodCfg,ac,time_length+2))
     grt_xml.set_gen_beg(t+1)
+    grt_xml.set_gen_end(t+time_length-1)
     grt_xml.set_input_ics(t)
     grt_xml.set_input_orb(t)
 
-    grt_xml.set_output_orbdif(t, "cod")
+    grt_xml.set_node_text(["orbdif","excsys"], "QZS GLO")
+    grt_xml.set_node_text(["orbdif","excsat"], "G04 G14 G18 C06 C07 C08 C09 C10 C13 C16")
+
+    grt_xml.set_output_orbdif(t, ac)
 
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")
@@ -190,24 +196,41 @@ def edit_srifpod(t,site_list,xml_file):
         logger.error(f"Don't give {cfname}")
         exit(1)
 
+    time_length = cfg.GlobalPodCfg.time_length()
     grt_xml =great_xml(xml_file)
     # change site_list 
+    grt_xml.set_gen_beg(t)
+    grt_xml.set_gen_end(t+time_length-1)
     grt_xml.set_gen_rec(site_list)
-    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,3)
+    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,time_length)
     # change LSQ->flt  addd FLT config
     grt_xml.set_process_lsq_mode("FLT")
     grt_xml.set_process_rndwk_sat_vel("1.0E-12")
-    grt_xml.set_process_rndwk_ecom("1.0E-12")
+    grt_xml.set_process_rndwk_ecom("1.0E-14")
     grt_xml.set_process_update_orb_interval(300)
-    grt_xml.set_process_update_oi_interval(86500)
+    grt_xml.set_process_update_oi_interval(86400)
     grt_xml.set_process_max_res_norm(3.0)
-    grt_xml.set_process_num_thread(6)
+    grt_xml.set_process_num_thread(cfg.GlobalPodCfg.num_thread())
     grt_xml.set_process_ref_clk("TWTF")
+    grt_xml.set_process_flt_qc(cfg.GlobalPodCfg.flt_qc())
+
+    second_length = 172800
+    if cfg.GlobalPodCfg.read_ofile_mode() >0:
+        grt_xml.set_process_read_ofile_mode("REALTIME", second_length, cfg.GlobalPodCfg.read_ofile_mode())
+    else:
+        grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
+
+    # change Real-Time Process
 
     grt_xml.set_node_text(["inputs","ics"],f"result/{grt_ics_name(t)}_0")
     grt_xml.set_node_text(["inputs","orb"],f"result/{grt_orb_name(t)}_0")
 
     # change ambiguity config
+
+    grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode())
+
+    # change turobedit config
+    grt_xml.set_turboedit_lite_mode(cfg.GlobalPodCfg.lite_tb())
 
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")
