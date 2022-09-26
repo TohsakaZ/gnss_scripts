@@ -44,6 +44,14 @@ class podConfig(basic_project_config):
         return int(self.project_info.get("read_ofile_mode",0))
 
     @decorator_config
+    def rndwk_sat_vel(self):
+        return self.project_info.get("rndwk_sat_vel","1.0E-12")
+
+    @decorator_config
+    def rndwk_ecom(self):
+        return self.project_info.get("rndwk_ecom","1.0E-12")
+
+    @decorator_config
     def fix_dd_mode(self):
         return self.project_info.get("fix_dd_mode","ALL")
 

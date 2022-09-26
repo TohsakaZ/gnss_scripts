@@ -269,10 +269,11 @@ class great_xml:
     def set_process_flt_qc(self,value):
         self.set_node_attribute(["process"], "isQC", value)
 
-    def set_process_read_ofile_mode(self,mode,step,interval):
+    def set_process_read_ofile_mode(self,mode,step,interval,obs_dir="./"):
         self.set_node_text(["process","read_ofile_mode"],mode)
         self.set_node_attribute(["process","read_ofile_mode"],"step",step)
         self.set_node_attribute(["process","read_ofile_mode"],"interval",interval)
+        self.set_node_attribute(["process","read_ofile_mode"],"obs_dir",obs_dir)
 
     def set_turboedit_lite_mode(self,value):
         self.set_node_attribute(["turboedit"],"lite_mode",value)

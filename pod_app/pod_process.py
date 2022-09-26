@@ -72,7 +72,7 @@ class gnss_pod():
 
         # define paitl function
         self.edit_gnspod_xml = partial(podxml.edit_gnspod,t=self.t,site_list=self.site_list,\
-                                    cfname=os.path.join(self.xmldir,"gns_pod.xml"),gnss_files=self.gnss_files)
+                                    cfname=os.path.join(self.xmldir,"gns_pod.xml"),gnss_files=self.gnss_files,prepare_type=self.prepare_type)
         def cmd_gnspod(process,para=''):
             return cmd.cmd_gnspod(os.path.join(self.xmldir,"gns_pod.xml"),process,para)
         self.cmd_gnspod = cmd_gnspod
@@ -81,9 +81,10 @@ class gnss_pod():
         log_tbdir=self.work_dir+'/log_tb'
         create_dir(log_tbdir)
 
-        logFiles = [f for f in os.listdir(self.logtb_dir) if os.path.splitext(f)[1]=='.log' and f[:4] in self.site_list]
-        for f in logFiles:
-            copyfile(self.logtb_dir+ '/' + f, log_tbdir+'/'+f)
+        if cfg.GlobalPodCfg.lite_tb() !="true":
+            logFiles = [f for f in os.listdir(self.logtb_dir) if os.path.splitext(f)[1]=='.log' and f[:4] in self.site_list]
+            for f in logFiles:
+                copyfile(self.logtb_dir+ '/' + f, log_tbdir+'/'+f)
         os.system("cp -rf log_tb log")     
         logger.info("Copy log files has finished!")  
 
@@ -344,7 +345,7 @@ class gnss_pod():
                     copyfile(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)),os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)+".orig"))
                     sites_no_clockpair.append(site)
             if sites_no_clockpair:
-                podxml.edit_gnspod('clockrepair',self.t,sites_no_clockpair,f"{self.xmldir}/gns_pod.xml",self.gnss_files)
+                podxml.edit_gnspod('clockrepair',self.t,sites_no_clockpair,f"{self.xmldir}/gns_pod.xml",self.gnss_files,"None")
                 self.run_great(self.cmd_gnspod('great_clockrepair'))
         else:
             logger.info(f"Skipp for repari clock for time length {self.time_length} > 0")
@@ -396,9 +397,9 @@ class gnss_pod():
         save_dir = cfg.GlobalPodCfg.pdu_dir(self.t)
 
         #copy GCE ics file
-        ics_result = f"/home/zhenghongjie/work/project/pod_GEC_LSQ_3d/{self.t.str_yeardoy()}/result"
-        copyfile(os.path.join(ics_result,f"{grt_ics_name(t)}_0"), f"result/{grt_ics_name(t)}_0")
-        copyfile(os.path.join(ics_result,f"{grt_orb_name(t)}_0"), f"result/{grt_orb_name(t)}_0")
+        #ics_result = f"/home/zhenghongjie/work/project/pod_GEC_LSQ_3d/{self.t.str_yeardoy()}/result"
+        #copyfile(os.path.join(ics_result,f"{grt_ics_name(t)}_0"), f"result/{grt_ics_name(t)}_0")
+        #copyfile(os.path.join(ics_result,f"{grt_orb_name(t)}_0"), f"result/{grt_orb_name(t)}_0")
 
         # setting no quality file
         #if cfg.GlobalPodCfg.lite_tb() !="true":
@@ -421,50 +422,72 @@ class gnss_pod():
         #    #    os.system(f"cp great_podlsq.app_log great_podlsq.app_log_thread{i}_site{25*k}")
         #exit(0) 
         sys = cfg.GlobalPodCfg.sat_sys()
+        noise = cfg.GlobalPodCfg.rndwk_ecom()[-2:]
+        length = cfg.GlobalPodCfg.time_length()
         # run pod_float orbdif
-        #postfloat = "litetb_30_QC_float"
-        #postfloat = "logtb_float"
-        #postfloat = "litetb_30_QC_float_"+sys
-        ##postfloat = "logtbQC_float_"+sys
-        ##postfloat = "logtbQC_float_C"
-        ##postfloat = "litetbQC_float_GC"
-        ##cfg.GlobalPodCfg.project_info["lite_tb"]="true"
-        #podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
-        #run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm"]),log_info=True,logfile="debug.log")
-        #os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfloat}")
-        #for ac in self.ac:
-        #    podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
-        #    run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
-        #    os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfloat}")
-        #return
+        postfloat = f"litetb_30_float_multi_{length}day_QcOpti3_{sys}_noise_{noise}"
+        #postfloat = "litetb_30_float_QcOpti_"+sys
+        #postfloat = "litetb_30_float_QcOpti3_"+sys
+        podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
+        run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm"]),log_info=True,logfile="debug.log")
+        os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfloat}")
+        for ac in self.ac:
+            podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
+            run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
+            os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfloat}")
 
-        # run pod_fix orbdif
+            podxml.edit_orbdif(t, "xml/gns_oi.xml",ac,True)
+            run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
+            os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfloat}_series")
+
+        # run pod ambfix ALL
+        postfix= f"litetb_30_ambfix_multi_{length}day_QcOpti3_{sys}_noise_{noise}"
         #postfix = "logtbQC_fix_all_300s_C"
         #postfix = "litetb_QC_fix_all_300s_GC"
         #postfix = "logtbQC_fix_all_30s_"+sys
-        postfix = "litebQC_fix_all_30s_"+sys
-        cfg.GlobalPodCfg.project_info["lite_tb"]="false"
-        cfg.GlobalPodCfg.project_info["fix_dd_mode"]="ALL"
+        #postfix = "logtbQC_fix_all_30s_QcOpti_fixWLOpti_"+sys
+        #cfg.GlobalPodCfg.project_info["lite_tb"]="false"
+        #cfg.GlobalPodCfg.project_info["fix_dd_mode"]="ALL"
         podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
         run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm","ambfix"]),log_info=True,logfile="debug.log")
         os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfix}")
+        os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{postfix}")
         for ac in self.ac:
             podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
             run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
             os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfix}")
-            os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{ac}_{postfix}")
 
+            podxml.edit_orbdif(t, "xml/gns_oi.xml",ac,True)
+            run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
+            os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfix}_series")
+
+        return
         # Second Ambfix IND
         #postfix = "logtbQC_fix_ind_30s_1E6"+sys
+        #postfix = "logtbQC_fix_ind_30s_QcOpti_fixWLOpti_"+sys
         #cfg.GlobalPodCfg.project_info["fix_dd_mode"]="IND"
         #podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
         #run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm","ambfix"]),log_info=True,logfile="debug.log")
         #os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfix}")
+        #os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{postfix}")
         #for ac in self.ac:
         #    podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
         #    run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
         #    os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfix}")
-        #    os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{ac}_{postfix}")
+
+    def prepare_ics(self):
+        os.chdir(self.work_dir)
+
+        # run pod process
+        FP = filter_pod(self.t)
+        logger.info("*"*10+"POD ICS INIT"+"*"*10)
+        self.run_great(self.cmd_gnspod("great_preedit"))
+        self.run_great(self.cmd_gnspod("great_oi"))
+        self.run_great(self.cmd_gnspod("great_orbfit"))
+        self.quality_control(FP,'brd',True)
+        podxml.edit_antenna('xml/pce.xml','xml/gns_pod.xml')
+        self.run_great(self.cmd_gnspod("great_oi"))
+        self.backup_applog(0)
 
 
 
@@ -529,15 +552,15 @@ class gnss_pod():
             self.dif_orb()
         self.backup_applog(2)
 
-        if self.amb_mode==0:
-            return 
-
         logger.info("*"*10+"POD Float Third Iter"+"*"*10)
         self.run_great(self.cmd_gnspod("great_podlsq"))
         self.run_great(self.cmd_gnspod("great_oi"))
         if self.pod_type == 'tool':
             self.dif_orb()
         self.backup_applog(3)
+
+        if self.amb_mode==0:
+            return 
 
         logger.info("*"*10+"POD Amb Fix"+"*"*10)
         self.edit_gnspod_xml('ambfix')
