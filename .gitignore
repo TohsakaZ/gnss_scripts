@@ -13,7 +13,8 @@ task*
 ./*ini
 *out
 
-pod_draw
+#pod_draw
+*png
 
 upd_app/__init__.pyc
 leo_app/__init__.pyc
