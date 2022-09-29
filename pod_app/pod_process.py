@@ -337,7 +337,7 @@ class gnss_pod():
         copyfile(self.sys_dir+'/turboedit12.xml',f'{self.xmldir}/turboedit12.xml')
 
         logger.info('Begin repair clock......')
-        if self.time_length == 1:
+        if self.time_length == 1 or self.prepare_type=="clock_repair":
             sites_no_clockpair=[]
             for site in self.site_list:
                 if os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t))) and \
@@ -388,8 +388,8 @@ class gnss_pod():
         t  = self.t
 
 
-        site_list = read_sitelist(cfg.GlobalPodCfg.sys_dir()+"/site_list_srif_110")
-        self.site_list = site_list
+        #site_list = read_sitelist(cfg.GlobalPodCfg.sys_dir()+"/site_list_srif_110")
+        site_list = self.site_list
         podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
         os.system("cp xml/gns_pod.xml xml/gns_oi.xml")
         podxml.edit_orbdif(t, "xml/gns_oi.xml")
@@ -425,7 +425,7 @@ class gnss_pod():
         noise = cfg.GlobalPodCfg.rndwk_ecom()[-2:]
         length = cfg.GlobalPodCfg.time_length()
         # run pod_float orbdif
-        postfloat = f"litetb_30_float_multi_{length}day_QcOpti3_{sys}_noise_{noise}"
+        postfloat = f"litetb_30_float_multi_{length}day_QcOpti3_{sys}_noise_{noise}_site109"
         #postfloat = "litetb_30_float_QcOpti_"+sys
         #postfloat = "litetb_30_float_QcOpti3_"+sys
         podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
@@ -440,8 +440,10 @@ class gnss_pod():
             run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
             os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfloat}_series")
 
+        #return
+
         # run pod ambfix ALL
-        postfix= f"litetb_30_ambfix_multi_{length}day_QcOpti3_{sys}_noise_{noise}"
+        postfix= f"litetb_30_ambfix_multi_{length}day_QcOpti3_{sys}_noise_{noise}_site109"
         #postfix = "logtbQC_fix_all_300s_C"
         #postfix = "litetb_QC_fix_all_300s_GC"
         #postfix = "logtbQC_fix_all_30s_"+sys
