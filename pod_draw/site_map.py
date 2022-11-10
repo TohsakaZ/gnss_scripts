@@ -8,6 +8,7 @@ import cartopy.crs as ccrs
 from cartopy.mpl.ticker import LongitudeFormatter, LatitudeFormatter
 from utils import xyz2blh,read_sitelist,read_snx_refcrd
 import pandas as pd
+import utils
 
 
 def get_sites_loc(sites_list):
@@ -24,7 +25,43 @@ def get_sites_loc(sites_list):
                 site_list.remove(line[0])
     return pd.DataFrame(sites_loc)
 
-    
+def merge_label(lon,lat):
+    factor = 14.0
+    int_lon = math.floor(lon/factor)
+    int_lat = math.floor(lat/factor)
+    return f"{int_lon}_{int_lat}"
+
+def merge_sites_loc(sites1,sites2):
+    sites1.loc[:,'label']="1"
+    sites2.loc[:,'label']="2"
+    sites_merge = pd.concat([sites1,sites2],ignore_index=True)
+    sites_merge = sites_merge.drop_duplicates(subset=["name"])
+    sites_merge_sort = sites_merge.sort_values(by=["lon","lat"])
+     
+    print(sites_merge_sort)
+    table={}
+    for idx in sites_merge_sort.index:
+        name = sites_merge_sort.loc[idx,'name']
+        lon = sites_merge_sort.loc[idx,'lon']
+        lat = sites_merge_sort.loc[idx,'lat']
+        label = merge_label(lon,lat)
+        if table.get(label,None):
+            #print(type(sites_merge_sort.loc[sites_merge_sort['name']==table[label]]))
+            if sites_merge_sort.loc[sites_merge_sort['name']==table[label]].iloc[0,-1]=="1":
+                continue
+            else:
+               table[label]=name 
+        else:
+            table[label]=name
+    sites_results=pd.DataFrame()
+    for k,v in table.items():
+        sites_results = pd.concat([sites_results,sites_merge.loc[sites_merge['name']==v]],ignore_index=True)
+
+    print("merge rows",len(sites_results.index))
+    utils.write_sitelist(list(sites_results.loc[:,'name']),"site_list_merge")
+    return sites_results.loc[sites_results['label']=="1"],sites_results.loc[sites_results['label']=="2"]
+        
+
 
 def draw_sites_map(img_dir,read_func):
 
@@ -44,11 +81,20 @@ def draw_sites_map(img_dir,read_func):
         ax.set_xticklabels(["180°W","120°W","60°W","0°","60°E","120°E","180°E"],fontsize=10,fontfamily="sans-serif")
         ax.set_yticklabels(["90°S","60°S","30°S","0°","30°N","60°N","90°N"],fontsize=10,fontfamily="sans-serif")
         cwd = os.getcwd()
-        sites_loc=read_func() 
+        #site_list = read_sitelist("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
+        #site_list = read_sitelist("site_list_bds3")
+        #sites_loc2=read_func("site_list_bd3_filter") 
+        sites_loc2=read_func("site_list_all") 
+        #sites_loc=read_func("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
+        sites_loc=read_func("/home/zhenghongjie/work/pod_sysdata/site_list_srif_merge_119")
+        sites_loc,sites_loc2 = merge_sites_loc(sites_loc, sites_loc2) 
         os.chdir(cwd)
-        print(sites_loc)
+        #print(sites_loc)
+        #print(sites_loc2)
         #print(sites_loc)
         ax.plot(sites_loc['lon'], sites_loc['lat'], 'o', color='red', ms=3, 
+                label = 'SITES', transform=ccrs.PlateCarree())
+        ax.plot(sites_loc2['lon'], sites_loc2['lat'], 'o', color='blue', ms=2, 
                 label = 'SITES', transform=ccrs.PlateCarree())
         #ax.legend(loc=(0.92,0.01))
         #fig.savefig()
@@ -79,9 +125,9 @@ def read_site_loc():
     
     return pd.DataFrame(sites_loc)
             
-def read_site_loc_ppp():
-    site_list = read_sitelist("../site_list_srif_110")
-    print("Totol site list num: ",len(site_list))
+def read_site_loc_ppp(filename):
+    site_list = read_sitelist(filename)
+    #print("Totol site list num: ",len(site_list))
     #site_list.remove("HKWS")
     #site_list.append("SAVO")
     snx_crd = read_snx_refcrd(site_list,"/home/zhenghongjie/work/gnss_data/snx/2021/igs21P2156.snx")
@@ -109,6 +155,16 @@ def read_site_loc_ppp():
 
 if __name__ == "__main__":
     #site_list = read_site_list("/home/zhenghongjie/work/upd_sysdata/site_list_ifcb")
-    draw_sites_map("site_list_special.jpg",read_site_loc_ppp) 
+    sites_loc=read_site_loc_ppp("site_list_bds3") 
+    sites_loc2=read_site_loc_ppp("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
+
+    #merge_sites_loc(sites_loc,sites_loc2)
+    #site_list1 = read_sitelist("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
+    #site_list2 = read_sitelist("site_list_bds3")
+    #site_list3 = []
+    #for site in site_list2:
+    #    if site not in site_list1:
+    #        site_list3.append(site)
+    draw_sites_map("site_list_merge_all_14.jpg",read_site_loc_ppp) 
     #draw_sites_map("site_list_ifcb.jpg",read_site_loc) 
     #print(read_site_loc())

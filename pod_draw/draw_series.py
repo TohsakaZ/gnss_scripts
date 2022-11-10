@@ -19,10 +19,9 @@ parser.add_argument("save_name",help="name of save figure")
 parser.add_argument("--part",action="store_true",default=False,help="draw sats partly")
 parser.add_argument("--add",type=int,default=1)
 
-def read_orbdif(filename):
+def read_orbdif(filename,results):
 	sat_list = []
-	results = {}
-	results["time"] = []
+
 	with open(filename,'r') as myfile:
 		for line in myfile:
 			line_list = line.split()
@@ -42,7 +41,7 @@ def read_orbdif(filename):
 					sat_result[2].append(float(line_list[5+i*3]))
 				continue
 
-	return results
+	return
 
 def get_convergence_time(sat_results,time_length,limit):
 	ACR_convergence=[[],[],[]]
@@ -84,6 +83,9 @@ def draw_ACR(sat_results,save_filename):
 				if item[1] % 86400 == 0:
 					x_list.append(i)	
 					label_list.append(f"{int(item[0]):03d}")
+			x_list = [ x_list[i] for i in range(0,len(x_list),int(len(x_list)/7))]
+			label_list= [ label_list[i] for i in range(0,len(label_list),int(len(label_list)/7))]
+
 			ax.set_xticks(x_list)
 			ax.set_xticklabels(label_list)
 			ax.set_ylabel(ylabel_list[k])
@@ -118,6 +120,9 @@ def draw_ACR_part(sat_results,save_filename):
 				xticks_list.append(i)	
 				xtickslabel_list.append(f"{int(item[0]):03d}")
 		del sat_results["time"]
+
+		xticks_list = [ xticks_list[i] for i in range(0,len(xticks_list),int(len(xticks_list)/7))]
+		xtickslabel_list= [ xtickslabel_list[i] for i in range(0,len(xtickslabel_list),int(len(xtickslabel_list)/7))]
 	
 		# part cycle
 		for part in range(math.ceil(sats_num/7)):
@@ -163,7 +168,15 @@ if __name__=="__main__":
 		if not os.path.exists(orbdif_file):
 			print("skipp",orbdif_file)
 			continue
-		result = read_orbdif(orbdif_file)
+
+		result = {}
+		result["time"] = []
+		read_orbdif(orbdif_file,result)
+		#for sat in list(result.keys()):
+		#	if sat == "time":
+		#		continue
+		#	if sat[0] !="G":
+		#		result.pop(sat,None)	
 		for sat in erase_sats:
 			result.pop(sat,None)
 		#for sat in list(result.keys()):

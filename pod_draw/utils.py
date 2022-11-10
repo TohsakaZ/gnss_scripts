@@ -16,6 +16,7 @@ erase_sats=[]
 erase_sats+=["G04","G14","G18","G23"]
 #erase_sats+=GPS
 erase_sats+=BDS2_IGSO
+erase_sats+=BDS2_MEO
 #erase_sats+=BDS2_MEO+BDS3_MEO
 erase_sats+=[f"C{i:02}" for i in range(38,47)]
 #erase_sats+= [f"C{i:02}" for i in range(6,11)]
@@ -33,6 +34,14 @@ def leapyear(year):
     if (year % 100 == 0):
         return 0
     return 0
+
+def write_sitelist(site_list,filename):
+
+    with open(filename,"w") as myfile:
+        for site in site_list:
+            site = site.lower()
+            myfile.write(f" {site}\n")
+    return 
 
 
 def read_sitelist(site_list_file):
