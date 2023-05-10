@@ -8,6 +8,7 @@ import cartopy.crs as ccrs
 from cartopy.mpl.ticker import LongitudeFormatter, LatitudeFormatter
 from utils import xyz2blh,read_sitelist,read_snx_refcrd
 import pandas as pd
+import scienceplots
 import utils
 
 
@@ -25,13 +26,12 @@ def get_sites_loc(sites_list):
                 site_list.remove(line[0])
     return pd.DataFrame(sites_loc)
 
-def merge_label(lon,lat):
-    factor = 14.0
+def merge_label(lon,lat,factor):
     int_lon = math.floor(lon/factor)
     int_lat = math.floor(lat/factor)
     return f"{int_lon}_{int_lat}"
 
-def merge_sites_loc(sites1,sites2):
+def merge_sites_loc(sites1,sites2,factor):
     sites1.loc[:,'label']="1"
     sites2.loc[:,'label']="2"
     sites_merge = pd.concat([sites1,sites2],ignore_index=True)
@@ -44,7 +44,7 @@ def merge_sites_loc(sites1,sites2):
         name = sites_merge_sort.loc[idx,'name']
         lon = sites_merge_sort.loc[idx,'lon']
         lat = sites_merge_sort.loc[idx,'lat']
-        label = merge_label(lon,lat)
+        label = merge_label(lon,lat,factor)
         if table.get(label,None):
             #print(type(sites_merge_sort.loc[sites_merge_sort['name']==table[label]]))
             if sites_merge_sort.loc[sites_merge_sort['name']==table[label]].iloc[0,-1]=="1":
@@ -63,7 +63,7 @@ def merge_sites_loc(sites1,sites2):
         
 
 
-def draw_sites_map(img_dir,read_func):
+def draw_sites_map(img_dir,read_func,factor):
 
     with plt.style.context(['science','no-latex','grid']):
         fig = plt.figure(figsize=(6.45,4.5))
@@ -86,17 +86,17 @@ def draw_sites_map(img_dir,read_func):
         #sites_loc2=read_func("site_list_bd3_filter") 
         sites_loc2=read_func("site_list_all") 
         #sites_loc=read_func("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
-        sites_loc=read_func("/home/zhenghongjie/work/pod_sysdata/site_list_srif_merge_119")
-        sites_loc,sites_loc2 = merge_sites_loc(sites_loc, sites_loc2) 
+        #sites_loc=read_func("/home/zhenghongjie/work/pod_sysdata/site_list_srif_merge_125")
+        #sites_loc,sites_loc2 = merge_sites_loc(sites_loc, sites_loc2, factor) 
         os.chdir(cwd)
         #print(sites_loc)
         #print(sites_loc2)
         #print(sites_loc)
-        ax.plot(sites_loc['lon'], sites_loc['lat'], 'o', color='red', ms=3, 
-                label = 'SITES', transform=ccrs.PlateCarree())
-        ax.plot(sites_loc2['lon'], sites_loc2['lat'], 'o', color='blue', ms=2, 
-                label = 'SITES', transform=ccrs.PlateCarree())
-        #ax.legend(loc=(0.92,0.01))
+        #ax.plot(sites_loc['lon'], sites_loc['lat'], 'o', color='red', ms=3, 
+        #        label = 'SITES', transform=ccrs.PlateCarree())
+        ax.plot(sites_loc2['lon'], sites_loc2['lat'], 'o', color='red', ms=2, 
+                label = 'SITES new', transform=ccrs.PlateCarree())
+        ax.legend(loc=(0.92,0.01))
         #fig.savefig()
         print("save",img_dir)
         fig.savefig(img_dir,dpi=600)
@@ -165,6 +165,7 @@ if __name__ == "__main__":
     #for site in site_list2:
     #    if site not in site_list1:
     #        site_list3.append(site)
-    draw_sites_map("site_list_merge_all_14.jpg",read_site_loc_ppp) 
+    #draw_sites_map("site_list_merge_all_4.jpg",read_site_loc_ppp, 1) 
+    draw_sites_map("site_list_test.jpg",read_site_loc_ppp, 1.1) 
     #draw_sites_map("site_list_ifcb.jpg",read_site_loc) 
     #print(read_site_loc())

@@ -10,15 +10,29 @@ BDS2_GEO=[f"C{i:02}" for i in range(6)]
 BDS2_IGSO=[f"C{i:02}" for i in range(6,11)]+["C13","C16"]
 BDS2_MEO=["C11","C12","C14"]
 BDS3_MEO=[f"C{i:02}" for i in range(19,38)]
+BDS3_IGSO=[f"C38","C39","C40"]
+BDS3_MEO_CAST = ["C20","C21"]
+BDS3_MEO_SECM = ["C29","C30"]
 GPS =[f"G{i:02}" for i in range(33)]
+
+GLO = ["R19","R20","R22","R06"]
+GLO_M=["R01","R02","R03","R06","R07","R08","R10","R13","R14","R15","R16","R17","R18","R19","R20","R22","R23","R27"]
+GLO_M_plus=["R04","R05","R12","R21","R24"]
+GLO_K=["R11","R26","R09"]
+
+GAL_IOV=["E11","E12","E19","E20"]
+GAL_FOC=["E01","E02","E03","E04","E05","E07","E08","E09","E13","E14","E15","E18","E21","E24","E25","E26","E27","E30","E31","E33","E36"]
 
 erase_sats=[]
 erase_sats+=["G04","G14","G18","G23"]
 #erase_sats+=GPS
-erase_sats+=BDS2_IGSO
-erase_sats+=BDS2_MEO
+#erase_sats+=BDS2_GEO
+#erase_sats+=BDS2_IGSO
+#erase_sats+=BDS2_MEO
 #erase_sats+=BDS2_MEO+BDS3_MEO
 erase_sats+=[f"C{i:02}" for i in range(38,47)]
+erase_sats+=GLO
+#erase_sats+=GLO
 #erase_sats+= [f"C{i:02}" for i in range(6,11)]
 #erase_sats+=["C13","C16"]
 #erase_sats+=["C11","C12","C14"]

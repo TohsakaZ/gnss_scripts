@@ -7,6 +7,7 @@ import numpy as np
 import math
 import pandas as pd
 import matplotlib.pyplot as plt
+import scienceplots
 from utils import mjd2ymd,erase_sats,ymd2doy
 from gnss_time import gnss_time
 
@@ -35,6 +36,8 @@ def read_orbdif(filename,results):
 				_,doy = ymd2doy(y,m,d)
 				results["time"].append((f"{doy}",int(sod)/60))
 				for i,sat in enumerate(sat_list):
+					if sat in erase_sats:
+						continue	
 					sat_result = results.setdefault(sat,[[],[],[]])	
 					sat_result[0].append(float(line_list[3+i*3]))
 					sat_result[1].append(float(line_list[4+i*3]))

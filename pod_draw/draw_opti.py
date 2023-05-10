@@ -6,6 +6,8 @@ import math
 import jinja2 #读取ini配置文件
 from urllib import parse
 import numpy as np
+import scienceplots
+import matplotlib
 import matplotlib.pyplot as plt
 from utils_orbdif import orbdif_result
 from utils import erase_sats
@@ -176,6 +178,65 @@ def draw_bar_speedup(result,save_filename):
 		fig.savefig(save_filename,dpi=300)
 
 
+def read_all_time(filename,epoch_num,site):
+	total_time = 0.0
+	with open(filename,"r") as myfile:
+		for line in myfile:
+			if "###" not in line:
+				continue
+			if "TOTAL" in line:
+				break
+			if "OI" in line:
+				total_time += float(line[1]) / 288
+			if "AMBFIX" in line:
+				total_time += float(line.split()[-2]) / 60
+				if int(float(line.split()[-2])) == 0:
+					with open(f"/home/zhenghongjie/work/project/pod_SRIF_GEC_site{site}_thread1/2021210_noise11_QcOpti3/great_podlsq.app_log","r") as myfile:
+						for line in myfile:
+							if "AMBFIX" in line:
+								total_time += float(line.split()[-2]) /60
+			else:	
+				total_time += float(line.split()[-2]) / epoch_num
+	with open("debug.log","r") as myfile:
+		for line in myfile:
+			if "####InitOI" in line:
+				line = line.split()
+				total_time += float(line[1]) / 288
+	return total_time
+
+def draw_bar_compare_time(results,save_filename):
+	with plt.style.context(['science','no-latex','grid']):
+		matplotlib.rc('font',size=10.5)
+		sys_list = list(results.keys())
+		sys_list.sort()	
+
+		fig,ax_list = plt.subplots(1,1,sharex=True,figsize=(6.75,4.5))
+		fig.subplots_adjust(hspace=0.2)
+		ylabel_list = ["CPU Time (sec)"]
+		ax = ax_list
+		label_list=["G","GE","GEC","GREC"]
+		color_list = ["steelblue","coral"]
+		count = 0
+		for sys,sys_result in results.items():
+			ax.bar([k*2.0-0.6+count*0.4 for k in range(1,len(sys_result)+1)],sys_result,width=0.4,label=sys)
+			count += 1	
+
+		ax.set_xticks([k*2.0 for k in range(1,len(range(60,180,30))+1)])
+		ax.set_xticklabels(range(60,180,30))
+		#ax.text(0.5,15,"RMS (cm):"+f"{np.mean(result_y):.3f}")
+		ax.set_xlabel("Number of Stations")
+		ax.set_ylabel(ylabel_list[0])
+		ax.autoscale(tight=True)
+		#ax.set_ylim(0,15)
+		ax.set_yticks(np.linspace(0,100,6))
+		ax.legend(ncol=4,loc='lower center',bbox_to_anchor=[0.5,1.0])
+
+		#ax_list[-1].set_ylim(0,40)
+		#ax_list[-1].set_yticks(np.linspace(10,30,3))
+		#fig.align_ylabels(ax[:])
+		fig.savefig(save_filename,dpi=600)
+	
+
 def draw_bar(results,save_filename):
 	with plt.style.context(['science','no-latex','grid']):
 		fig,ax= plt.subplots(3,1,sharex=True,figsize=(4,4))
@@ -229,60 +290,22 @@ def draw_bar(results,save_filename):
 		fig.align_ylabels(ax[:])
 		fig.savefig(save_filename,dpi=300)
 
-def draw_ACR(sat_results,save_filename):
-	with plt.style.context(['science','no-latex','grid']):
-		sat_list = sat_results.keys()
-		fig,ax_list = plt.subplots(4,1,sharex=True,figsize=(9,6))
-		fig.subplots_adjust(hspace=0.2)
-		label_list = ["A","C","R","1D"]
-		for i,ax in enumerate(ax_list):
-			ax.set_ylim(0,20)
-			ax.set_yticks(np.linspace(0,20,5))
-			result_y = []
-			rms_value = 0.0
-			for sat in sat_list:
-				result_y.append(sat_results[sat][i]/10.0)
-				rms_value += result_y[-1] ** 2
-			rms_value = math.sqrt(rms_value/len(sat_list))
-			ax.bar(range(1,len(sat_list)+1),result_y,width=0.6,label=label_list[i])
-			ax.set_xticks(range(1,len(sat_list)+1))
-			ax.set_xticklabels(sat_list,rotation="vertical")
-			ax.text(0.5,15,"RMS (cm):"+f"{np.mean(result_y):.3f}")
-			ax.set_ylabel(label_list[i])
-
-		fig.savefig(save_filename,dpi=300)
 
 		
 if __name__ == "__main__":
-	#draw_pipe("temp.png")
-	#result = read_all_time_log()
-	#draw_bar_time(result, "draw_srif/opti_QR.png")	
-	#draw_bar_time(result, "temp.png")	
-	#print(result)
-	#result = read_all_debug_log()
-	#draw_bar_speedup(result, "draw_srif/opti_oi.png")
-	#print(result)
-	#draw_bar_speedup(result, "temp.png")
-	result = read_all_combine_equ()
-	result.reverse()
-	print(result)
-	draw_bar(result,"draw_srif/opti_combine_equ.png")
-	#draw_bar(result,"temp.png")
-	exit(0)
-	args = parser.parse_args()
-	total_result = {}
-	for day in range(args.length):
-		time_label = f"{args.year}{args.beg+day:03}"
-		fname = jinja2.Template(args.abs_filename).render(timelabel=time_label)
-		result = orbdif_result(fname).get_sat_results()
-		for k,v in result.items():
-			total_result.setdefault(k,[[],[],[],[]])	
-			for i in range(4):
-				total_result[k][i].append(v[i])
-	for sat in erase_sats:
-		total_result.pop(sat,None)
-	for k,v in total_result.items():
-		for i in range(4):
-			total_result[k][i] = np.mean(v[i])
-	draw_ACR(total_result,args.save_name)
-	
+	crt_dir = os.getcwd()
+	results={}
+	for sys in ["G","GE","GEC","GREC"]:
+		results.setdefault(sys,[])
+		for site in range(60,180,30):
+			dirname = f"/home/zhenghongjie/work/project/pod_SRIF_{sys}_site{site}_thread1/2021210_noise11_QcOpti3"
+			print("chdir ",dirname)
+			os.chdir(dirname)
+			if "R" in sys:
+				epoch_num = 60
+			else:
+				epoch_num = 288+60
+			results[sys].append(read_all_time("great_podlsq.app_log",epoch_num,site))
+	os.chdir(crt_dir)	
+	print(results)
+	draw_bar_compare_time(results,"all_time_statistic.png")

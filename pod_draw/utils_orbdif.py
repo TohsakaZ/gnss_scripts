@@ -1,6 +1,56 @@
 #-*- coding:utf-8 -*-
+import os
 import math
+import copy
 import numpy as np
+
+def rms(value_list):
+	ans = 0.0
+	for v in value_list:
+		ans+= v**2
+	ans = math.sqrt(ans/len(value_list))
+	return ans
+
+def rms_with_iter(value_list):
+	copy_y = copy.copy(value_list)
+	iter_bool =True
+	while iter_bool:
+		item_list = []
+		std = np.std(copy_y)
+		mean = np.mean(copy_y)
+		for item in copy_y :
+			if abs(item-mean) > 3*std:
+				continue
+			else:
+				item_list.append(item)
+		std_new = np.std(item_list)
+		if std_new < std:
+			copy_y = item_list
+		else:
+			iter_bool = False
+	return rms(copy_y)
+
+
+def read_orbdif_acr_series(filename,result):
+	with open(filename,"r") as myfile:
+		for line in myfile:
+			if "sigma0" in line:
+				sigma_v = float(line.split()[4])
+	if  abs(sigma_v) > 1000:
+		return
+	with open(filename,"r") as myfile:
+		for line in myfile:
+			line = line.split()
+			if line[0] == "SAT":
+				sat_list = line[1:]	
+				continue
+			elif line[0] == "ACR":
+				for i,sat in enumerate(sat_list):
+					sat_result =result.setdefault(sat,{})
+					sat_result.setdefault("A",[]).append(int(line[3+3*i]))
+					sat_result.setdefault("C",[]).append(int(line[3+3*i+1]))
+					sat_result.setdefault("R",[]).append(int(line[3+3*i+2]))
+					sat_result.setdefault("3D",[]).append(math.sqrt(sat_result["A"][-1]**2+sat_result["C"][-1]**2+sat_result["R"][-1]**2))
 
 def read_orbdif_acr(filename):
 	#print("read file: ",filename)
@@ -11,6 +61,7 @@ def read_orbdif_acr(filename):
 			line = line.split()
 			if line[0] == "SAT":
 				sat_list = line[1:]
+				print(sat_list)
 				continue
 			elif line[0] == "FITRMS(ACR)":
 				for i,sat in enumerate(sat_list):
@@ -24,8 +75,26 @@ def read_orbdif_acr(filename):
 
 class orbdif_result:
 
-	def __init__(self,orbfile):
-		self.sat_result = read_orbdif_acr(orbfile)
+	def __init__(self,orbfile,multi=False,erase_sats=[]):
+		self.erase_sats = erase_sats
+		if not multi:
+			self.sat_result = read_orbdif_acr(orbfile)
+			print(self.sat_result)
+		else:
+			self.sat_result = {}
+			for orb_f in orbfile:
+				if not os.path.exists(orb_f):
+					print(f"Not exist {orb_f}")
+					continue
+				read_orbdif_acr_series(orb_f,self.sat_result)
+			for sat in list(self.sat_result.keys()):
+				v  = self.sat_result[sat]
+				self.sat_result[sat] = [rms_with_iter(v["A"]),rms_with_iter(v["C"]),rms_with_iter(v["R"]),rms_with_iter(v["3D"])]
+		for sat in list(self.sat_result.keys()):
+			if sat in self.erase_sats:
+				print("erase",sat)
+				self.sat_result.pop(sat)
+
 
 	def get_sat_results(self):
 		return self.sat_result
