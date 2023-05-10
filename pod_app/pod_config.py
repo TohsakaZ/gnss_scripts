@@ -28,6 +28,10 @@ class podConfig(basic_project_config):
         return int(self.project_info.get("time_length",1))
 
     @decorator_config
+    def end_hour(self):
+        return int(self.project_info.get("end_hour",24))
+
+    @decorator_config
     def sat_sys(self):
         return self.project_info.get("satsys","G")
 
@@ -45,11 +49,19 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def rndwk_sat_vel(self):
-        return self.project_info.get("rndwk_sat_vel","1.0E-12")
+        return self.project_info.get("rndwk_sat_vel","1.0E-11")
 
     @decorator_config
     def rndwk_ecom(self):
-        return self.project_info.get("rndwk_ecom","1.0E-12")
+        return self.project_info.get("rndwk_ecom","2.0E-6")
+
+    @decorator_config
+    def eclipse_ratio(self):
+        return self.project_info.get("eclipse_ratio","1.0")
+
+    @decorator_config
+    def max_detect_ratio(self):
+        return self.project_info.get("max_detect_ratio","0.001")
 
     @decorator_config
     def fix_dd_mode(self):

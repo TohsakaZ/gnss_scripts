@@ -14,6 +14,8 @@ from utils.transport import upload
 
 logger = logging.getLogger("main")
 
+streamlogger = logging.getLogger("stream")
+
 def clear_work_data(work_dir,removeall=False):
     if removeall:
         logger.info("Clear the work_dir......")
@@ -32,6 +34,7 @@ def pod_tool(year,doy_beg,count,pod_type,config_file,prepare_type):
     for i in range (count):
         t=t_beg+i
 
+        streamlogger.info(f"Begin Process {t.str_yeardoy()}")
         set_pod_log(t)
 
         pod = gnss_pod(t,pod_type,prepare_type)

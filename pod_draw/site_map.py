@@ -5,6 +5,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
+import scienceplots
 from cartopy.mpl.ticker import LongitudeFormatter, LatitudeFormatter
 from utils import xyz2blh,read_sitelist,read_snx_refcrd
 import pandas as pd

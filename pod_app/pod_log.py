@@ -40,5 +40,5 @@ def set_pod_log(t):
 	main_logger.addHandler(debugfile_handler)
 	main_logger.addHandler(infofile_handler)
 	main_logger.addHandler(errorfile_handler)
-	main_logger.addHandler(stream_handler)
+	#main_logger.addHandler(stream_handler)
 

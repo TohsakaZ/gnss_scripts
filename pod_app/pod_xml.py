@@ -8,6 +8,19 @@ from utils.file_operation import read_sitelist,sat_sys
 
 logger = logging.getLogger("main.pod_xml")
 
+def edit_sp3orb(t,fname,sp3file,orbfile):
+    
+    grt_xml = great_xml(fname)
+
+    grt_xml.set_gen_beg(t)
+    grt_xml.set_gen_end(t)
+
+    grt_xml.set_node_text(["inputs","sp3"],sp3file)
+    grt_xml.set_node_text(["outputs","orb"],orbfile)
+
+    grt_xml.set_input_erp(cfg.GlobalPodCfg.sys_dir())
+    grt_xml.write()
+
 def edit_xml(t,fname):
     if not os.path.exists(fname):
         logger.error(f"Don't give {fname}")
@@ -171,7 +184,7 @@ def edit_antenna(fname,src_file='preedit.xml'):
 
 def edit_orbdif(t,xml_file,ac="cod",is_series=False):
     if not os.path.exists(xml_file):
-        logger.error(f"Don't give {cfname}")
+        logger.error(f"Don't give {xml_file}")
         exit(1)
     
     time_length = cfg.GlobalPodCfg.time_length()
@@ -186,8 +199,10 @@ def edit_orbdif(t,xml_file,ac="cod",is_series=False):
     grt_xml.set_input_orb(t)
 
     grt_xml.set_node_text(["orbdif","excsys"], "QZS GLO")
-    grt_xml.set_node_text(["orbdif","excsat"], "G04 G14 G18 C06 C07 C08 C09 C10 C13 C16")
+    grt_xml.set_node_text(["orbdif","excsat"], "G04 G14 G18 C06 C07 C08 C09 C10 C13 C16 \
+                                                C38 C39 C40 C41 C42 C43 C44 C45 C46 C47")
     t_text = f"{(t+1).str_ymd()} 00:00:00"
+
     grt_xml.set_node_text(["orbdif","estimate_beg"],t_text)
 
     grt_xml.set_output_orbdif(t, ac)
@@ -198,23 +213,27 @@ def edit_orbdif(t,xml_file,ac="cod",is_series=False):
 
 def edit_srifpod(t,site_list,xml_file):
     if not os.path.exists(xml_file):
-        logger.error(f"Don't give {cfname}")
+        logger.error(f"Don't give {xml_file}")
         exit(1)
 
     time_length = cfg.GlobalPodCfg.time_length()
+    end_hour = cfg.GlobalPodCfg.end_hour()
     grt_xml =great_xml(xml_file)
     # change site_list 
     grt_xml.set_gen_beg(t)
-    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_end(t+time_length-1,end_hour)
     grt_xml.set_gen_rec(site_list)
-    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,time_length)
+    
+    grt_xml.set_node_text(["outputs","sp3"],f"grt{t.str_yeardoy()}.sp3")
     # change LSQ->flt  addd FLT config
     grt_xml.set_process_lsq_mode("FLT")
     grt_xml.set_process_rndwk_sat_vel(cfg.GlobalPodCfg.rndwk_sat_vel())
     grt_xml.set_process_rndwk_ecom(cfg.GlobalPodCfg.rndwk_ecom())
+    grt_xml.set_process_eclipse_ratio(cfg.GlobalPodCfg.eclipse_ratio())
     grt_xml.set_process_update_orb_interval(300)
     grt_xml.set_process_update_oi_interval(86400)
     grt_xml.set_process_max_res_norm(3.0)
+    grt_xml.set_process_max_detect_ratio(cfg.GlobalPodCfg.max_detect_ratio())
     grt_xml.set_process_num_thread(cfg.GlobalPodCfg.num_thread())
     grt_xml.set_process_ref_clk("TWTF")
     grt_xml.set_process_flt_qc(cfg.GlobalPodCfg.flt_qc())
@@ -225,6 +244,7 @@ def edit_srifpod(t,site_list,xml_file):
             os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-"))
     else:
         grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
+        grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,time_length)
 
     # change Real-Time Process
 

@@ -12,12 +12,15 @@ from functools import partial
 
 from .upd_main import gnss_upd,sat_system
 from .upd_config import upd_config
+from utils.turboedit import tb_main
+from utils.rt_clk import clk_main
 from utils.run import run
 from utils.gnss_file import *
 from utils.file_operation import copyfile,movefile,read_sitelist,run_tb,read_snxfile
 from utils.config import basic_project_config
 from utils.config import decorator_config
 from utils.gnss_time import gnss_time
+from utils.merge_ultra import merge_ultra_func
 from utils.decorator import process_logger_decorator
 
 
@@ -73,6 +76,27 @@ class ppp_config(basic_project_config):
         if self.project_info.get("ifcb_zero","False") == "True":
             return True
     
+    def use_ultra_sp3(self):
+        if self.project_info.get("use_ultra_sp3","False") == "True":
+            return True
+        else:
+            return False
+ 
+    @decorator_config
+    def use_rt_sp3(self):
+        return self.project_info.get("use_rt_sp3","")
+
+    @decorator_config
+    def use_rt_orb(self):
+        return self.project_info.get("use_rt_orb","")
+
+    @decorator_config
+    def use_rt_clk(self):
+        if self.project_info.get("use_rt_clk","False") == "True":
+            return True
+        else:
+            return False
+   
     @decorator_config
     def ac(self):
         return self.project_info.get("ac","cod")
@@ -92,7 +116,7 @@ class ppp_config(basic_project_config):
 
 class gnss_ppp:
 
-    def __init__(self,config,time,sys,ppp_type,tb_dir,orb_AC):
+    def __init__(self,config,time,sys,ppp_type,tb_dir,orb_AC,rt_clk=""):
         self.config = copy.copy(config)
         self.t = time
         self.sys = sys
@@ -100,6 +124,8 @@ class gnss_ppp:
         self.tb_dir = tb_dir
 
         self.set_AC(orb_AC)
+
+        self.rt_clk = rt_clk
 
         self.ipnode=""
         self.upd_files = []
@@ -220,7 +246,14 @@ class gnss_ppp:
         for log_f in [f for f in os.listdir(self.tb_dir) if os.path.isfile(self.tb_dir+"/"+f)]:
             copyfile(self.tb_dir+f"/{log_f}",self.config.work_dir()+f"/log_tb/{log_f}")
 
-
+        # check log file
+        sites_log = []
+        for site in self.sites:
+            if os.path.exists(os.path.join(self.config.work_dir(),"log_tb",get_obsfilename(site,self.t)+".log")):
+                sites_log.append(site)
+            else:
+                logger.info(f"Remove {site.upper()} for no log file")
+        self.sites = sites_log
 
     @process_logger_decorator(logger,"write PPP xmlfile")
     def write_xmlfile(self,ifcb_zero=False):
@@ -249,7 +282,7 @@ class gnss_ppp:
         beg = gen.find("beg")
         end = gen.find("end")
         beg.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 00:00:00"
-        end.text =  f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 23:55:30"
+        end.text =  f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 12:00:00"
         sys = gen.find("sys")
 
         sys.text = " ".join([ sat_system(sys) for sys in self.sys]) 
@@ -266,6 +299,8 @@ class gnss_ppp:
         rinexo.text = ""
         rinexc = inputs.find("rinexc")
         rinexc.text = self.gnss_files["clk"].src_files[0]
+        if self.rt_clk:
+            rinexc.text = self.rt_clk
         rinexn = inputs.find("rinexn")
         rinexn.text = self.gnss_files["nav"].src_files[-1]
 
@@ -275,6 +310,17 @@ class gnss_ppp:
         sp3_pre = self.gnss_files["sp3_pre"]
         sp3_post = self.gnss_files["sp3_post"]
         rinex_sp3.text = f" {sp3.src_files[0]} {sp3_pre.src_files[0]} {sp3_post.src_files[0] } "
+
+        if self.config.use_ultra_sp3():
+            ultra_list = merge_ultra_func(self.config.work_dir(),self.config,self.t,1,"wum_ultra")
+            rinex_sp3.text =" ".join(ultra_list)
+        
+        if self.config.use_rt_sp3():
+            rinex_sp3.text = self.config.use_rt_sp3()
+        if self.config.use_rt_orb():
+            rinex_sp3.text = ""
+            srif_orb =inputs.find("orb")
+            srif_orb.text= self.config.user_rt_orb()
 
         rinex_snx = inputs.find("sinex")
         rinex_snx.text = self.gnss_files["snx"].src_files[0]
@@ -423,10 +469,16 @@ class ppp_ctl_pool:
         upd.run_ifcb()
         copyfile(ifcb_dir+"/"+upd.ifcb_outfile,self.config.upd_dir()+"/"+upd.ifcb_outfile)
 
+    def run_clk(self,t,sys):
+        clk_work_dir = os.path.join(self.config.work_dir(t),"rt_clk_dir")
+        sites = read_sitelist("/home/zhenghongjie/work/pod_sysdata/site_list_srif_merge_125")
+        return clk_main(t,clk_work_dir,sys,self.config,sites)
+
     def run_tb(self,t):
-        tb_work_dir = self.config.work_dir(t)+"tb_dir"
+        tb_work_dir = os.path.join(self.config.work_dir(t),"tb_dir")
         if not os.path.exists(tb_work_dir):
             os.makedirs(tb_work_dir)
+
         for f in os.listdir(self.config.sys_dir()):
             copyfile(self.config.sys_dir()+f"/{f}",tb_work_dir+f"/{f}")
 
@@ -437,14 +489,15 @@ class ppp_ctl_pool:
         os.system(f"sed -i '/I0/,+7d' {brdmfile}")
         os.system(f"sed -i '/I1/,+7d' {brdmfile}")
 
-
         sites = read_sitelist(tb_work_dir+"/"+self.config.site_list_filename())
-        obsfiles = obs_file(t,sites,self.config)
-        sites = obsfiles.copy2dstdir(tb_work_dir)
+        #obsfiles = obs_file(t,sites,self.config)
+        #sites = obsfiles.copy2dstdir(tb_work_dir)
         logger.info(f"sites num :{len(sites)}")
 
-        run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"12","log_tb",self.config.parallel_num())
-        run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"13","log_tb",self.config.parallel_num())
+        tb_main(self.config,t,"turboedit12.xml",sites,"log_tb",self.config.parallel_num())
+
+        #run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"12","log_tb",self.config.parallel_num())
+        #run_tb(t,tb_work_dir,self.config.tb_bindir(),sites,"13","log_tb",self.config.parallel_num())
 
     def start(self):
 
@@ -453,16 +506,22 @@ class ppp_ctl_pool:
         for i in range(self.config.time_length()):
             t = self.config.time_beg() + i
 
+            rt_clk =""
             # add tb work
             self.logger.info("Runing tb and ifcb "+t.str_yeardoy())
             self.run_tb(t)
+
+            if self.config.use_rt_clk():
+                self.logger.info("Runing rt clk"+t.str_yeardoy())
+                rt_clk = self.run_clk(t,sys_list[0])
+
             #self.run_ifcb(t)
             
             # add ppp work
             for sys in sys_list:
                 for ppp_type in type_list:
                     cfg = copy.copy(self.config)
-                    ppp = gnss_ppp(cfg,t,sys,ppp_type,cfg.work_dir(t)+"/tb_dir/log_tb",self.config.ac())
+                    ppp = gnss_ppp(cfg,t,sys,ppp_type,cfg.work_dir(t)+"/tb_dir/log_tb",self.config.ac(),rt_clk)
                     try:
                         ppp_info = "PPP "+ppp_type+" " +sys
                         self.logger.info("Begin "+ppp_info)

@@ -13,8 +13,6 @@ task*
 ./*ini
 *out
 
-#pod_draw
-*png
 
 upd_app/__init__.pyc
 leo_app/__init__.pyc
@@ -24,3 +22,9 @@ ifcb_opensource
 
 site_list*
 test*
+
+*xlsx
+*txt
+*png
+*svg
+*jpg

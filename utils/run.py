@@ -8,7 +8,7 @@ import subprocess as sub
 logger = logging.getLogger("main.run")
 
 
-def run(cmd,logfile ="",timeout=24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True):
+def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True):
     """Run a system command using popen 
 
     """

@@ -10,7 +10,11 @@ stream_handler = logging.StreamHandler()
 brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)5s] -- %(message)s")
 stream_handler.setFormatter(brief_formatter)
 stream_handler.setLevel(logging.INFO)
-mainlogger.addHandler(stream_handler)
+#mainlogger.addHandler(stream_handler)
+
+streamlogger = logging.getLogger("stream")
+streamlogger.setLevel(logging.DEBUG)
+streamlogger.addHandler(stream_handler)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -33,7 +37,9 @@ if __name__ == "__main__":
     if pod_type == "scheduler":
         scheduler_main(config_file)
     else:
+        streamlogger.info(f"Pod Task: {pod_type} {year} {doy} {count}. ConfigFile: {config_file}")
         pod_tool(year,doy,count,'tool',config_file,pod_type)
+        streamlogger.info(f"Pod Task: {config_file} Finish!")
         
 
     
