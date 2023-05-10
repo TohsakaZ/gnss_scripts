@@ -188,7 +188,7 @@ def run_tb(t,work_dir,tb_bindir,sites,tb_type="12",tb_file="log_tb",parallel_num
             command += f" -short 300  -elev 7.0  -xyz  0.0  0.0  0.0 -check_lc no -check_lwlg yes 4 -check_pc yes "
             command += f" -log log_tb/{obsfile}.log{tb_type}"
             def get_tb_sitename(command,site):
-                run(command,logfile=f"log_tb/{obsfile}_log{tb_type}",ipnode="")
+                run(command,logfile=f"log_tb/{obsfile}_log{tb_type}",ipnode="",is_exit=False)
                 return site
             if os.path.exists(f"log_tb/{obsfile}.log{tb_type}"):
                 continue

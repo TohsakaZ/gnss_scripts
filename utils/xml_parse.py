@@ -200,8 +200,8 @@ class great_xml:
     def set_input_rinexc_ref(self,clk_f):
         self.set_node_text(["inputs",'rinexc_ref']," ".join(clk_f.get_abspath_filelist()))
 
-    def set_gen_beg(self,t):
-        t_text = f"{t.str_ymd()} 00:00:00"
+    def set_gen_beg(self,t,beg_hour=0,beg_minute=0):
+        t_text = f"{t.str_ymd()} {beg_hour:02}:{beg_minute:02}:00"
         self.set_node_text(["gen","beg"],t_text)
 
     def set_gen_end(self,t,end_hour=24,end_minute=55):
@@ -251,11 +251,17 @@ class great_xml:
     def set_process_max_res_norm(self,value):
         self.set_node_attribute(["process"], "max_res_norm", value)        
 
+    def set_process_max_detect_ratio(self,value):
+        self.set_node_attribute(["process"], "max_detect_ratio", value)        
+
     def set_process_rndwk_sat_vel(self,value):
         self.set_node_attribute(["process"], "rndwk_sat_vel", value)
 
     def set_process_rndwk_ecom(self,value):
         self.set_node_attribute(["process"], "rndwk_ecom", value)
+
+    def set_process_eclipse_ratio(self,value):
+        self.set_node_attribute(["process"], "eclipse_ratio", value)
 
     def set_process_update_orb_interval(self,value):
         self.set_node_attribute(["process"], "update_orb_interval", value)

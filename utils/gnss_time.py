@@ -112,6 +112,8 @@ class gnss_time:
         self.mjd = 0
         if len(args) == 0:
             gmt = time.gmtime()
+        elif len(args) == 1:
+            self.mjd = float(args[0])
             self.mjd = ydoy2mjd(gmt.tm_year, gmt.tm_yday)
         elif len(args) == 2:
             self.mjd = ydoy2mjd(args[0], args[1])
@@ -120,11 +122,17 @@ class gnss_time:
         else:
             raise ValueError("gnss_time must be empty[now] or ydoy or ymd!!")
 
+        #defalut hour=0 TODO:set input args about hour
+        self.hour = 0
+
     def __eq__(self, other):
         return self.mjd == other.mjd
     
-    def __le__(self, other):
+    def __lt__(self, other):
         return self.mjd < other.mjd
+
+    def __le__(self, other):
+        return self.mjd <= other.mjd
 
     def __add__(self,days):
         other = copy.copy(self) 
@@ -138,6 +146,9 @@ class gnss_time:
 
     def add(self,days):
         self.mjd += days
+
+    def set_hour(self,hour):
+        self.hour = int(hour)
 
     def year(self):
         return mjd2ymd(self.mjd)[0]
@@ -168,6 +179,9 @@ class gnss_time:
 
     def str_day(self):
         return f"{self.day():02}"
+
+    def str_hour(self):
+        return f"{self.hour:02}"
 
     def str_doy(self):
         return f"{self.doy():03}"

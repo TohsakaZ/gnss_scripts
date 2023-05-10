@@ -7,6 +7,7 @@ import numpy as np
 import math
 import pandas as pd
 import matplotlib.pyplot as plt
+import scienceplots
 from utils import mjd2ymd,erase_sats,ymd2doy
 from gnss_time import gnss_time
 
@@ -170,7 +171,7 @@ if __name__=="__main__":
 		#	#if sat in ["E11","E12","E13","E15","E26","E33","E36"]:
 		#	if sat not in ["time"]:
 		#		result.pop(sat,None)
-		#get_convergence_time(result,144,[300,300,300])
+		get_convergence_time(result,144,[250,250,250])
 		save_name = jinja2.Template(args.save_name).render(timelabel=t.str_yeardoy())
 		if args.part:
 			draw_ACR_part(result,save_name)

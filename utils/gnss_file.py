@@ -430,6 +430,14 @@ class sp3_file(gnss_file):
             self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
 
+        elif self.AC == "wum_ultra":
+            self.src_files.append(f"WUM0MGXULT_{self.t.str_yeardoy()}{self.t.str_hour()}00_01D_05M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            self.address.append(f"/gps/products/mgex/{self.t.gwk()}/")
+            self.save_dir.append(config.sp3_dir(self.t))
+
         elif self.AC == "cod":
             if self.t.gwk() <= 1961:
                 self.src_files.append(f"com{self.t.gwk()}{self.t.gwkd()}.sp3")
@@ -460,7 +468,8 @@ class sp3_file(gnss_file):
             self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
 
-        self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.sp3"
+        if "ultra" not in self.AC:
+            self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.sp3"
 
 class snx_file(gnss_file):
 
@@ -619,7 +628,11 @@ class slr_file(gnss_file):
                  "galileo205","galileo206","galileo207","galileo208","galileo209","galileo210","galileo211","galileo212",
                  "galileo213","galileo214","galileo215","galileo216","galileo217","galileo218","galileo219","galileo220",
                  "galileo221","galileo222","qzs1","qzs2","qzs3","qzs4","beidou3m2","beidou3m3","beidou3m9","beidou3m10",
-                 "compassg1","compassi3","compassi5","compassi6b","compassm3"]
+                 "compassg1","compassi3","compassi5","compassi6b","compassm3",
+                 ]
+        glonass_slr= [f"glonass{idx}" for idx in range(100,144)]
+        glonass_slr+=["glonass41","glonass95","glonass99"]
+        slr_sats+=glonass_slr
 
         self.domain = SLR_DOMAIN
         self.method = FTP

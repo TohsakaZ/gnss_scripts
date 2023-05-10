@@ -424,12 +424,15 @@ class gnss_pod():
         sys = cfg.GlobalPodCfg.sat_sys()
         fix_mode = cfg.GlobalPodCfg.fix_dd_mode()
         noise_ecom = cfg.GlobalPodCfg.rndwk_ecom()[-2:]
+        ecom_coeff = cfg.GlobalPodCfg.rndwk_ecom()[0]
+        eclipse_ratio = cfg.GlobalPodCfg.eclipse_ratio()
         noise_sat_vel = cfg.GlobalPodCfg.rndwk_sat_vel()[-2:]
         length = cfg.GlobalPodCfg.time_length()
+        sites_num = len(site_list)
 
         # run pod_float orbdif
         if fix_mode.lower() == "none":
-            postfloat = f"litetb_30_float_multi_{length}day_QcOpti3_{sys}_noise_{noise_sat_vel}_{noise_ecom}_site125"
+            postfloat = f"litetb_30_float_multi_{length}day_QcOpti3_{sys}_noise_{noise_sat_vel}_{noise_ecom}_{ecom_coeff}_eclipse_{eclipse_ratio}_site{sites_num}"
             #postfloat = "litetb_30_float_QcOpti_"+sys
             #postfloat = "litetb_30_float_QcOpti3_"+sys
             podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
@@ -446,7 +449,7 @@ class gnss_pod():
             return
 
         # run pod ambfix ALL
-        postfix= f"litetb_30_ambfix_multi_{length}day_QcOpti3_{sys}_noise_{noise_sat_vel}_{noise_ecom}_site125_ambfixnew"
+        postfix= f"litetb_30_ambfix_multi_{length}day_QcOpti3_{sys}_noise_{noise_sat_vel}_{noise_ecom}_{ecom_coeff}_eclipse_{eclipse_ratio}_site{sites_num}_ambfixnew"
         #postfix = "logtbQC_fix_all_300s_C"
         #postfix = "litetb_QC_fix_all_300s_GC"
         #postfix = "logtbQC_fix_all_30s_"+sys
@@ -454,9 +457,9 @@ class gnss_pod():
         #cfg.GlobalPodCfg.project_info["lite_tb"]="false"
         #cfg.GlobalPodCfg.project_info["fix_dd_mode"]="ALL"
         podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
-        run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm","ambfix"]),log_info=True,logfile="debug.log")
-        os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfix}")
-        os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{postfix}")
+        #run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm","ambfix"]),log_info=True,logfile="debug.log")
+        #os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfix}")
+        #os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{postfix}")
         for ac in self.ac:
             podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
             run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)

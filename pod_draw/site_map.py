@@ -5,6 +5,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
+import scienceplots
 from cartopy.mpl.ticker import LongitudeFormatter, LatitudeFormatter
 from utils import xyz2blh,read_sitelist,read_snx_refcrd
 import pandas as pd
@@ -80,7 +81,7 @@ def read_site_loc():
     return pd.DataFrame(sites_loc)
             
 def read_site_loc_ppp():
-    site_list = read_sitelist("../site_list_srif_110")
+    site_list = read_sitelist("/home/zhenghongjie/work/pod_sysdata/site_list_srif_merge_120_test")
     print("Totol site list num: ",len(site_list))
     #site_list.remove("HKWS")
     #site_list.append("SAVO")
@@ -109,6 +110,6 @@ def read_site_loc_ppp():
 
 if __name__ == "__main__":
     #site_list = read_site_list("/home/zhenghongjie/work/upd_sysdata/site_list_ifcb")
-    draw_sites_map("site_list_special.jpg",read_site_loc_ppp) 
+    draw_sites_map("site_list_test_2.jpg",read_site_loc_ppp) 
     #draw_sites_map("site_list_ifcb.jpg",read_site_loc) 
     #print(read_site_loc())
