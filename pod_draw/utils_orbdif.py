@@ -61,7 +61,6 @@ def read_orbdif_acr(filename):
 			line = line.split()
 			if line[0] == "SAT":
 				sat_list = line[1:]
-				print(sat_list)
 				continue
 			elif line[0] == "FITRMS(ACR)":
 				for i,sat in enumerate(sat_list):
@@ -79,7 +78,6 @@ class orbdif_result:
 		self.erase_sats = erase_sats
 		if not multi:
 			self.sat_result = read_orbdif_acr(orbfile)
-			print(self.sat_result)
 		else:
 			self.sat_result = {}
 			for orb_f in orbfile:
