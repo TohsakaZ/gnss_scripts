@@ -66,7 +66,7 @@ def gen_multi_pod(pool):
 		temp_ini =  f"../config/pod_SRIF_{sys}_noise_test_site{site_num}_thread{thread_num}_{fix_mode}{proj_marker}.ini"
 		os.system(f"cp ../config/pod_SRIF_{sys}_test.ini {temp_ini}")
 		os.system(f"sed -i '/^num_thread/cnum_thread = {thread_num}' {temp_ini}")
-		os.system(f"sed -i '/^site_list/csite_list = site_list_srif_merge_{site_num}_test ' {temp_ini}")
+		os.system(f"sed -i '/^site_list/csite_list = site_list_srif_merge_{site_num}_snx ' {temp_ini}")
 		os.system(f"sed -i '/^fix_dd_mode/cfix_dd_mode = {fix_mode}'  {temp_ini}")
 		os.system(f"sed -i 's/pod_SRIF_{sys}_noise_test/pod_SRIF_{sys}_site{site_num}_thread{thread_num}_amb{fix_mode}{proj_marker}/' {temp_ini}")
 
@@ -81,8 +81,8 @@ def gen_multi_pod(pool):
 	#return pool.submit(func_site,210,"G",60,6,"IND")
 
 	#---------------Orbit Accuracy for GREC SRIF POD ----------------------------------
-	return [pool.submit(func_site,210,sys,site,8,fix_mode,proj_marker="_EOP_TIGHT_piecewise") for sys in ("G","E","C") for fix_mode in ("ALL",) for site in (60,90,120,150)] +\
-		[pool.submit(func_site,210,"R",site,8,"none",proj_marker="_EOP_TIGHT_piecewise") for site in (60,90,120,150)]
+	#return [pool.submit(func_site,210,sys,site,8,fix_mode,proj_marker="_EOP_TIGHT_piecewise") for sys in ("G","E","C") for fix_mode in ("ALL",) for site in (60,90,120,150)] +\
+	#	[pool.submit(func_site,210,"R",site,8,"none",proj_marker="_EOP_TIGHT_piecewise") for site in (60,90,120,150)]
 
 	#return	[pool.submit(func_site,210,"GEC",site,6,"IND") for site in [60,90,120,150,180]] 
 		#[pool.submit(func_site,210,"G",site,6,"IND") for site in [60,90,120,150,180]] 
@@ -95,6 +95,10 @@ def gen_multi_pod(pool):
 	#--------------Test Sampling for SRIF POD-------------------------------------------
 	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling30") for sys in ("G","E","C")]
 	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling300") for sys in ("G","E","C")]
+
+	
+	#--------------Test Oribt computation efficiency for SRIF POD-------------------------------------------
+	return [pool.submit(func_site,210,"GREC",site,16,"none")  for site in [60,90,120,150]]
 
 	#return [pool.submit(func_site,210,"GREC",site,8,"ALL")  for site in [60,90,120,150,180]]
 	#return [pool.submit(func_site,210,"GEC",125,8,"ALL")]
@@ -114,7 +118,7 @@ def gen_multi_pod(pool):
 	#return [pool.submit(func,day,sys) for day in range(92,217,7) for sys in ["C]]
 	#return [pool.submit(func,day,"G") for day in [190,197,218,225]] + [pool.submit(func,day,"E") for day in [204]] 
 
-with ThreadPoolExecutor(max_workers=8) as pool:
+with ThreadPoolExecutor(max_workers=1) as pool:
 	#all_works = [pool.submit(run_task_pod,i) for i in range(8)]
 	all_works = gen_multi_pod(pool)
 	for future in concurrent.futures.as_completed(all_works):
