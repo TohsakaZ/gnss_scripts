@@ -72,6 +72,19 @@ class great_xml:
 
         father.attrib[str(k)]=str(v)
 
+    def set_all_node_attribute(self,node_list,k,v):
+        father_list = [self.root]
+        for n in node_list:
+            temp_list=[]
+            for father in father_list:
+                if not father.findall(n):
+                    father.append(et.Element(n))
+                temp_list += father.findall(n)
+            father_list = temp_list
+
+        for father in father_list:
+            father.attrib[str(k)]=str(v)
+
     def output_orbdif_name(self,t,ac):
         """
         example: 

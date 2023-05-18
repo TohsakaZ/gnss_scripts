@@ -457,9 +457,9 @@ class gnss_pod():
         #cfg.GlobalPodCfg.project_info["lite_tb"]="false"
         #cfg.GlobalPodCfg.project_info["fix_dd_mode"]="ALL"
         podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
-        #run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm","ambfix"]),log_info=True,logfile="debug.log")
-        #os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfix}")
-        #os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{postfix}")
+        run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm","ambfix"]),log_info=True,logfile="debug.log")
+        os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfix}")
+        os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}_{postfix}")
         for ac in self.ac:
             podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
             run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)

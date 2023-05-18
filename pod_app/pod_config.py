@@ -32,6 +32,15 @@ class podConfig(basic_project_config):
         return int(self.project_info.get("end_hour",24))
 
     @decorator_config
+    def interval(self):
+        return int(self.project_info.get("interval",300))
+
+    @decorator_config
+    def update_orb_interval(self):
+        return int(self.project_info.get("update_orb_interval",300))
+
+
+    @decorator_config
     def sat_sys(self):
         return self.project_info.get("satsys","G")
 

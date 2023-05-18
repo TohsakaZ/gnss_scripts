@@ -85,17 +85,18 @@ def draw_sites_map(img_dir,read_func,factor):
         #site_list = read_sitelist("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
         #site_list = read_sitelist("site_list_bds3")
         #sites_loc2=read_func("site_list_bd3_filter") 
-        sites_loc2=read_func("site_list_all") 
+        sites_loc2=read_func("site_list_snx_crd") 
+        sites_loc=read_func("site_list_snx_crd_copy") 
         #sites_loc=read_func("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
         #sites_loc=read_func("/home/zhenghongjie/work/pod_sysdata/site_list_srif_merge_125")
-        #sites_loc,sites_loc2 = merge_sites_loc(sites_loc, sites_loc2, factor) 
+        sites_loc,sites_loc2 = merge_sites_loc(sites_loc, sites_loc2, factor) 
         os.chdir(cwd)
         #print(sites_loc)
         #print(sites_loc2)
         #print(sites_loc)
-        #ax.plot(sites_loc['lon'], sites_loc['lat'], 'o', color='red', ms=3, 
-        #        label = 'SITES', transform=ccrs.PlateCarree())
-        ax.plot(sites_loc2['lon'], sites_loc2['lat'], 'o', color='red', ms=2, 
+        ax.plot(sites_loc['lon'], sites_loc['lat'], 'o', color='blue', ms=3, 
+                label = 'SITES', transform=ccrs.PlateCarree())
+        ax.plot(sites_loc2['lon'], sites_loc2['lat'], 'o', color='blue', ms=3, 
                 label = 'SITES new', transform=ccrs.PlateCarree())
         ax.legend(loc=(0.92,0.01))
         #fig.savefig()
@@ -131,7 +132,7 @@ def read_site_loc_ppp(filename):
     #print("Totol site list num: ",len(site_list))
     #site_list.remove("HKWS")
     #site_list.append("SAVO")
-    snx_crd = read_snx_refcrd(site_list,"/home/zhenghongjie/work/gnss_data/snx/2021/igs21P2156.snx")
+    snx_crd = read_snx_refcrd(site_list,"/home/zhenghongjie/work/gnss_data/snx/2021/igs21P2168.snx")
     #with open(site_list_fname,"r") as myfile:
     #    for line in myfile:
     #        site_list.append(line.split()[0].upper())
@@ -156,8 +157,8 @@ def read_site_loc_ppp(filename):
 
 if __name__ == "__main__":
     #site_list = read_site_list("/home/zhenghongjie/work/upd_sysdata/site_list_ifcb")
-    sites_loc=read_site_loc_ppp("site_list_bds3") 
-    sites_loc2=read_site_loc_ppp("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
+    #sites_loc=read_site_loc_ppp("site_list_bds3") 
+    #sites_loc2=read_site_loc_ppp("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
 
     #merge_sites_loc(sites_loc,sites_loc2)
     #site_list1 = read_sitelist("/home/zhenghongjie/work/pod_sysdata/site_list_srif_110")
@@ -167,6 +168,6 @@ if __name__ == "__main__":
     #    if site not in site_list1:
     #        site_list3.append(site)
     #draw_sites_map("site_list_merge_all_4.jpg",read_site_loc_ppp, 1) 
-    draw_sites_map("site_list_test.jpg",read_site_loc_ppp, 1.1) 
+    draw_sites_map("site_list_test.jpg",read_site_loc_ppp, 25.7) 
     #draw_sites_map("site_list_ifcb.jpg",read_site_loc) 
     #print(read_site_loc())

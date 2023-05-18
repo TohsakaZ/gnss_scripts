@@ -86,8 +86,8 @@ def draw_ACR(sat_results,save_filename):
 				if item[1] % 86400 == 0:
 					x_list.append(i)	
 					label_list.append(f"{int(item[0]):03d}")
-			x_list = [ x_list[i] for i in range(0,len(x_list),int(len(x_list)/7))]
-			label_list= [ label_list[i] for i in range(0,len(label_list),int(len(label_list)/7))]
+			x_list = [ x_list[i] for i in range(0,len(x_list),max(1,int(len(x_list)/7.0)))]
+			label_list= [ label_list[i] for i in range(0,len(label_list),max(1,int(len(label_list)/7.0)))]
 
 			ax.set_xticks(x_list)
 			ax.set_xticklabels(label_list)
@@ -124,8 +124,8 @@ def draw_ACR_part(sat_results,save_filename):
 				xtickslabel_list.append(f"{int(item[0]):03d}")
 		del sat_results["time"]
 
-		xticks_list = [ xticks_list[i] for i in range(0,len(xticks_list),int(len(xticks_list)/7))]
-		xtickslabel_list= [ xtickslabel_list[i] for i in range(0,len(xtickslabel_list),int(len(xtickslabel_list)/7))]
+		xticks_list = [ xticks_list[i] for i in range(0,len(xticks_list),max(1,int(len(xticks_list)/7)))]
+		xtickslabel_list= [ xtickslabel_list[i] for i in range(0,len(xtickslabel_list),max(1,int(len(xtickslabel_list)/7)))]
 	
 		# part cycle
 		for part in range(math.ceil(sats_num/7)):

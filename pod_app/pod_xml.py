@@ -198,7 +198,7 @@ def edit_orbdif(t,xml_file,ac="cod",is_series=False):
     grt_xml.set_input_ics(t)
     grt_xml.set_input_orb(t)
 
-    grt_xml.set_node_text(["orbdif","excsys"], "QZS GLO")
+    grt_xml.set_node_text(["orbdif","excsys"], "QZS")
     grt_xml.set_node_text(["orbdif","excsat"], "G04 G14 G18 C06 C07 C08 C09 C10 C13 C16 \
                                                 C38 C39 C40 C41 C42 C43 C44 C45 C46 C47")
     t_text = f"{(t+1).str_ymd()} 00:00:00"
@@ -223,6 +223,7 @@ def edit_srifpod(t,site_list,xml_file):
     grt_xml.set_gen_beg(t)
     grt_xml.set_gen_end(t+time_length-1,end_hour)
     grt_xml.set_gen_rec(site_list)
+    grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
     
     grt_xml.set_node_text(["outputs","sp3"],f"grt{t.str_yeardoy()}.sp3")
     # change LSQ->flt  addd FLT config
@@ -230,7 +231,7 @@ def edit_srifpod(t,site_list,xml_file):
     grt_xml.set_process_rndwk_sat_vel(cfg.GlobalPodCfg.rndwk_sat_vel())
     grt_xml.set_process_rndwk_ecom(cfg.GlobalPodCfg.rndwk_ecom())
     grt_xml.set_process_eclipse_ratio(cfg.GlobalPodCfg.eclipse_ratio())
-    grt_xml.set_process_update_orb_interval(300)
+    grt_xml.set_process_update_orb_interval(cfg.GlobalPodCfg.interval())
     grt_xml.set_process_update_oi_interval(86400)
     grt_xml.set_process_max_res_norm(3.0)
     grt_xml.set_process_max_detect_ratio(cfg.GlobalPodCfg.max_detect_ratio())
@@ -245,6 +246,14 @@ def edit_srifpod(t,site_list,xml_file):
     else:
         grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
         grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,time_length)
+
+    # Set orbit integration force model
+    if cfg.GlobalPodCfg.interval()==300:
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",60)
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",300)
+    else:
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",cfg.GlobalPodCfg.interval())
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",cfg.GlobalPodCfg.interval())
 
     # change Real-Time Process
 
@@ -309,6 +318,15 @@ def edit_gnspod(process,t,site_list,cfname,gnss_files,prepare_type,loop=0):
     else:
         grt_xml.set_editres_jump(80)
         grt_xml.set_editres_bad(80)
+
+    # Set orbit integration force model
+    if cfg.GlobalPodCfg.interval()==300:
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",60)
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",300)
+    else:
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",cfg.GlobalPodCfg.interval())
+        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",cfg.GlobalPodCfg.interval())
+
 
     ### Output part
     grt_xml.set_output_ics(t)

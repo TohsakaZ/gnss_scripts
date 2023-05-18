@@ -79,15 +79,23 @@ def gen_multi_pod(pool):
 	#		[pool.submit(func_site,210,"GE",site,1,"ALL") for site in [60,90,120,150] ] + \
 	#		[pool.submit(func_site,210,"GEC",site,1,"ALL") for site in [60,90,120,150] ]
 	#return pool.submit(func_site,210,"G",60,6,"IND")
-	return [pool.submit(func_site,210,sys,125,8,fix_mode,proj_marker="_EOP_TIGHT_piecewise") for sys in ("G","E","C") for fix_mode in ("IND",)]
-	#return [pool.submit(func_site,210,"R",125,8,"none",proj_marker="_EOP_TIGHT_piecewise")]
+
+	#---------------Orbit Accuracy for GREC SRIF POD ----------------------------------
+	return [pool.submit(func_site,210,sys,site,8,fix_mode,proj_marker="_EOP_TIGHT_piecewise") for sys in ("G","E","C") for fix_mode in ("ALL",) for site in (60,90,120,150)] +\
+		[pool.submit(func_site,210,"R",site,8,"none",proj_marker="_EOP_TIGHT_piecewise") for site in (60,90,120,150)]
+
 	#return	[pool.submit(func_site,210,"GEC",site,6,"IND") for site in [60,90,120,150,180]] 
 		#[pool.submit(func_site,210,"G",site,6,"IND") for site in [60,90,120,150,180]] 
 	#return	[pool.submit(func_site,210,"GEC",site,6,"IND") for site in [60,90,120,150,180,210]]
 	#return  [pool.submit(func_site,210,"GREC",site,thread,"ALL")  for site in [60,90,120,150] for thread in (16,4,8,2,1)]
 	#return  [pool.submit(func_site,210,"GREC",site,thread,"ALL")  for site in [150] for thread in (6,10,12)]
-	#return  [pool.submit(func_site,210,"GEC",120,thread,"ALL") for thread in (1,12,2,10,4,8,6)] + \
-	#		[pool.submit(func_site,210,"GEC",site,thread,"ALL") for site in [60,90,150,180] for thread in (1,12,2,10,4,8,6)]
+	#return  [pool.submit(func_site,210,"GREC",150,thread,"IND") for thread in (1,12,2,4,8,16)] + \
+	#return	[pool.submit(func_site,210,"GREC",site,thread,"IND") for site in [60,90,120] for thread in (1,16) ]
+
+	#--------------Test Sampling for SRIF POD-------------------------------------------
+	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling30") for sys in ("G","E","C")]
+	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling300") for sys in ("G","E","C")]
+
 	#return [pool.submit(func_site,210,"GREC",site,8,"ALL")  for site in [60,90,120,150,180]]
 	#return [pool.submit(func_site,210,"GEC",125,8,"ALL")]
 	#return [pool.submit(func_site,210,"GREC",site,thread,"ALL") for site in [60,90,150,180] for thread in (1,8)]
@@ -106,7 +114,7 @@ def gen_multi_pod(pool):
 	#return [pool.submit(func,day,sys) for day in range(92,217,7) for sys in ["C]]
 	#return [pool.submit(func,day,"G") for day in [190,197,218,225]] + [pool.submit(func,day,"E") for day in [204]] 
 
-with ThreadPoolExecutor(max_workers=3) as pool:
+with ThreadPoolExecutor(max_workers=8) as pool:
 	#all_works = [pool.submit(run_task_pod,i) for i in range(8)]
 	all_works = gen_multi_pod(pool)
 	for future in concurrent.futures.as_completed(all_works):
