@@ -221,16 +221,22 @@ if __name__=="__main__":
 	#nptfile=slr_file(beg_t,data_config("/home/zhenghongjie/work/config/igmas_slr.ini"),14)
 	#nptfile.download(5,True)
 
-	#slr_proj("/cache/zhenghongjie/project/pod_SRIF_E_site125_thread8_ambALL_EOP_TIGHT_piecewise/2021210_noise11_QcOpti3/result/orb_2021210_litetb_30_ambfix_multi_15day_QcOpti3_E_noise_11_-6_2_eclipse_4.0_site125_ambfixnew","SRIF_E",beg_t,end_t,14)
-	#slr_proj("/cache/zhenghongjie/project/pod_SRIF_C_site125_thread8_ambALL_EOP_TIGHT_piecewise/2021210_noise11_QcOpti3/result/orb_2021210_litetb_30_ambfix_multi_15day_QcOpti3_C_noise_11_-6_4_eclipse_2.0_site125_ambfixnew","SRIF_C",beg_t,end_t,14)
-	#slr_proj("/cache/zhenghongjie/project/pod_SRIF_R_site125_thread8_ambnone_EOP_TIGHT_piecewise/2021210_noise11_QcOpti3/result/orb_2021210_litetb_30_float_multi_15day_QcOpti3_R_noise_11_-6_2_eclipse_4.0_site125","SRIF_R",beg_t,end_t,14)
+	#E_SRIF_Orb_file="/cache/zhenghongjie/project/pod_SRIF_E_site125_thread8_ambALL_EOP_TIGHT_piecewise/2021210_noise11_QcOpti3/result/orb_2021210_litetb_30_ambfix_multi_15day_QcOpti3_E_noise_11_-6_2_eclipse_4.0_site125_ambfixnew"
+	#C_SRIF_Orb_file="/cache/zhenghongjie/project/pod_SRIF_C_site125_thread8_ambALL_EOP_TIGHT_piecewise/2021210_noise11_QcOpti3/result/orb_2021210_litetb_30_ambfix_multi_15day_QcOpti3_C_noise_11_-6_4_eclipse_2.0_site125_ambfixnew"
+	#R_SRIF_Orb_file="/cache/zhenghongjie/project/pod_SRIF_R_site125_thread8_ambnone_EOP_TIGHT_piecewise/2021210_noise11_QcOpti3/result/orb_2021210_litetb_30_float_multi_15day_QcOpti3_R_noise_11_-6_2_eclipse_4.0_site125"
+	E_SRIF_Orb_file="/home/zhenghongjie/work/cache2_project/orb_2021210_litetb_30_ambfix_multi_15day_QcOpti3_E_noise_11_-6_2_eclipse_4.0_site151_ambfixnew"
+	C_SRIF_Orb_file="/home/zhenghongjie/work/cache2_project/orb_2021210_litetb_30_ambfix_multi_15day_QcOpti3_C_noise_11_-6_4_eclipse_2.0_site151_ambfixnew"
+	R_SRIF_Orb_file="/home/zhenghongjie/work/cache2_project/orb_2021210_litetb_30_float_multi_15day_QcOpti3_R_noise_11_-6_2_eclipse_4.0_site122"
+	slr_proj(E_SRIF_Orb_file,"SRIF_E",beg_t,end_t,14)
+	slr_proj(C_SRIF_Orb_file,"SRIF_C",beg_t,end_t,14)
+	slr_proj(R_SRIF_Orb_file,"SRIF_R",beg_t,end_t,14)
 
-	beg_day = gnss_time(2021,211)
-	for i in range(14):
-		t= beg_day +i
-		for hour in range(int(24/hour_delay)):
-			t.set_hour(hour*hour_delay)
-			slr_ultra("xml/slr_ultra.xml",t,hour_delay)
+	#beg_day = gnss_time(2021,211)
+	#for i in range(14):
+	#	t= beg_day +i
+	#	for hour in range(int(24/hour_delay)):
+	#		t.set_hour(hour*hour_delay)
+	#		slr_ultra("xml/slr_ultra.xml",t,hour_delay)
 
 	#sp3orb(cfg,gnss_time(2021,210),"orb_2021210_00")
 	#beg_day = gnss_time(2021,212)
