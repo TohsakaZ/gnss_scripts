@@ -29,7 +29,7 @@ def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnod
     ### Repeat Only when timeout(May be network or cycle 
     for i  in range(1,repeat_Maxiter+1):
         try:
-            res = sub.Popen(cmd, shell=True, stdout=sub.PIPE, stderr=sub.PIPE)
+            res = sub.Popen(cmd, shell=True, stdout=sub.PIPE, stderr=sub.PIPE, env={"OMP_PLACES":"cores","OMP_PROC_BIND":"close"})
             running_result = res.communicate(timeout = timeout)
             break
         except KeyboardInterrupt:
