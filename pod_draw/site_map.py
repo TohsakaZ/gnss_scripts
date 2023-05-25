@@ -98,7 +98,7 @@ def draw_sites_map(img_dir,read_func,factor):
                 label = 'SITES', transform=ccrs.PlateCarree())
         ax.plot(sites_loc2['lon'], sites_loc2['lat'], 'o', color='blue', ms=3, 
                 label = 'SITES new', transform=ccrs.PlateCarree())
-        ax.legend(loc=(0.92,0.01))
+        ax.legend(loc=(0.99,0.01))
         #fig.savefig()
         print("save",img_dir)
         fig.savefig(img_dir,dpi=600)
@@ -168,6 +168,6 @@ if __name__ == "__main__":
     #    if site not in site_list1:
     #        site_list3.append(site)
     #draw_sites_map("site_list_merge_all_4.jpg",read_site_loc_ppp, 1) 
-    draw_sites_map("site_list_test.jpg",read_site_loc_ppp, 25.7) 
+    draw_sites_map("temp_draw_result/site_list_test.jpg",read_site_loc_ppp, 7) 
     #draw_sites_map("site_list_ifcb.jpg",read_site_loc) 
     #print(read_site_loc())
