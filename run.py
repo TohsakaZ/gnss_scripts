@@ -93,12 +93,16 @@ def gen_multi_pod(pool):
 	#return	[pool.submit(func_site,210,"GREC",site,thread,"IND") for site in [60,90,120] for thread in (1,16) ]
 
 	#--------------Test Sampling for SRIF POD-------------------------------------------
+	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling5") for sys in ("G","E","C")] +\
+	#	[pool.submit(func_site,210,sys,125,8,"none",proj_marker="_sampling5") for sys in ("R")]
+
+	return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling5") for sys in ("G")]
 	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling30") for sys in ("G","E","C")]
 	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling300") for sys in ("G","E","C")]
 
 	
 	#--------------Test Oribt computation efficiency for SRIF POD-------------------------------------------
-	return [pool.submit(func_site,210,"GREC",site,16,"none")  for site in [60,90,120,150]]
+	#return [pool.submit(func_site,210,"GREC",site,16,"none")  for site in [60,90,120,150]]
 
 	#return [pool.submit(func_site,210,"GREC",site,8,"ALL")  for site in [60,90,120,150,180]]
 	#return [pool.submit(func_site,210,"GEC",125,8,"ALL")]
