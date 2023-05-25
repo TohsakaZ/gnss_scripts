@@ -320,7 +320,7 @@ class gnss_ppp:
         if self.config.use_rt_orb():
             rinex_sp3.text = ""
             srif_orb =inputs.find("orb")
-            srif_orb.text= self.config.user_rt_orb()
+            srif_orb.text= self.config.use_rt_orb()
 
         rinex_snx = inputs.find("sinex")
         rinex_snx.text = self.gnss_files["snx"].src_files[0]
@@ -396,7 +396,7 @@ class gnss_ppp:
         with ThreadPoolExecutor(max_workers=self.ppp_num) as pool:
             cmd_list  = [f"{self.config.bin_dir()}/great_ppplsq -x ppp_{i+1:02}.xml > ppp_{i+1:02}_stdout.log 2>&1" for i in range(self.ppp_num)]
             #all_works = [pool.submit(run,cmd_list[i],ipnode = self.ipnode,log_info=True) for i in range(self.ppp_num)]
-            all_works = [pool.submit(os.system,cmd_list[i]) for i in range(self.ppp_num)]
+            all_works = [pool.submit(utils.run,cmd_list[i]) for i in range(self.ppp_num)]
 
             normal_end = True
             for future in concurrent.futures.as_completed(all_works):

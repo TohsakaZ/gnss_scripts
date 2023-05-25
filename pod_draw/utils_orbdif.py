@@ -90,7 +90,7 @@ class orbdif_result:
 				self.sat_result[sat] = [rms_with_iter(v["A"]),rms_with_iter(v["C"]),rms_with_iter(v["R"]),rms_with_iter(v["3D"])]
 		for sat in list(self.sat_result.keys()):
 			if sat in self.erase_sats:
-				print("erase",sat)
+				#print("erase",sat)
 				self.sat_result.pop(sat)
 
 

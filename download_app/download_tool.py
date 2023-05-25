@@ -50,8 +50,13 @@ def get_download_obj(download_type,time,time_length,config,items):
     if download_type == "download_obs":
         site_list_file = items.get("site_list_file","site_list")
         ac = items.get("ac","mgex")
+        is_hour=items.get("is_hour","false")
+        if is_hour[0] == "T" or is_hour[0]=="t":
+            is_hour=True
+        else:
+            is_hour=False
         site_list = read_sitelist(site_list_file)
-        return  gnss_file.obs_file(time,site_list,config,ac,time_length)
+        return  gnss_file.obs_file(time,site_list,config,ac,time_length,is_hour)
     elif download_type == "download_nav":
         return  gnss_file.nav_file(time,config,time_length)
     elif download_type == "download_sp3":

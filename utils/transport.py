@@ -49,13 +49,14 @@ def upload(filelist,host,username,password,dst_dir):
 
 class multi_download:
 
-    def __init__(self,download_list,method,max_thread_num=5):
+    def __init__(self,download_list,method,max_thread_num=5,uncompress=True):
         self.mutex = threading.Lock()
         self.error_info = []
         self.dir_mutex = threading.Lock()
         self.download_list = download_list
         self.method = method
         self.max_thread_num = max_thread_num
+        self.uncompress_flag = uncompress
         if (self.method == FTP):
             self.download_func = ftp_download
         elif (self.method == HTTP):
@@ -87,6 +88,9 @@ class multi_download:
             self.__add_error_info(idx)
             return
         
+        if not uncompress_flag:
+            return 
+
         if zip_f.find(".Z") != -1 or zip_f.find(".gz") != -1 or zip_f.find(".tgz") != -1:
             if zip_f.find(".ZIP") == -1 and zip_f.find(".tgz") == -1:
                 

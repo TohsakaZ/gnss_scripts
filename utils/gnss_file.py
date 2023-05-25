@@ -16,7 +16,7 @@ from abc import ABC,abstractmethod
 
 from tqdm import tqdm
 from .gnss_time import gnss_time
-from .file_operation import uncompressfile,copyfile,removefile,movefile
+from .file_operation import uncompressfile,copyfile,removefile,movefile,create_dir
 from .config import gnss_config
 from .transport import multi_download
 from .run import run
@@ -75,7 +75,7 @@ class gnss_file(ABC):
         for idx,src_f in enumerate(self.src_files):
             copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,overwrite=overwrite,exist_ignore=exist_ignore)
 
-    def download(self,thread_num=5,overwrite=False):
+    def download(self,thread_num=5,overwrite=False,uncompress=True):
 
         download_info  = f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} length: {self.time_length}"
         logger.info(f"Download {download_info}")
@@ -92,7 +92,7 @@ class gnss_file(ABC):
             download_list= []
             for idx in download_idx:
                 download_list.append([self.domain,self.address[idx],self.zip_files[idx],self.save_dir[idx],self.src_files[idx]])
-            multidownload = multi_download(download_list,self.method,max_thread_num=thread_num)
+            multidownload = multi_download(download_list,self.method,max_thread_num=thread_num,uncompress=uncompress)
             multidownload.start()
             error_info = multidownload.error_info
 
@@ -127,10 +127,11 @@ class gnss_file(ABC):
 
 
 class obs_file(gnss_file):
-    def __init__(self,time,site_list,config,source="mgex",time_length=1):
+    def __init__(self,time,site_list,config,source="mgex",time_length=1,hour=False):
         self.site_list = site_list
         self.source = source
         self.add_lock = threading.Lock()
+        self.is_hour=hour
         super().__init__(time,config,time_length)
 
     def __eq__(self, other):
@@ -140,15 +141,18 @@ class obs_file(gnss_file):
             return False
 
     def init_filename(self,config):
-        self.domain = WHU_DOMAIN
-        self.method = FTP
-        #self.domain = CDDIS_HTTP_DOMAIN 
-        #self.method = HTTP
+        #self.domain = WHU_DOMAIN
+        #self.method = FTP
+        self.domain = CDDIS_HTTP_DOMAIN 
+        self.method = HTTP
         self.obs_save_dir = config.obs_dir
         def temp_path(t):
             #if self.source == "mgex" and t.year() < 2017:
             #    return f"/gnss/data/campaign/mgex/daily/rinex3/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
-            return f"/pub/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
+            if not self.is_hour:
+                return f"/pub/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
+            else:
+                return f"/gnss/data/highrate/{t.year()}/{t.str_doy()}/" 
         self.obs_ftp_path = temp_path
         self.crx2rnxbin = config.crx2rnx_bindir()
         # for o file
@@ -173,9 +177,13 @@ class obs_file(gnss_file):
         exist_sites= []
         # add already 
         self.add_lock.acquire()
+        # judge which sites need to be downloaded
         for site in self.site_list:
             site = site.lower()
             obs_pre = f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}"
+            if self.is_hour:
+                download_sites.append(site)
+                continue
             if os.path.exists(self.obs_save_dir(gnsst)+"/"+f"{obs_pre}o"):
                 self.obsfile_list.append([self.obs_save_dir(gnsst),f"{obs_pre}o"])
                 exist_sites.append(site)
@@ -203,9 +211,8 @@ class obs_file(gnss_file):
             # if site_list empty download all
             if not self.site_list:
                 download_sites = list(set([site_id.lower() for site_id in map_obsfiles.keys()]))
-                download_sites = list(set(download_sites) & set(exist_sites))
+                download_sites = list(set(download_sites).difference(set(exist_sites)))
                 
- 
         #interpresion
         self.add_lock.acquire()
         for site in download_sites:
@@ -214,7 +221,10 @@ class obs_file(gnss_file):
             if self.source == "mgex" and gnsst.year() >= 2017:
                 site_id = site_id.upper()
             if site_id in map_obsfiles.keys():
-                self.src_files.append(f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}d")
+                if not self.is_hour:
+                    self.src_files.append(f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}d")
+                else:
+                    self.src_files.append(map_obsfiles[site_id])
                 self.zip_files.append(map_obsfiles[site_id])
                 self.address.append(self.obs_ftp_path(gnsst))
                 self.save_dir.append(self.obs_save_dir(gnsst))
@@ -236,7 +246,29 @@ class obs_file(gnss_file):
                 pass
 
         ## downlaod crx file 
-        super().download(thread_num=thread_num)
+        if not self.is_hour:
+            super().download(thread_num=thread_num)
+        else:
+            super().download(thread_num=thread_num,uncompress=False)
+
+        if self.is_hour:
+            logger.info("Uncompress hour obs files")
+            tmp_new_src_files=[]
+            tmp_new_save_dir=[]
+            for addr,src_f in zip(self.save_dir,self.src_files):
+                tmp_dir = f"{addr}/tmp_{src_f}"
+                create_dir(tmp_dir)
+                tar_single_command = f"tar -xvf {addr}/{src_f} --strip-components=7 -C {tmp_dir}"
+                os.system(tar_single_command)
+                gz_file_list = os.listdir(tmp_dir)
+                for f in gz_file_list:
+                    uncompressfile(f"{tmp_dir}/{f}")
+                    tmp_new_src_files.append(f[:-3])
+                    tmp_new_save_dir.append(addr)
+                os.system(f"mv {tmp_dir}/* {addr}/")
+                os.system(f"rm -rf {tmp_dir}")
+            self.src_files=tmp_new_src_files
+            self.save_dir = tmp_new_save_dir
 
         if self.src_files:
             ## change crx file to rinexo file
@@ -258,6 +290,8 @@ class obs_file(gnss_file):
                         self.obsfile_list.append(future.result())
                     except Exception:
                         continue
+            
+            
             
         logger.info("Finish!")
 
@@ -292,6 +326,8 @@ class obs_file(gnss_file):
             return{}
         else:
             file_list = [ item.split()[0].strip() for item in r.text.split("\n") if item and "#" not in item] 
+            if self.is_hour:
+                file_list=[ f for f in file_list if f[-5:]=="d.tar" or f[-7:]=="crx.tar"]
             map_files = { f[:4]:f for f in file_list}
             return map_files
      
