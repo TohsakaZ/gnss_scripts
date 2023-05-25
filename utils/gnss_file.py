@@ -20,7 +20,7 @@ from .file_operation import uncompressfile,copyfile,removefile,movefile,create_d
 from .config import gnss_config
 from .transport import multi_download
 from .run import run
-from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN,CDDIS_HTTP_DOMAIN,WHU_DOMAIN,KAI_DOMAIN,SWARM_DOMAIN,GRACE_DOMAIN
+from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN,CDDIS_HTTP_DOMAIN,WHU_DOMAIN,KAI_DOMAIN,SWARM_DOMAIN,GRACE_DOMAIN,CNT_HTTP_DOMAIN
 from .import HTTP,FTP
 
 logger = logging.getLogger("main.gnss_file")
@@ -158,6 +158,15 @@ class obs_file(gnss_file):
         # for o file
         self.obsfile_list=[]
 
+        # site_list from need download
+        logger.info("Get Obs Download list")
+        #for i in range(self.time_length):
+        #    self.get_download_list(self.t+i)
+        with ThreadPoolExecutor(max_workers=min(5, self.time_length)) as pool:
+            all_works = [pool.submit(self.get_download_list, self.t + i) for i in range(self.time_length)]
+            futures = concurrent.futures.as_completed(all_works)
+            for future in tqdm(futures, total=len(all_works), leave=False, desc="Get Download list"):
+                pass
 
     def copy2dstdir(self, dst_dir,overwrite=True):
         
@@ -234,16 +243,6 @@ class obs_file(gnss_file):
  
     def download(self,thread_num=5):
         logger.info(f"Begin download {self.__class__.__name__}")
-
-        # site_list from need download
-        logger.info("Get Obs Download list")
-        #for i in range(self.time_length):
-        #    self.get_download_list(self.t+i)
-        with ThreadPoolExecutor(max_workers=min(thread_num, self.time_length)) as pool:
-            all_works = [pool.submit(self.get_download_list, self.t + i) for i in range(self.time_length)]
-            futures = concurrent.futures.as_completed(all_works)
-            for future in tqdm(futures, total=len(all_works), leave=False, desc="Get Download list"):
-                pass
 
         ## downlaod crx file 
         if not self.is_hour:
@@ -408,6 +407,14 @@ class clk_file(gnss_file):
             self.domain = DCB_DOMAIN
             self.method = FTP
             self.save_dir.append(config.clk_dir(self.t))
+
+        elif self.AC == "cnt":
+            self.src_files.append(f"cnt{self.t.gwk()}{self.t.gwkd()}.clk")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append("/")
+            self.domain = CNT_HTTP_DOMAIN
+            self.method = HTTP
+            self.save_dir.append(config.clk_dir(self.t))
         
         elif self.AC == "grm":
             self.src_files.append(f"GRG0MGXFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
@@ -494,6 +501,14 @@ class sp3_file(gnss_file):
             self.address.append(f"/CODE")
             self.domain = DCB_DOMAIN 
             self.method = FTP
+            self.save_dir.append(config.sp3_dir(self.t))
+        
+        elif self.AC == "cnt":
+            self.src_files.append(f"cnt{self.t.gwk()}{self.t.gwkd()}.sp3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append(f"/")
+            self.domain = CNT_HTTP_DOMAIN
+            self.method = HTTP
             self.save_dir.append(config.sp3_dir(self.t))
         
         elif self.AC == "grm":

@@ -16,6 +16,7 @@ WHU_DOMAIN = "igs.gnsswhu.cn"
 KAI_DOMAIN = "nfs.kasi.re.kr"
 SWARM_DOMAIN = "swarm-diss.eo.esa.int"
 GRACE_DOMAIN = "isdcftp.gfz-potsdam.de"
+CNT_HTTP_DOMAIN = "https://regina.cnes.fr/sites/default/files/regina/odts/files"
 
 HTTP = "http"
 FTP = "ftp"

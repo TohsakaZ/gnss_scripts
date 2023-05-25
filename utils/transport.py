@@ -86,11 +86,13 @@ class multi_download:
         
         if not self.download_func(domain,path,zip_f,save_path):
             self.__add_error_info(idx)
+            logger.debug("Download Error")
             return
-        
-        if not uncompress_flag:
+
+        if not self.uncompress_flag:
             return 
 
+        logger.debug("uncompress file")
         if zip_f.find(".Z") != -1 or zip_f.find(".gz") != -1 or zip_f.find(".tgz") != -1:
             if zip_f.find(".ZIP") == -1 and zip_f.find(".tgz") == -1:
                 
