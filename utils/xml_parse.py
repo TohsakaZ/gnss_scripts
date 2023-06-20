@@ -198,6 +198,21 @@ class great_xml:
     def set_input_rno_by_site(self,obs_dir_func,site_list,t,time_length=1):
         self.set_node_text(["inputs","rno"],"\n".join([ os.path.join(obs_dir_func(t+i),get_obsfilename(site,t+i)) for i in range(time_length) for site in site_list ]))
 
+    def set_input_rno_by_sitedir(self,obs_dir_func,site_list,t,time_length=1):
+        obsf_list=[]
+        for i in range(time_length):
+            now = t+i
+            obs_dir = obs_dir_func(now)
+            file_list = os.listdir(obs_dir)
+            site_ofile_table={}
+            for f in file_list:
+                if f[-1]=="o" or f[-3:]=="rnx":
+                    site_ofile_table.setdefault(f[:4].upper(),[]).append(os.path.join(obs_dir,f))
+            for site in site_list:
+                if site_ofile_table.get(site.upper(),None):
+                    obsf_list+=site_ofile_table[site.upper()]
+        self.set_node_text(["inputs","rno"],"\n".join(obsf_list))
+
     def set_input_rno_by_obsf(self,obs_f):
         self.set_node_text(["inputs","rno"]," ".join(obs_f.get_abspath_filelist()))
 

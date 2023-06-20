@@ -195,6 +195,7 @@ def edit_orbdif(t,xml_file,ac="cod",is_series=False):
     else:
         grt_xml.set_gen_beg(t+1)
     grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_interval(300)
     grt_xml.set_input_ics(t)
     grt_xml.set_input_orb(t)
 
@@ -241,7 +242,7 @@ def edit_srifpod(t,site_list,xml_file):
 
     second_length = 172800
     if cfg.GlobalPodCfg.read_ofile_mode() >0:
-        grt_xml.set_process_read_ofile_mode("REALTIME", second_length, cfg.GlobalPodCfg.read_ofile_mode(), \
+        grt_xml.set_process_read_ofile_mode("REALTIME", second_length, min(30,int(cfg.GlobalPodCfg.interval())), \
             os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-"))
     else:
         grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
@@ -263,6 +264,7 @@ def edit_srifpod(t,site_list,xml_file):
     # change ambiguity config
 
     grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode())
+    grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
 
     # change turobedit config
     grt_xml.set_turboedit_lite_mode(cfg.GlobalPodCfg.lite_tb())

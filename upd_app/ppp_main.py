@@ -40,6 +40,11 @@ class ppp_config(basic_project_config):
         return time_length
 
     @decorator_config
+    def interval(self):
+        interval = int(self.project_info.get("interval",30))
+        return interval
+
+    @decorator_config
     def srun_option(self):
         use_srun =  self.project_info.get("srun_option","false")
         if use_srun == "true":
@@ -89,6 +94,17 @@ class ppp_config(basic_project_config):
     @decorator_config
     def use_rt_orb(self):
         return self.project_info.get("use_rt_orb","")
+
+    @decorator_config
+    def use_rt_clkfile(self):
+        return self.project_info.get("use_rt_clkfile","")
+
+    @decorator_config
+    def lite_tb(self):
+        if self.project_info.get("lite_tb","False")=="True":
+            return True
+        else:
+            return False
 
     @decorator_config
     def use_rt_clk(self):
@@ -237,23 +253,24 @@ class gnss_ppp:
         self.sites = read_sitelist(self.config.work_dir()+"/site_list")
 
         # copy obs and log files
-        all_obsfiles = obs_file(self.t,self.sites,self.config)
-        self.sites = all_obsfiles.copy2dstdir(self.config.work_dir())
+        self.all_obsfiles = obs_file(self.t,self.sites,self.config,hour=True)
+        #self.sites = all_obsfiles.copy2dstdir(self.config.work_dir())
 
-        os.chdir(self.config.work_dir())
-        if not os.path.exists("./log_tb"):
-            os.makedirs("./log_tb")
-        for log_f in [f for f in os.listdir(self.tb_dir) if os.path.isfile(self.tb_dir+"/"+f)]:
-            copyfile(self.tb_dir+f"/{log_f}",self.config.work_dir()+f"/log_tb/{log_f}")
+        if not self.config.lite_tb():
+            os.chdir(self.config.work_dir())
+            if not os.path.exists("./log_tb"):
+                os.makedirs("./log_tb")
+            for log_f in [f for f in os.listdir(self.tb_dir) if os.path.isfile(self.tb_dir+"/"+f)]:
+                copyfile(self.tb_dir+f"/{log_f}",self.config.work_dir()+f"/log_tb/{log_f}")
 
-        # check log file
-        sites_log = []
-        for site in self.sites:
-            if os.path.exists(os.path.join(self.config.work_dir(),"log_tb",get_obsfilename(site,self.t)+".log")):
-                sites_log.append(site)
-            else:
-                logger.info(f"Remove {site.upper()} for no log file")
-        self.sites = sites_log
+            #check log file
+            sites_log = []
+            for site in self.sites:
+                if os.path.exists(os.path.join(self.config.work_dir(),"log_tb",get_obsfilename(site,self.t)+".log")):
+                    sites_log.append(site)
+                else:
+                    logger.info(f"Remove {site.upper()} for no log file")
+            self.sites = sites_log
 
     @process_logger_decorator(logger,"write PPP xmlfile")
     def write_xmlfile(self,ifcb_zero=False):
@@ -282,7 +299,10 @@ class gnss_ppp:
         beg = gen.find("beg")
         end = gen.find("end")
         beg.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 00:00:00"
-        end.text =  f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 12:00:00"
+        end.text =  f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 06:00:00"
+        interval = gen.find("int")
+        interval.text = str(self.config.interval())
+        
         sys = gen.find("sys")
 
         sys.text = " ".join([ sat_system(sys) for sys in self.sys]) 
@@ -290,6 +310,7 @@ class gnss_ppp:
         rec.text = ""
         #crd = gen.find("crd")
         sites_crd = read_snxfile(self.gnss_files["snx"].src_files[0],site_list) 
+
 
         inputs = root.find("inputs")
         if "fix" in self.ppp_type:
@@ -321,6 +342,16 @@ class gnss_ppp:
             rinex_sp3.text = ""
             srif_orb =inputs.find("orb")
             srif_orb.text= self.config.use_rt_orb()
+        
+        if self.config.use_rt_clkfile():
+            rinexc.text = self.config.use_rt_clkfile()
+
+        turboedit = root.find("turboedit")
+        if self.config.lite_tb():
+            turboedit.attrib["lite_mode"]="true"
+        else:
+            turboedit.attrib["lite_mode"]="false"
+            
 
         rinex_snx = inputs.find("sinex")
         rinex_snx.text = self.gnss_files["snx"].src_files[0]
@@ -343,7 +374,16 @@ class gnss_ppp:
         parameters.text = "\n"
         parameters.clear()
         count = 0
+        site_ofile_table = {}
+        file_list = os.listdir(self.config.obs_dir(self.t))
+        for f in file_list:
+            if f[-1]=="o" or f[-3:]=="rnx":
+                site_ofile_table.setdefault(f[:4].upper(),[]).append(f)
+            site_ofile_table.setdefault(f[:4].upper(),[]).append(f)
         for i,site in enumerate(site_list):
+            if site_ofile_table.get(site.upper(),None) is None:
+                logger.info(f"Can't find site {site} observation files")
+                continue
             new_site_par = et.Element("STA",{"sigCLK":"9000","sigZTD":"0.201","sigPOS":"100_100_100","sigTropPd":"0.015"})
             new_site_par.set("ID",site.upper())
             new_site_par.tail = "\n"
@@ -359,11 +399,16 @@ class gnss_ppp:
                 receivers.append(new_rec)
 
             rec.text += f" {site.upper()} "
-            rinexo.text += f" {site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o " 
+            #rinexo.text += f" {site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o " 
+            rinexo.text +=f" {' '.join([ os.path.join(self.config.obs_dir(self.t),item) for item in site_ofile_table[site.upper()]])} "
             if  (count+1) % 5 == 0:
                 rec.text += "\n"
                 rinexo.text += "\n"
             count +=1
+
+        process = root.find("process")
+        #TODO: its information should be setted from ini file
+        process.attrib["sysbias_model"]="AUTO+WHIT"
 
         outputs = root.find("outputs")
         zero_tail = ""
@@ -396,7 +441,7 @@ class gnss_ppp:
         with ThreadPoolExecutor(max_workers=self.ppp_num) as pool:
             cmd_list  = [f"{self.config.bin_dir()}/great_ppplsq -x ppp_{i+1:02}.xml > ppp_{i+1:02}_stdout.log 2>&1" for i in range(self.ppp_num)]
             #all_works = [pool.submit(run,cmd_list[i],ipnode = self.ipnode,log_info=True) for i in range(self.ppp_num)]
-            all_works = [pool.submit(utils.run,cmd_list[i]) for i in range(self.ppp_num)]
+            all_works = [pool.submit(os.system,cmd_list[i]) for i in range(self.ppp_num)]
 
             normal_end = True
             for future in concurrent.futures.as_completed(all_works):
@@ -508,8 +553,9 @@ class ppp_ctl_pool:
 
             rt_clk =""
             # add tb work
-            self.logger.info("Runing tb and ifcb "+t.str_yeardoy())
-            self.run_tb(t)
+            if not self.config.lite_tb():
+               self.logger.info("Runing tb and ifcb "+t.str_yeardoy())
+               self.run_tb(t)
 
             if self.config.use_rt_clk():
                 self.logger.info("Runing rt clk"+t.str_yeardoy())

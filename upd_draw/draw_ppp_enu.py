@@ -74,9 +74,9 @@ def draw_enu(epoch,crd,save_file_name):
                 ax = ax_list[i]
                 ax.plot(epoch,crd[i],marker='o',ms=1,label=label_s[i])
                 ax.autoscale(tight=True)
-                ax.set_xlim([0,24])
+                #ax.set_xlim([0,24])
                 ax.set_ylim([-0.5,0.5])
-                ax.set_xticks(np.linspace(0,18,4))
+                #ax.set_xticks(np.linspace(0,18,4))
                 ax.set_yticks(np.linspace(-0.4,0.4,5))
                 ax.set_ylabel(f"{label_s[i]} [m]")
                 #ax.legend()
@@ -209,8 +209,8 @@ def get_convergence_accuracy(epoch,crd):
     cnt = 0
     beg = 0
     for i in range(len(epoch)):
-        if  cal_diff(crd[0][i],crd[1][i],crd[2][i]) < 0.2:
-        #crd[2][i] < 0.05 :
+        #if  cal_diff(crd[0][i],crd[1][i],crd[2][i]) < 0.2:
+        if crd[2][i] < 0.05 :
             cnt+=1
         else:
             cnt = 0

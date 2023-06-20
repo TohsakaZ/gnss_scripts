@@ -5,17 +5,18 @@ import scienceplots
 
 
 beg_year= 2021
-beg_doy = 212
+beg_doy = 211
 length = 1
 
-proj_label="srif"
-sys="G"
+proj_label="cnes"
+sys="GREC"
 
-xyz_file_template = "/cache/zhenghongjie/project/ppp_"+proj_label+"_orb/{{timelabel}}_"+proj_label+"/GECR_double_float/{{site}}_{{timelabel}}_GECR_double_float.enu"
-snx_file = "/cache/zhenghongjie/project/ppp_srif_orb/2021211/G_double_float/igs21P2168.snx"
-enu_figfile_save_name = "./ppp_enu_temp/{{site}}_{{timelabel}}_GEC_"+proj_label+"_lsqclk_float.png"
+xyz_file_template = "/cache/zhenghongjie/project/ppp_"+proj_label+"_orb/{{timelabel}}_"+proj_label+"/"+sys+"_double_float/{{site}}_{{timelabel}}_"+sys+"_double_float.enu"
+snx_file = "/cache/zhenghongjie/project/ppp_cnes_orb/2021211_cnes/G_double_float/igs21P2168.snx"
+enu_figfile_save_name = "./ppp_enu_temp/{{site}}_{{timelabel}}_GREC_"+proj_label+"_lsqclk_float.png"
 
-site_list_file="/home/zhenghongjie/work/upd_sysdata/site_list_srif_draw_GEC"
+#site_list_file="/home/zhenghongjie/work/upd_sysdata/site_list_srif_draw_GEC"
+site_list_file="/home/zhenghongjie/work/upd_sysdata/site_list_srif_sampling5_draw"
 
 only_data=True
 

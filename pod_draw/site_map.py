@@ -32,14 +32,17 @@ def merge_label(lon,lat,factor):
     int_lat = math.floor(lat/factor)
     return f"{int_lon}_{int_lat}"
 
-def merge_sites_loc(sites1,sites2,factor):
+
+def merge_sites_loc(sites1,sites2=None,factor=1.0):
     sites1.loc[:,'label']="1"
-    sites2.loc[:,'label']="2"
-    sites_merge = pd.concat([sites1,sites2],ignore_index=True)
+    if sites2 is not None:
+        sites2.loc[:,'label']="2"
+        sites_merge = pd.concat([sites1,sites2],ignore_index=True)
+    else:
+        sites_merge = sites1
     sites_merge = sites_merge.drop_duplicates(subset=["name"])
     sites_merge_sort = sites_merge.sort_values(by=["lon","lat"])
      
-    print(sites_merge_sort)
     table={}
     for idx in sites_merge_sort.index:
         name = sites_merge_sort.loc[idx,'name']

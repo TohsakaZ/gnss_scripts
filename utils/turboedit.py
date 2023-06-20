@@ -80,11 +80,12 @@ def edit_turboedit(fname,cfg,t,sites,log_dir,thread_num=0):
     time_length = 1
     grt_xml = great_xml(fname)
     grt_xml.set_gen_beg(t)
-    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_end(t+time_length-1,end_hour=7,end_minute=0)
     grt_xml.set_gen_sys()
+    grt_xml.set_gen_interval(cfg.interval())
     grt_xml.set_gen_rec(sites)
 
-    grt_xml.set_input_rno_by_site(cfg.obs_dir,sites,t,time_length)
+    grt_xml.set_input_rno_by_sitedir(cfg.obs_dir,sites,t,time_length)
     grt_xml.set_input_nav(nav_file(t,cfg,time_length))
 
     grt_xml.set_output_ambflagdir(log_dir)
