@@ -141,10 +141,10 @@ class obs_file(gnss_file):
             return False
 
     def init_filename(self,config):
-        #self.domain = WHU_DOMAIN
-        #self.method = FTP
-        self.domain = CDDIS_HTTP_DOMAIN 
-        self.method = HTTP
+        self.domain = WHU_DOMAIN
+        self.method = FTP
+        #self.domain = CDDIS_HTTP_DOMAIN 
+        #self.method = HTTP
         self.obs_save_dir = config.obs_dir
         def temp_path(t):
             #if self.source == "mgex" and t.year() < 2017:

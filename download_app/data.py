@@ -10,7 +10,7 @@ import time
 from utils.config import data_config
 from utils.decorator import process_logger_decorator
 from utils.run import run
-from utils.gnss_time import gnss_time
+from utils.gnss_time import gnss_time,mjd2ymd
 from utils.file_operation import copyfile,movefile
 from utils.gnss_file import snx_file,dcb_file,slr_file,obs_file,nav_file
 
@@ -215,7 +215,7 @@ def test_main():
 def test_update_eop():
     logging.basicConfig(level=logging.INFO)
     gmt = time.gmtime()
-    t= gnss_time(2023, 1,15)
+    t= gnss_time(2023, 8,16)
     cfg = data_config(configfile="../config/download_srif.ini")
     update_eop(t,cfg)
     #for i in range(23):
@@ -225,5 +225,6 @@ def test_update_eop():
 if __name__ == "__main__":
     # MAIN
     #test_main()
-    test_update_eop()
-
+    #test_update_eop()
+    print(mjd2ymd(59915))
+    print(mjd2ymd(60240))

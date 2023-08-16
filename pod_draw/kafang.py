@@ -2,7 +2,7 @@ import math
 import numpy as np
 from scipy.stats import chi2
 import pandas as pd
-percents =[0.01]
+percents =[0.0027]
 
 #data1={}
 #with open("/home/zhenghongjie/work/project/pod_SRIF_E/2021126/debug.log","r") as myfile:
@@ -26,7 +26,7 @@ percents =[0.01]
 #exit(0)
 
 table = np.array([chi2.isf(percents,df=i) for i in range(1,3001)])
-for i in range(3000):
+for i in range(100):
 	print(f"{float(table[i]):.6e}",end=', ')
 	if i % 10 == 9:
 		print("")

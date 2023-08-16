@@ -28,12 +28,12 @@ def gen_multi_pod(pool):
 
 		os.system(f"./venv_2/bin/python manage_pod.py 2021 {day} 1 srif {temp_ini}")
 
-	def func_noise_fine(day,sys,noise_vel,noise_ecom,ecom_coeff):
-		temp_ini =  f"../config/pod_SRIF_{sys}_noise_test_{noise_vel}_{noise_ecom}_{ecom_coeff}.ini"
-		os.system(f"cp ../config/pod_SRIF_{sys}_noise_test.ini {temp_ini}")
+	def func_noise_fine(day,sys,noise_vel,noise_ecom,ecom_coeff,proj_marker=""):
+		temp_ini =  f"../config/pod_SRIF_{sys}_noise_test_{noise_vel}_{noise_ecom}_{ecom_coeff}{proj_marker}.ini"
+		os.system(f"cp ../config/pod_SRIF_{sys}_test.ini {temp_ini}")
 		os.system(f"sed -i '/^rndwk_sat_vel/crndwk_sat_vel = 1.0E-{noise_vel}' {temp_ini}")
 		os.system(f"sed -i '/^rndwk_ecom/crndwk_ecom = {ecom_coeff}E-{noise_ecom}' {temp_ini}")
-		os.system(f"sed -i 's/pod_SRIF_{sys}_noise_test/pod_SRIF_{sys}_noise_{noise_vel}_{noise_ecom}_{ecom_coeff}/' {temp_ini}")
+		os.system(f"sed -i 's/pod_SRIF_{sys}_noise_test/pod_SRIF_{sys}_noise_{noise_vel}_{noise_ecom}_{ecom_coeff}{proj_marker}/' {temp_ini}")
 
 		os.system(f"./venv_2/bin/python manage_pod.py 2021 {day} 1 srif {temp_ini}")
 
@@ -62,15 +62,19 @@ def gen_multi_pod(pool):
 
 		os.system(f"./venv_2/bin/python manage_pod.py 2021 {day} 1 srif {temp_ini}")
 
-	def func_site(day,sys,site_num,thread_num,fix_mode="none",proj_marker=""):
+	def func_site(day,sys,site_num,thread_num,fix_mode="none",sampling=30,proj_marker=""):
 		temp_ini =  f"../config/pod_SRIF_{sys}_noise_test_site{site_num}_thread{thread_num}_{fix_mode}{proj_marker}.ini"
 		os.system(f"cp ../config/pod_SRIF_{sys}_test.ini {temp_ini}")
 		os.system(f"sed -i '/^num_thread/cnum_thread = {thread_num}' {temp_ini}")
-		os.system(f"sed -i '/^site_list/csite_list = site_list_srif_merge_{site_num}_snx ' {temp_ini}")
+		os.system(f"sed -i '/^site_list/csite_list = site_list_srif_merge_{site_num}_snx_obshour' {temp_ini}")
 		os.system(f"sed -i '/^fix_dd_mode/cfix_dd_mode = {fix_mode}'  {temp_ini}")
+		os.system(f"sed -i '/^interval/cinterval = {sampling}'  {temp_ini}")
+		os.system(f"sed -i '/^read_ofile_mode/cread_ofile_mode = {sampling}'  {temp_ini}")
+		
 		os.system(f"sed -i 's/pod_SRIF_{sys}_noise_test/pod_SRIF_{sys}_site{site_num}_thread{thread_num}_amb{fix_mode}{proj_marker}/' {temp_ini}")
 
 		os.system(f"./venv_2/bin/python manage_pod.py 2021 {day} 1 srif {temp_ini}")
+
 
 	#return [pool.submit(func,day,sys) for day in (196,203,210,217) for sys in ["C"]]
 	#return [pool.submit(func_noise_fine,210,sys,11,6,ecom_coeff) for sys in ["G","E","C"] for ecom_coeff in (2,3,4,5,6)]
@@ -93,12 +97,15 @@ def gen_multi_pod(pool):
 	#return	[pool.submit(func_site,210,"GREC",site,thread,"IND") for site in [60,90,120] for thread in (1,16) ]
 
 	#--------------Test Sampling for SRIF POD-------------------------------------------
-	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling5") for sys in ("G","E","C")] +\
-	#	[pool.submit(func_site,210,sys,125,8,"none",proj_marker="_sampling5") for sys in ("R")]
+	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling30") for sys in ("G","E","C")] +\
+	#	[pool.submit(func_site,210,sys,125,8,"none",proj_marker="_sampling30") for sys in ("R")]
 
-	return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling5") for sys in ("G")]
-	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling30") for sys in ("G","E","C")]
+	#return [pool.submit(func_site,210,'G',125,8,"ALL",sampling=sampling,proj_marker=f"_sampling{sampling}_debug") for sampling in (30,)]
+	#return [pool.submit(func_site,210,sys,125,8,ambfix,proj_marker=f"_sampling30_noise") for sys in ("G","E") for ambfix in ("ALL",)]
 	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling300") for sys in ("G","E","C")]
+
+	#--------------Test noise for high sampling  of  SRIF POD-------------------------------------------
+	return [pool.submit(func_noise_fine,210,"G",vel_noise,ecom_noise,1,proj_marker=f"_sampling5_debug") for vel_noise in (11,12,13,14) for ecom_noise in (7,8,9)]
 
 	
 	#--------------Test Oribt computation efficiency for SRIF POD-------------------------------------------
@@ -122,7 +129,7 @@ def gen_multi_pod(pool):
 	#return [pool.submit(func,day,sys) for day in range(92,217,7) for sys in ["C]]
 	#return [pool.submit(func,day,"G") for day in [190,197,218,225]] + [pool.submit(func,day,"E") for day in [204]] 
 
-with ThreadPoolExecutor(max_workers=1) as pool:
+with ThreadPoolExecutor(max_workers=4) as pool:
 	#all_works = [pool.submit(run_task_pod,i) for i in range(8)]
 	all_works = gen_multi_pod(pool)
 	for future in concurrent.futures.as_completed(all_works):
