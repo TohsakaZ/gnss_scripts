@@ -303,6 +303,9 @@ class great_xml:
     def set_process_flt_qc(self,value):
         self.set_node_attribute(["process"], "isQC", value)
 
+    def set_process_qr_solver(self,value):
+        self.set_node_attribute(["process"],"qr_solver",value)
+
     def set_process_read_ofile_mode(self,mode,step,interval,obs_dir="./"):
         self.set_node_text(["process","read_ofile_mode"],mode)
         self.set_node_attribute(["process","read_ofile_mode"],"step",step)

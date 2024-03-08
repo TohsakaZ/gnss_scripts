@@ -62,18 +62,20 @@ def gen_multi_pod(pool):
 
 		os.system(f"./venv_2/bin/python manage_pod.py 2021 {day} 1 srif {temp_ini}")
 
-	def func_site(day,sys,site_num,thread_num,fix_mode="none",sampling=30,proj_marker=""):
+	def func_site(year,day,sys,site_num,thread_num,fix_mode="none",sampling=30,proj_marker="",qr_solver="eigen"):
 		temp_ini =  f"../config/pod_SRIF_{sys}_noise_test_site{site_num}_thread{thread_num}_{fix_mode}{proj_marker}.ini"
 		os.system(f"cp ../config/pod_SRIF_{sys}_test.ini {temp_ini}")
 		os.system(f"sed -i '/^num_thread/cnum_thread = {thread_num}' {temp_ini}")
-		os.system(f"sed -i '/^site_list/csite_list = site_list_srif_merge_{site_num}_snx_obshour' {temp_ini}")
+		#os.system(f"sed -i '/^site_list/csite_list = site_list_srif_merge_{site_num}_snx_obshour' {temp_ini}")
+		os.system(f"sed -i '/^site_list/csite_list = site_list_srif_merge_{site_num}_test ' {temp_ini}")
 		os.system(f"sed -i '/^fix_dd_mode/cfix_dd_mode = {fix_mode}'  {temp_ini}")
 		os.system(f"sed -i '/^interval/cinterval = {sampling}'  {temp_ini}")
 		os.system(f"sed -i '/^read_ofile_mode/cread_ofile_mode = {sampling}'  {temp_ini}")
+		os.system(f"sed -i '/^qr_solver/cqr_solver = {qr_solver}'  {temp_ini}")
 		
 		os.system(f"sed -i 's/pod_SRIF_{sys}_noise_test/pod_SRIF_{sys}_site{site_num}_thread{thread_num}_amb{fix_mode}{proj_marker}/' {temp_ini}")
 
-		os.system(f"./venv_2/bin/python manage_pod.py 2021 {day} 1 srif {temp_ini}")
+		os.system(f"./venv/bin/python manage_pod.py {year} {day} 1 srif {temp_ini}")
 
 
 	#return [pool.submit(func,day,sys) for day in (196,203,210,217) for sys in ["C"]]
@@ -95,8 +97,22 @@ def gen_multi_pod(pool):
 	#return  [pool.submit(func_site,210,"GREC",site,thread,"ALL")  for site in [150] for thread in (6,10,12)]
 	#return  [pool.submit(func_site,210,"GREC",150,thread,"IND") for thread in (1,12,2,4,8,16)] + \
 	#return	[pool.submit(func_site,210,"GREC",site,thread,"IND") for site in [60,90,120] for thread in (1,16) ]
+	#return [pool.submit(func_site,2023,300,sys,125,16,"ALL",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("openblas","dataflow") for sys in ("G","R","E","C")] 
 
 	#--------------Test Sampling for SRIF POD-------------------------------------------
+	# eigen in signle thread for testing traditional serial algorithm for speed test
+	#return [pool.submit(func_site,2023,300,"GREC",125,1,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("eigen",)]
+	#return [pool.submit(func_site,2023,300,"GREC",125,16,"none",sampling=30,proj_marker=f"_sampling30_solver_{qr}",qr_solver=qr) for qr in ("eigen",)]
+
+	# testing other optimization strategy for speed test
+	#return [pool.submit(func_site,2023,300,"GREC",site,16,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("openblas",) for site in (60,)] 
+	return [pool.submit(func_site,2023,300,"GREC",site,thread,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for thread in (4,8) for qr in ("openblas",) for site in (60,90,125,150,180)] 
+	#return [pool.submit(func_site,2023,300,"GREC",site,1,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("eigen",) for site in (60,90,150,180)]
+
+
+	
+
+
 	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling30") for sys in ("G","E","C")] +\
 	#	[pool.submit(func_site,210,sys,125,8,"none",proj_marker="_sampling30") for sys in ("R")]
 
@@ -105,7 +121,7 @@ def gen_multi_pod(pool):
 	#return [pool.submit(func_site,210,sys,125,8,"ALL",proj_marker="_sampling300") for sys in ("G","E","C")]
 
 	#--------------Test noise for high sampling  of  SRIF POD-------------------------------------------
-	return [pool.submit(func_noise_fine,210,"G",vel_noise,ecom_noise,1,proj_marker=f"_sampling5_debug") for vel_noise in (11,12,13,14) for ecom_noise in (7,8,9)]
+	#return [pool.submit(func_noise_fine,210,"G",vel_noise,ecom_noise,1,proj_marker=f"_sampling5_debug") for vel_noise in (11,12,13,14) for ecom_noise in (7,8,9)]
 
 	
 	#--------------Test Oribt computation efficiency for SRIF POD-------------------------------------------
@@ -129,7 +145,7 @@ def gen_multi_pod(pool):
 	#return [pool.submit(func,day,sys) for day in range(92,217,7) for sys in ["C]]
 	#return [pool.submit(func,day,"G") for day in [190,197,218,225]] + [pool.submit(func,day,"E") for day in [204]] 
 
-with ThreadPoolExecutor(max_workers=4) as pool:
+with ThreadPoolExecutor(max_workers=1) as pool:
 	#all_works = [pool.submit(run_task_pod,i) for i in range(8)]
 	all_works = gen_multi_pod(pool)
 	for future in concurrent.futures.as_completed(all_works):

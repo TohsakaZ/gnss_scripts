@@ -56,6 +56,9 @@ class podConfig(basic_project_config):
     def read_ofile_mode(self):
         return int(self.project_info.get("read_ofile_mode",0))
 
+    def qr_solver(self):
+        return self.project_info.get("qr_solver","eigen")
+
     @decorator_config
     def rndwk_sat_vel(self):
         return self.project_info.get("rndwk_sat_vel","1.0E-11")
