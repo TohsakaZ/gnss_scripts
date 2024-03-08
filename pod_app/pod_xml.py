@@ -239,6 +239,7 @@ def edit_srifpod(t,site_list,xml_file):
     grt_xml.set_process_num_thread(cfg.GlobalPodCfg.num_thread())
     grt_xml.set_process_ref_clk("TWTF")
     grt_xml.set_process_flt_qc(cfg.GlobalPodCfg.flt_qc())
+    grt_xml.set_process_qr_solver(cfg.GlobalPodCfg.qr_solver())
 
     second_length = 172800
     if cfg.GlobalPodCfg.read_ofile_mode() >0:

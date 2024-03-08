@@ -13,6 +13,8 @@ from utils.run import run
 from utils.gnss_time import gnss_time,mjd2ymd
 from utils.file_operation import copyfile,movefile
 from utils.gnss_file import snx_file,dcb_file,slr_file,obs_file,nav_file
+from utils.transport import http_download
+from utils import CDDIS_HTTP_DOMAIN
 
 
 
@@ -75,40 +77,47 @@ def update_eop_daily(t, config):
     run(f"/{config.conveop_bindir()}/conveop finals2000A.daily -inp poleut1_precise -out {finaleop} -year {t.str_year()}",log_info=True)
 
 @process_logger_decorator(logger,"Update Eop")
-def update_eop(t,config):
+def update_eop(year,nyear,config):
     ### Get the finals2000A
     os.chdir(config.eop_dir())
     #run("rm ./*")
     #os.system("rm ./finals2000A*")
     copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
-    copyfile(config.eop_sys_dir()+"/poleut1","./poleut1",overwrite=True,exist_ignore=False)
+    #copyfile(config.eop_sys_dir()+"/poleut1","./poleut1",overwrite=True,exist_ignore=False)
+
     #os.system("rm finals2000A.data*")    
+    #http_download(CDDIS_HTTP_DOMAIN,"/products/iers/","finals2000A.data",os.getcwd())
     #run("wget ftp://ftp.iers.org/products/eop/rapid/standard/finals2000A.data",log_info=True,timeout=5*60)
     #run('curl -c .urs_cookies -b .urs_cookies -n -L "https://cddis.nasa.gov/archive/products/iers/finals2000A.data" -O',log_info=True,timeout=5*60) 
 
     ### Merge old and new file
-    nyear = 1
-    if t.doy() > 360:
-        nyear = 2
+    #nyear = 1
+    #if t.doy() > 360:
+    #    nyear = 2
 
-    old_eopfile = "poleut1"
+    old_eopfile = ""
     new_downeopfile = ""
     new_eopfile = ""
     for i in range(nyear):
-        new_downeopfile = f"poleut1_{t.year()+i}"
-        new_eopfile = f"poleut1_new_{t.year()+i}"
+        new_downeopfile = f"poleut1_{year+i}"
+        new_eopfile = f"poleut1_new"
 
         ### Convert finals2000A to poleut1
-        run(f"{config.conveop_bindir()}/conveop finals2000A.data -inp {old_eopfile} -out {new_downeopfile} -year {t.year()+i}",repeat_Maxiter=3)
+        run(f"{config.conveop_bindir()}/conveop finals2000A.data -inp poleut1_old -out {new_downeopfile} -year {year+i}",repeat_Maxiter=3)
 
-        merge_eop(old_eopfile,new_downeopfile,new_eopfile)
+        if i > 0:
+            merge_eop(old_eopfile,new_downeopfile,new_eopfile)
+        else:
+            copyfile(new_downeopfile,new_eopfile)
 
-        old_eopfile = new_eopfile
+        copyfile(new_eopfile,"poleut1_bak")
+        
+        old_eopfile = "poleut1_bak"
 
     ### replace poleut1 file
-    os.chdir(config.eop_dir())
-    movefile("poleut1","poleut1_old",exist_ignore=False)
-    movefile(new_eopfile,"poleut1",exist_ignore=False)
+    #os.chdir(config.eop_dir())
+    #movefile("poleut1","poleut1_old",exist_ignore=False)
+    #movefile(new_eopfile,"poleut1",exist_ignore=False)
 
     ### Copy new poleut1 to sysfile
     #copyfile("poleut1",config.eop_sys_dir()+"/"+"poleut1",overwrite=True,exist_ignore=False)
@@ -215,7 +224,7 @@ def test_main():
 def test_update_eop():
     logging.basicConfig(level=logging.INFO)
     gmt = time.gmtime()
-    t= gnss_time(2023, 8,16)
+    t= gnss_time(2023, 12,6)
     cfg = data_config(configfile="../config/download_srif.ini")
     update_eop(t,cfg)
     #for i in range(23):
@@ -226,5 +235,7 @@ if __name__ == "__main__":
     # MAIN
     #test_main()
     #test_update_eop()
-    print(mjd2ymd(59915))
-    print(mjd2ymd(60240))
+    #print(mjd2ymd(59915))
+    #print(mjd2ymd(60258))
+    cfg = data_config(configfile="../config/download_srif.ini")
+    update_eop(2021,3,cfg)
