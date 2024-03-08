@@ -130,12 +130,12 @@ def read_site_loc():
     
     return pd.DataFrame(sites_loc)
             
-def read_site_loc_ppp(filename):
+def read_site_loc_ppp(filename,snx_file="/home/zhenghongjie/work/gnss_data/snx/2021/igs21P2168.snx"):
     site_list = read_sitelist(filename)
     #print("Totol site list num: ",len(site_list))
     #site_list.remove("HKWS")
     #site_list.append("SAVO")
-    snx_crd = read_snx_refcrd(site_list,"/home/zhenghongjie/work/gnss_data/snx/2021/igs21P2168.snx")
+    snx_crd = read_snx_refcrd(site_list,snx_file)
     #with open(site_list_fname,"r") as myfile:
     #    for line in myfile:
     #        site_list.append(line.split()[0].upper())

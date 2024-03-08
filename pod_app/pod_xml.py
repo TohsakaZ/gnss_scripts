@@ -104,23 +104,27 @@ def edit_pce(t,site_list,gnss_files,fname):
     #    os.system(f"sed -i 's#ALGO#ref_clk="YEL2"#' ")
     logger.info(f"Edit {fname} has finished!")
 
-def edit_clkdif(t,gnss_files,fname):
-    if not os.path.exists(fname):
-        logger.error(f"Don't give {fname}")
+def edit_clkdif(t,xml_file,ac="cod",input_clk_file=None):
+    if not os.path.exists(xml_file):
+        logger.error(f"Don't give {xml_file}")
         exit(1)
-    
+
     time_length = cfg.GlobalPodCfg.time_length()
     _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
-    grt_xml = great_xml(fname)
-    grt_xml.set_gen_beg(t)
-    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml = great_xml(xml_file)
+    grt_xml.set_gen_beg(t+1)
+    grt_xml.set_gen_end(t+time_length-1,end_hour=cfg.GlobalPodCfg.end_hour())
     grt_xml.set_gen_sys(sys_list)
-    grt_xml.set_input_rinexc_prd(t)
-    grt_xml.set_input_rinexc_ref(gnss_files["clk"])
+    if not input_clk_file:
+        grt_xml.set_input_rinexc_prd(t)
+    else:
+        grt_xml.set_node_text(["inputs","rinexc_prd"],input_clk_file)
+
+    grt_xml.set_input_rinexc_ref(clk_file(t-1,cfg.GlobalPodCfg,ac,time_length+2))
 
     grt_xml.write()
 
-    logger.info(f"Edit {fname} has finished!")        
+    logger.info(f"Edit {xml_file} has finished!")        
 
 def edit_antenna(fname,src_file='preedit.xml'):
     '''get antenna and receiver info from IGS_network file'''

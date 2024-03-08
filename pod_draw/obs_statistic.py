@@ -16,7 +16,29 @@ def read_site_list_from_dir(dir):
 			site_list.append(f[:4])
 	return site_list
 
-def get_obs_satnum(site_list,t_list):
+def get_sys_site_list(site_list,t,obs_name_func=absolute_obs_name):
+	sys_result = {}
+	for site in site_list:
+		obsname = obs_name_func(site,t)
+		if not os.path.exists(obsname):
+			print("skipp",obsname)
+			continue
+		#print("read",obsname)
+
+		with open(obsname,"r") as myfile:
+			for line in myfile:
+				if "SYS / # / OBS TYPES" in line:
+					if line[0] in ['G','R','E','C']:
+						sys_result.setdefault(line[0],[]).append(site)
+				if line[0] == ">" :
+					break
+
+	return sys_result
+			
+
+
+
+def get_obs_satnum(site_list,t_list,obs_name_func=absolute_obs_name):
 	result = {}
 	bds3_sitelist=set()
 	BDS_satlist = [f"C{i:02}" for i in range(38,47)]
@@ -28,7 +50,7 @@ def get_obs_satnum(site_list,t_list):
 
 		for site in site_list:
 			flag=False
-			obsname = absolute_obs_name(site, t)
+			obsname = obs_name_func(site, t)
 			count = 0
 			if not os.path.exists(obsname):
 				print("skipp",obsname)
@@ -78,4 +100,4 @@ if __name__=="__main__":
 	#print(bds3_sitelist)
 	#for k,v in result.items():
 	#	print(k,len(v))
-	draw_sat_obsnum(result,"temp.png")
+	#draw_sat_obsnum(result,"temp.png")
