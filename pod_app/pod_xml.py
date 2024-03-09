@@ -120,7 +120,7 @@ def edit_clkdif(t,xml_file,ac="cod",input_clk_file=None):
     else:
         grt_xml.set_node_text(["inputs","rinexc_prd"],input_clk_file)
 
-    grt_xml.set_input_rinexc_ref(clk_file(t-1,cfg.GlobalPodCfg,ac,time_length+2))
+    grt_xml.set_input_rinexc_ref(clk_file(t-1,cfg.GlobalPodCfg,ac,time_length=time_length+2))
 
     grt_xml.write()
 

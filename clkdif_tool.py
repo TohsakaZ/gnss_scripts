@@ -8,24 +8,28 @@ def clkdif(beg_day,work_dir,cfg):
     os.chdir(work_dir)
     os.system(f"cp {cfg.sys_dir()}/clkdif.xml {work_dir}/clkdif.xml")
     
-    pod_xml.edit_clkdif(beg_day,"clkdif.xml","cod",f"clk_{beg_day.str_yeardoy()}")
+    pod_xml.edit_clkdif(beg_day,"clkdif.xml","cod",f"clk_{beg_day.str_yeardoy()}_epo")
 
-    #os.system(f"{cfg.bin_dir()}/great_clkdif -x clkdif.xml > clkdif_{beg_day.str_yeardoy()}.log")
+    os.system(f"{cfg.bin_dir()}/great_clkdif -x clkdif.xml > clkdif_{beg_day.str_yeardoy()}.log")
 
 if __name__=="__main__":
-    "config"
-    cfg = pod_config.podConfig("../config/pod_SRIF_G_noise_test.ini")
-    pod_config.GlobalPodCfg=cfg
+    cnt_dir = os.getcwd()
 
-    "time"
-    beg_day = gnss_time(2023,300)
-    beg_day.set_hour(0)
+    for sys in ("G","E","C","R"):
+        os.chdir(cnt_dir)
+        "config"
+        cfg = pod_config.podConfig(f"../config/pod_SRIF_{sys}_test.ini")
+        pod_config.GlobalPodCfg=cfg
 
-    end_day = gnss_time(2023,301)
-    end_day.set_hour(24)
+        "time"
+        beg_day = gnss_time(2023,300)
+        beg_day.set_hour(0)
+
+        end_day = gnss_time(2023,301)
+        end_day.set_hour(24)
     
-    "define direcotry or filepath"
-    work_dir = "/cache/zhenghongjie/project/pod_SRIF_G_site125_thread16_ambALL_sampling300_solver_openblas/2023300_noise11_QcOpti3"
+        "define direcotry or filepath"
+        work_dir = f"/cache/zhenghongjie/project/pod_SRIF_{sys}_site125_thread16_ambALL_sampling300_solver_openblas/2023300_noise11_QcOpti3"
 
-    "clkdif"
-    clkdif(beg_day,end_day,work_dir)
+        "clkdif"
+        clkdif(beg_day,work_dir,cfg)

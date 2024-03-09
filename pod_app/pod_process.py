@@ -374,7 +374,7 @@ class gnss_pod():
         podxml.edit_xml(self.t,f"{self.xmldir}/slr.xml")
         podxml.edit_xml(self.t,f"{self.xmldir}/orbsp3.xml")
         podxml.edit_pce(self.t,self.site_list,self.gnss_files,f"{self.xmldir}/pce.xml")
-        podxml.edit_clkdif(self.t,self.gnss_files,f"{self.xmldir}/clkdif.xml")
+        podxml.edit_clkdif(self.t,f"{self.xmldir}/clkdif.xml")
         logger.info("Prepare_data: Edit all xml files has finished!")
 
     def clear_work_data(self):
