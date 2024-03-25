@@ -300,6 +300,9 @@ class great_xml:
     def set_process_ref_clk(self,value):
         self.set_node_attribute(["process"], "ref_clk", value)
 
+    def set_process_sig_ref_clk(self,value):
+        self.set_node_attribute(["process"], "sig_ref_clk", value)
+
     def set_process_flt_qc(self,value):
         self.set_node_attribute(["process"], "isQC", value)
 

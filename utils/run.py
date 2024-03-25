@@ -14,6 +14,9 @@ def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnod
     """
     command_simple=cmd.split()[0]
     command_simple=command_simple[command_simple.rfind("/")+1:]
+    command_list = cmd.split()
+    command_list[0] = command_simple
+    command_simple = " ".join(command_list)
 
     if logfile:
         cmd = cmd + " > "+logfile

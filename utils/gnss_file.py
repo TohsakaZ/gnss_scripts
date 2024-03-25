@@ -488,10 +488,12 @@ class sp3_file(gnss_file):
             else:
                 self.src_files.append(f"COD0MGXFIN_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            #self.domain = CDDIS_HTTP_DOMAIN
-            self.domain = WHU_DOMAIN
-            self.method = FTP
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            #self.domain = WHU_DOMAIN
+            #self.address.append(f"/pub/gps/products/{self.t.gwk()}")
+            #self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "cod_rap":

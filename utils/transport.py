@@ -70,17 +70,20 @@ class multi_download:
         self.mutex.release()
     
     def __make_dirs(self,save_path):
-        self.dir_mutex.acquire()
-        if not os.path.exists(save_path):
-            os.makedirs(save_path)
-        self.dir_mutex.release()
-        
+        with self.dir_mutex:
+            try:
+                os.makedirs(save_path,exist_ok=True)
+            except OSError as e:
+                print(e)
+                return False
+            return True
 
     def __single_download(self,idx,domain,path,zip_f,save_path,src_f):
 
         logger.debug(f"download infomation:files {zip_f} dir {path} domain {domain} save_path {save_path}")
 
-        self.__make_dirs(save_path)
+        if not self.__make_dirs(save_path):
+            return
 
         logger.debug("make dirs end")
         

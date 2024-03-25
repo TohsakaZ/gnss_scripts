@@ -374,7 +374,7 @@ class gnss_pod():
         podxml.edit_xml(self.t,f"{self.xmldir}/slr.xml")
         podxml.edit_xml(self.t,f"{self.xmldir}/orbsp3.xml")
         podxml.edit_pce(self.t,self.site_list,self.gnss_files,f"{self.xmldir}/pce.xml")
-        podxml.edit_clkdif(self.t,f"{self.xmldir}/clkdif.xml")
+        podxml.edit_clkdif(self.t,f"{self.xmldir}/clkdif.xml",300,"G01")
         logger.info("Prepare_data: Edit all xml files has finished!")
 
     def clear_work_data(self):
@@ -438,6 +438,7 @@ class gnss_pod():
             podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
             run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm"]),log_info=True,logfile="debug.log")
             os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfloat}")
+            os.system(f"cp clk_{t.str_yeardoy()}_epo {save_dir}/clk_{t.str_yeardoy()}_{postfloat}")
             for ac in self.ac:
                 podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
                 run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
