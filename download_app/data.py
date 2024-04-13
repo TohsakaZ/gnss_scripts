@@ -69,12 +69,13 @@ def update_eop_daily(t, config):
     os.chdir(config.eop_daily_dir())
     os.system("rm ./finals2000A*")
 
-    copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
+    #copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
     #system("wget ftp://ftp.iers.org/products/eop/rapid/standard/finals2000A.data")
-    run("wget ftp://ftp.iers.org/products/eop/rapid/daily/finals2000A.daily",log_info=True)
+    #run("wget ftp://ftp.iers.org/products/eop/rapid/daily/finals2000A.daily",log_info=True)
+    run("wget ftp://igs.gnsswhu.cn/pub/iers/finals2000A.daily",log_info=True)
     
-    finaleop = "poleut1"
-    run(f"/{config.conveop_bindir()}/conveop finals2000A.daily -inp poleut1_precise -out {finaleop} -year {t.str_year()}",log_info=True)
+    finaleop = "poleut1_daily"
+    run(f"/{config.conveop_bindir()}/conveop finals2000A.daily -inp poleut1_old -out {finaleop} -year {t.str_year()}",log_info=True)
 
 @process_logger_decorator(logger,"Update Eop")
 def update_eop(year,nyear,config):
@@ -88,7 +89,7 @@ def update_eop(year,nyear,config):
     #os.system("rm finals2000A.data*")    
     #http_download(CDDIS_HTTP_DOMAIN,"/products/iers/","finals2000A.data",os.getcwd())
     #run("wget ftp://ftp.iers.org/products/eop/rapid/standard/finals2000A.data",log_info=True,timeout=5*60)
-    #run('curl -c .urs_cookies -b .urs_cookies -n -L "https://cddis.nasa.gov/archive/products/iers/finals2000A.data" -O',log_info=True,timeout=5*60) 
+    run('curl -c .urs_cookies -b .urs_cookies -n -L "https://cddis.nasa.gov/archive/products/iers/finals2000A.data" -O',log_info=True,timeout=5*60) 
 
     ### Merge old and new file
     #nyear = 1
@@ -238,4 +239,5 @@ if __name__ == "__main__":
     #print(mjd2ymd(59915))
     #print(mjd2ymd(60258))
     cfg = data_config(configfile="../config/download_srif.ini")
-    update_eop(2021,3,cfg)
+    #update_eop(2021,4,cfg)
+    update_eop_daily(gnss_time(2024,4,13),cfg)
