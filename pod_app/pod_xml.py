@@ -91,6 +91,7 @@ def edit_pce(t,site_list,gnss_files,fname):
     sys_dir = cfg.GlobalPodCfg.sys_dir()
     grt_xml.set_input_jpl(sys_dir)
     grt_xml.set_input_satpar(sys_dir)
+    grt_xml.set_input_pannel(sys_dir)
     grt_xml.set_input_atx(sys_dir)
     grt_xml.set_input_blq(sys_dir)
     grt_xml.set_input_erp(sys_dir)
@@ -216,7 +217,11 @@ def edit_orbdif(t,xml_file,ac="cod",is_series=False):
 
     grt_xml.set_node_text(["orbdif","estimate_beg"],t_text)
 
-    grt_xml.set_output_orbdif(t, ac)
+    if is_series:
+        postfix="_series"
+    else:
+        postfix=""
+    grt_xml.set_output_orbdif(t, ac,postfix=postfix)
 
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")
@@ -255,7 +260,7 @@ def edit_srifpod(t,site_list,xml_file):
     second_length = 172800
     if cfg.GlobalPodCfg.read_ofile_mode() >0:
         grt_xml.set_process_read_ofile_mode("REALTIME", second_length, min(30,int(cfg.GlobalPodCfg.interval())), \
-            os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-"))
+            os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
     else:
         grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
         grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,time_length)
@@ -275,7 +280,12 @@ def edit_srifpod(t,site_list,xml_file):
 
     # change ambiguity config
 
-    grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode())
+    if cfg.GlobalPodCfg.fix_dd_mode()=="none":
+        grt_xml.set_process_ambfix("false")
+        grt_xml.set_ambiguity_fix_dd_mode("IND")
+    else:
+        grt_xml.set_process_ambfix("true")
+        grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode())
     grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
 
     # change turobedit config
@@ -322,6 +332,7 @@ def edit_base_xml(xmlfile):
     sys_dir = cfg.GlobalPodCfg.sys_dir()
     grt_xml.set_input_jpl(sys_dir)
     grt_xml.set_input_satpar(sys_dir)
+    grt_xml.set_input_pannel(sys_dir)
     grt_xml.set_input_atx(sys_dir)
     grt_xml.set_input_receiver(sys_dir)
     grt_xml.set_input_egm(sys_dir)
@@ -406,6 +417,7 @@ def edit_gnspod(process,t,site_list,cfname,gnss_files,prepare_type,loop=0):
     sys_dir = cfg.GlobalPodCfg.sys_dir()
     grt_xml.set_input_jpl(sys_dir)
     grt_xml.set_input_satpar(sys_dir)
+    grt_xml.set_input_pannel(sys_dir)
     grt_xml.set_input_atx(sys_dir,"igs20.atx")
     grt_xml.set_input_receiver(sys_dir)
     grt_xml.set_input_egm(sys_dir)

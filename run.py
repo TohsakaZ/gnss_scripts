@@ -75,7 +75,7 @@ def gen_multi_pod(pool):
 		
 		os.system(f"sed -i 's/pod_SRIF_{sys}_noise_test/pod_SRIF_{sys}_site{site_num}_thread{thread_num}_amb{fix_mode}{proj_marker}/' {temp_ini}")
 
-		os.system(f"./venv/bin/python manage_pod.py {year} {day} 1 srif {temp_ini}")
+		os.system(f"python manage_pod.py {year} {day} 1 srif {temp_ini}")
 
 
 	#return [pool.submit(func,day,sys) for day in (196,203,210,217) for sys in ["C"]]
@@ -97,7 +97,11 @@ def gen_multi_pod(pool):
 	#return  [pool.submit(func_site,210,"GREC",site,thread,"ALL")  for site in [150] for thread in (6,10,12)]
 	#return  [pool.submit(func_site,210,"GREC",150,thread,"IND") for thread in (1,12,2,4,8,16)] + \
 	#return	[pool.submit(func_site,210,"GREC",site,thread,"IND") for site in [60,90,120] for thread in (1,16) ]
-	#return [pool.submit(func_site,2023,300,sys,125,16,"ALL",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("openblas","dataflow") for sys in ("G","R","E","C")] 
+	#return [pool.submit(func_site,2023,300,sys,125,8,"ALL",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("openblas",) for sys in ("G",)] 
+	return [pool.submit(func_site,2023,300,sys,125,12,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}_clk_init_before",qr_solver=qr) for qr in ("openblas",) for sys in ("C",)] 
+
+	#return [pool.submit(func_site,2023,300,sys,125,12,"ALL",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("openblas",) for sys in ("G","R","E","C")] 
+	#return [pool.submit(func_site,2023,300,sys,125,8,"ALL",sampling=30,proj_marker=f"_sampling30_solver_{qr}",qr_solver=qr) for qr in ("openblas",) for sys in ("G",)] 
 
 	#--------------Test Sampling for SRIF POD-------------------------------------------
 	# eigen in signle thread for testing traditional serial algorithm for speed test
@@ -106,7 +110,7 @@ def gen_multi_pod(pool):
 
 	# testing other optimization strategy for speed test
 	#return [pool.submit(func_site,2023,300,"GREC",site,16,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("openblas",) for site in (60,)] 
-	return [pool.submit(func_site,2023,300,"GREC",site,thread,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for thread in (4,8) for qr in ("openblas",) for site in (60,90,125,150,180)] 
+	#return [pool.submit(func_site,2023,300,"GREC",site,thread,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for thread in (4,8) for qr in ("openblas",) for site in (60,90,125,150,180)] 
 	#return [pool.submit(func_site,2023,300,"GREC",site,1,"none",sampling=300,proj_marker=f"_sampling300_solver_{qr}",qr_solver=qr) for qr in ("eigen",) for site in (60,90,150,180)]
 
 

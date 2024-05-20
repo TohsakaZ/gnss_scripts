@@ -3,7 +3,7 @@
 import os
 import logging
 import time
-from pod_app.pod_log import set_pod_log
+import pod_app.pod_config as cfg
 from pod_app.pod_config import initGlobalPodConfig
 from pod_app.pod_process import gnss_pod
 
@@ -14,8 +14,6 @@ from utils.transport import upload
 
 logger = logging.getLogger("main")
 
-streamlogger = logging.getLogger("stream")
-
 def clear_work_data(work_dir,removeall=False):
     if removeall:
         logger.info("Clear the work_dir......")
@@ -23,27 +21,24 @@ def clear_work_data(work_dir,removeall=False):
             os.system(f"rm -rf {work_dir}/* ")
         return
     
-def pod_tool(year,doy_beg,count,pod_type,config_file,prepare_type):
+def pod_tool(pod_type,config_file,prepare_type,clear_flag):
     if not os.path.exists(config_file):
         logger.error(f"missing configure file:{config_file}",)
         exit(1)
 
+    # init pod_config
     initGlobalPodConfig(config_file)
-
-    t_beg=gnss_time(year,doy_beg)
-    for i in range (count):
-        t=t_beg+i
-
-        streamlogger.info(f"Begin Process {t.str_yeardoy()}")
-        set_pod_log(t)
-
-        pod = gnss_pod(t,pod_type,prepare_type)
+    
+    sys_list = cfg.GlobalPodCfg.sat_sys().split(" ")
+    for sys in sys_list:
+        cfg.GlobalPodCfg.project_info["satsys"]=sys
+        pod = gnss_pod(pod_type,prepare_type,clear_flag)
         pod.main_process()
 
-        if pod_type == 'scheduler':
-            run_compare(t,'orb')
-            run_compare(t,'clk')
-            upload_main(t)
+    #if pod_type == 'scheduler':
+    #    run_compare(t,'orb')
+    #    run_compare(t,'clk')
+    #    upload_main(t)
     
 
 def run_compare(t,prod_type):

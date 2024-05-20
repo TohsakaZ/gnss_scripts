@@ -6,6 +6,7 @@ import configparser
 
 import jinja2 #读取ini配置文件
 from utils.config import decorator_config,basic_project_config
+from utils.gnss_time import gnss_time
 
 GlobalPodCfg = None
 
@@ -22,6 +23,10 @@ def get_ac(ac):
 
 class podConfig(basic_project_config):
 
+
+    @decorator_config
+    def beg_day(self):
+        return gnss_time(*self.project_info.get("beg_day").split(" "))
 
     @decorator_config
     def time_length(self):
@@ -129,7 +134,7 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def work_dir(self,gnss_t):
-        return jinja2.Template(self.project_info["project"]).render(t=gnss_t)
+        return jinja2.Template(self.project_info["project"]).render(t=gnss_t,cfg=GlobalPodCfg)
 
     @decorator_config
     def bin_dir(self):
@@ -137,11 +142,11 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def pdu_dir(self,gnss_t):
-        return jinja2.Template(self.project_info["pdu_dir"]).render(t=gnss_t)
+        return jinja2.Template(self.project_info["pdu_dir"]).render(t=gnss_t,cfg=GlobalPodCfg)
 
     @decorator_config
     def log_dir(self,gnss_t):
-        return jinja2.Template(self.project_info["journal_dir"]).render(t=gnss_t)
+        return jinja2.Template(self.project_info["journal_dir"]).render(t=gnss_t,cfg=GlobalPodCfg)
 
 
 def initGlobalPodConfig(configFile):

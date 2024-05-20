@@ -83,7 +83,7 @@ def update_eop(year,nyear,config):
     os.chdir(config.eop_dir())
     #run("rm ./*")
     #os.system("rm ./finals2000A*")
-    copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
+    #copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
     #copyfile(config.eop_sys_dir()+"/poleut1","./poleut1",overwrite=True,exist_ignore=False)
 
     #os.system("rm finals2000A.data*")    
@@ -233,11 +233,12 @@ def test_update_eop():
     #    t.add(7)
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     # MAIN
     #test_main()
     #test_update_eop()
-    #print(mjd2ymd(59915))
+    print(mjd2ymd(60520))
     #print(mjd2ymd(60258))
-    cfg = data_config(configfile="../config/download_srif.ini")
+    #cfg = data_config(configfile="../config/download_srif.ini")
     #update_eop(2021,4,cfg)
-    update_eop_daily(gnss_time(2024,4,13),cfg)
+    #update_eop_daily(gnss_time(2024,4,13),cfg)

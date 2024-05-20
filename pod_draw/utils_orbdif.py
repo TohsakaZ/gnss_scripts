@@ -12,6 +12,8 @@ def rms(value_list):
 	return ans
 
 def rms_with_iter(value_list):
+	orignal_len = len(value_list)
+	erase_len = 0
 	copy_y = copy.copy(value_list)
 	iter_bool =True
 	while iter_bool:
@@ -20,6 +22,7 @@ def rms_with_iter(value_list):
 		mean = np.mean(copy_y)
 		for item in copy_y :
 			if abs(item-mean) > 3*std:
+				erase_len+=1
 				continue
 			else:
 				item_list.append(item)
@@ -28,8 +31,38 @@ def rms_with_iter(value_list):
 			copy_y = item_list
 		else:
 			iter_bool = False
+	#print(f"rms_iter: totoal: {orignal_len} erase: {erase_len} ratio: {erase_len / float(orignal_len) * 100.0:.2f}%")
 	return rms(copy_y)
 
+def find_bias(value_list):
+	bias_list=[]
+	copy_y = copy.copy(value_list)
+	std = np.std(copy_y)
+	mean = np.mean(copy_y)
+	for i,item in enumerate(copy_y):
+		if abs(item-mean) > 3*std:
+			bias_list.append(i)
+	return bias_list
+
+def read_orbdif_acr_series_mjd(filename,mjd,result):
+	with open(filename,"r") as myfile:
+		for line in myfile:
+			line = line.split()
+			if line[0] == "SAT":
+				sat_list = line[1:]	
+				continue
+			elif line[0] == "ACR":
+				if int(line[1])<mjd:
+					continue
+				elif int(line[1])>mjd:
+					break
+				sod = int(line[2])	
+				for i,sat in enumerate(sat_list):
+					sat_result =result.setdefault(sat,{}).setdefault(sod,{})
+					sat_result["A"]= int(line[3+3*i])
+					sat_result["C"]= int(line[3+3*i+1])
+					sat_result["R"]= int(line[3+3*i+2])
+					sat_result["3D"]= math.sqrt(sat_result["A"]**2+sat_result["C"]**2+sat_result["R"]**2)
 
 def read_orbdif_acr_series(filename,result):
 	with open(filename,"r") as myfile:

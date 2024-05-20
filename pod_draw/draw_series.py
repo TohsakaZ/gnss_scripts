@@ -98,6 +98,7 @@ def draw_ACR(sat_results,save_filename):
 			sat_data = sat_results[sat]
 			time_x = range(len(sat_data[0]))
 			for i,ax in enumerate(ax_list):
+				#ax.scatter(time_x,sat_data[i],label=sat,marker="o",s=0.5)
 				ax.plot(time_x,sat_data[i],label=sat)
 				ax_list[1].legend(ncol=2,edgecolor="white",columnspacing=0,borderpad=0,handletextpad=0,handlelength=0.5,loc='center',bbox_to_anchor=(1.10,0.5),markerscale=6.0,fontsize=9)
 		ax_list[-1].set_xlabel("Day of Year")

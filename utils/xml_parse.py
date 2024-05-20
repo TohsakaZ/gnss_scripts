@@ -94,14 +94,14 @@ class great_xml:
         """
         return 
  
-    def set_output_orbdif(self,t,ac):
+    def set_output_orbdif(self,t,ac,postfix=""):
         """
         example: 
             t: 2020 001
             ac: cod
             orbdif.text: orbdif_2020001_COD
         """
-        self.set_node_text(["outputs","dif"],grt_orbdif_name(t,ac))
+        self.set_node_text(["outputs","dif"],grt_orbdif_name(t,ac)+postfix)
 
     def set_output_ics(self,t):
         self.set_node_text(["outputs","ics"],grt_ics_name(t))
@@ -141,6 +141,9 @@ class great_xml:
 
     def set_input_satpar(self,sys_path,satpar_name="sat_parameters_new"):
         self.set_node_text(["inputs","sat"],os.path.join(sys_path,satpar_name))
+
+    def set_input_pannel(self,sys_path,satpar_name="sat_pannels"):
+        self.set_node_text(["inputs","pannel"],os.path.join(sys_path,satpar_name))
 
     def set_input_atx(self,sys_path,atx_name="igs_absolute_14.atx"):
         self.set_node_text(["inputs","atx"],os.path.join(sys_path,atx_name))
@@ -263,6 +266,9 @@ class great_xml:
 
     def set_ambiguity_fix_dd_mode(self,value):
         self.set_node_text(["ambiguity","fix_dd_mode"],str(value))
+
+    def set_process_ambfix(self,value):
+        self.set_node_attribute(["process"],"ambfix",value)
 
     def set_process_num_thread(self,value):
         self.set_node_attribute(["process"],"num_threads",value)

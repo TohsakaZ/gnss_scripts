@@ -3,6 +3,7 @@
 import os
 import logging
 import pod_app.pod_config as cfg
+from utils.gnss_time import gnss_time
 
 brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)s] -- %(message)s")
 
@@ -11,7 +12,8 @@ simple_formatter = logging.Formatter(fmt="%(asctime)s -- %(name)s -- [%(levelnam
 detail_formatter = logging.Formatter(fmt="%(asctime)s -- %(levelname)s -- [%(name)s -%(filename)s - %(lineno)d - %(funcName)s] %(message)s")
 
 
-def set_pod_log(t):
+def set_pod_log():
+	t = cfg.GlobalPodCfg.beg_day()
 	log_dir=cfg.GlobalPodCfg.log_dir(t)
 	if not os.path.exists(log_dir):
 	    os.makedirs(log_dir)
@@ -40,5 +42,5 @@ def set_pod_log(t):
 	main_logger.addHandler(debugfile_handler)
 	main_logger.addHandler(infofile_handler)
 	main_logger.addHandler(errorfile_handler)
-	#main_logger.addHandler(stream_handler)
+	main_logger.addHandler(stream_handler)
 

@@ -19,7 +19,7 @@ def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnod
     command_simple = " ".join(command_list)
 
     if logfile:
-        cmd = cmd + " > "+logfile
+        cmd = cmd + " > "+logfile + " 2>&1"
     if ipnode:
         cmd = f"srun {cmd}"
     logger_func = logger.debug

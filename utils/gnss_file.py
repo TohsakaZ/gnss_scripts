@@ -141,16 +141,16 @@ class obs_file(gnss_file):
             return False
 
     def init_filename(self,config):
-        self.domain = WHU_DOMAIN
-        self.method = FTP
-        #self.domain = CDDIS_HTTP_DOMAIN 
-        #self.method = HTTP
+        #self.domain = WHU_DOMAIN
+        #self.method = FTP
+        self.domain = CDDIS_HTTP_DOMAIN 
+        self.method = HTTP
         self.obs_save_dir = config.obs_dir
         def temp_path(t):
             #if self.source == "mgex" and t.year() < 2017:
             #    return f"/gnss/data/campaign/mgex/daily/rinex3/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
             if not self.is_hour:
-                return f"/pub/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
+                return f"/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
             else:
                 return f"/gnss/data/highrate/{t.year()}/{t.str_doy()}/" 
         self.obs_ftp_path = temp_path
@@ -184,29 +184,28 @@ class obs_file(gnss_file):
 
         download_sites = []
         exist_sites= []
-        # add already 
-        self.add_lock.acquire()
-        # judge which sites need to be downloaded
-        for site in self.site_list:
-            site = site.lower()
-            obs_pre = f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}"
-            if self.is_hour:
-                download_sites.append(site)
-                continue
-            if os.path.exists(self.obs_save_dir(gnsst)+"/"+f"{obs_pre}o"):
-                self.obsfile_list.append([self.obs_save_dir(gnsst),f"{obs_pre}o"])
-                exist_sites.append(site)
-                continue
-            if os.path.exists(self.obs_save_dir(gnsst)+ "/" + f"{obs_pre}d"):
-                self.src_files.append(f"{obs_pre}d")
-                # fust fro same number
-                self.zip_files.append(self.src_files[-1])
-                self.address.append(self.obs_ftp_path(gnsst))
-                self.save_dir.append(self.obs_save_dir(gnsst))
-            else:
-                download_sites.append(site)
 
-        self.add_lock.release()
+        # judge which sites need to be downloaded
+        with self.add_lock:
+            for site in self.site_list:
+                site = site.lower()
+                obs_pre = f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}"
+                if self.is_hour:
+                    download_sites.append(site)
+                    continue
+                if os.path.exists(self.obs_save_dir(gnsst)+"/"+f"{obs_pre}o"):
+                    self.obsfile_list.append([self.obs_save_dir(gnsst),f"{obs_pre}o"])
+                    exist_sites.append(site)
+                    continue
+                if os.path.exists(self.obs_save_dir(gnsst)+ "/" + f"{obs_pre}d"):
+                    self.src_files.append(f"{obs_pre}d")
+                    # fust fro same number
+                    self.zip_files.append(self.src_files[-1])
+                    self.address.append(self.obs_ftp_path(gnsst))
+                    self.save_dir.append(self.obs_save_dir(gnsst))
+                else:
+                    download_sites.append(site)
+
         # site_list from ftp
         #logging.debug("Getting site list from ftp ....")
         if download_sites or len(self.site_list) == 0:
@@ -223,23 +222,22 @@ class obs_file(gnss_file):
                 download_sites = list(set(download_sites).difference(set(exist_sites)))
                 
         #interpresion
-        self.add_lock.acquire()
-        for site in download_sites:
-            site = site.lower()
-            site_id = site
-            if self.source == "mgex" and gnsst.year() >= 2017:
-                site_id = site_id.upper()
-            if site_id in map_obsfiles.keys():
-                if not self.is_hour:
-                    self.src_files.append(f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}d")
+        with self.add_lock:
+            for site in download_sites:
+                site = site.lower()
+                site_id = site
+                if self.source == "mgex" and gnsst.year() >= 2017:
+                    site_id = site_id.upper()
+                if site_id in map_obsfiles.keys():
+                    if not self.is_hour:
+                        self.src_files.append(f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}d")
+                    else:
+                        self.src_files.append(map_obsfiles[site_id])
+                    self.zip_files.append(map_obsfiles[site_id])
+                    self.address.append(self.obs_ftp_path(gnsst))
+                    self.save_dir.append(self.obs_save_dir(gnsst))
                 else:
-                    self.src_files.append(map_obsfiles[site_id])
-                self.zip_files.append(map_obsfiles[site_id])
-                self.address.append(self.obs_ftp_path(gnsst))
-                self.save_dir.append(self.obs_save_dir(gnsst))
-            else:
-                logger.debug(f"Can't find this site:{site} source:{self.source} time:{gnsst.str_yeardoy()} in ftpserver!")
-        self.add_lock.release()
+                    logger.debug(f"Can't find this site:{site} source:{self.source} time:{gnsst.str_yeardoy()} in ftpserver!")
  
     def download(self,thread_num=5):
         logger.info(f"Begin download {self.__class__.__name__}")
@@ -318,7 +316,7 @@ class obs_file(gnss_file):
     def __get_site_list_from_http(self,t):
         try:
             url = self.domain + self.obs_ftp_path(t) + "/*?list"
-            r = requests.get(url)
+            r = requests.get(url,timeout=10)
             r.raise_for_status()
         except requests.HTTPError as e:
             logger.error(e)
@@ -394,10 +392,11 @@ class clk_file(gnss_file):
                 else :
                     self.src_files.append(f"COD0MGXFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
                     self.zip_files.append(self.src_files[-1]+".gz")
-                self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            #self.domain =  CDDIS_HTTP_DOMAIN
-            self.domain = WHU_DOMAIN
-            self.method = FTP
+                self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            #self.domain = WHU_DOMAIN
+            #self.method = FTP
             self.save_dir.append(config.clk_dir(self.t))
 
         elif self.AC == "cod_rap":

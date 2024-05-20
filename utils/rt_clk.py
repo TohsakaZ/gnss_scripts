@@ -47,6 +47,7 @@ def edit_rt_clk(work_dir,t,sys,cfg,site_list,xml_file,time_length=1):
     sys_dir = cfg.sys_dir()
     grt_xml.set_input_jpl(sys_dir)
     grt_xml.set_input_satpar(sys_dir)
+    grt_xml.set_input_pannel(sys_dir)
     grt_xml.set_input_atx(sys_dir)
     grt_xml.set_input_receiver(sys_dir)
     grt_xml.set_input_egm(sys_dir)
