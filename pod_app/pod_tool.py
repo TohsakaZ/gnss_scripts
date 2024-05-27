@@ -6,6 +6,7 @@ import time
 import pod_app.pod_config as cfg
 from pod_app.pod_config import initGlobalPodConfig
 from pod_app.pod_process import gnss_pod
+from pod_app.leo_process import srif_leo_process
 
 from utils.gnss_time import gnss_time
 from utils.config import data_config
@@ -21,19 +22,22 @@ def clear_work_data(work_dir,removeall=False):
             os.system(f"rm -rf {work_dir}/* ")
         return
     
-def pod_tool(pod_type,config_file,prepare_type,clear_flag):
+def pod_tool(config_file,pod_type,clear_flag):
     if not os.path.exists(config_file):
         logger.error(f"missing configure file:{config_file}",)
         exit(1)
 
     # init pod_config
     initGlobalPodConfig(config_file)
-    
-    sys_list = cfg.GlobalPodCfg.sat_sys().split(" ")
-    for sys in sys_list:
-        cfg.GlobalPodCfg.project_info["satsys"]=sys
-        pod = gnss_pod(pod_type,prepare_type,clear_flag)
-        pod.main_process()
+
+    if pod_type=="srif_leo":
+        srif_leo_process()
+    else:
+        sys_list = cfg.GlobalPodCfg.sat_sys().split(" ")
+        for sys in sys_list:
+            cfg.GlobalPodCfg.project_info["satsys"]=sys
+            pod = gnss_pod(pod_type,pod_type,clear_flag)
+            pod.main_process()
 
     #if pod_type == 'scheduler':
     #    run_compare(t,'orb')

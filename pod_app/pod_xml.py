@@ -193,6 +193,27 @@ def edit_antenna(fname,src_file='preedit.xml'):
     os.remove('igs_xyz')
     logger.info(f"Add receiver info to {fname} finished!")
 
+def edit_orbdif_leo(xml_file):
+    if not os.path.exists(xml_file):
+        logger.error(f"Don't exist {xml_file}")
+        exit(1)
+
+    grt_xml = great_xml(xml_file)
+
+    beg_t = cfg.GlobalPodCfg.beg_day()
+    grt_xml.set_gen_beg(beg_t)
+    time_length = cfg.GlobalPodCfg.time_length()
+    grt_xml.set_gen_end(beg_t+time_length-1)
+    grt_xml.set_gen_sys(["LEO"])
+    grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
+
+    grt_xml.set_node_text(["inputs","sp3"]," ".join(cfg.GlobalPodCfg.leo_sp3()))
+    grt_xml.set_input_orb(beg_t)
+
+    grt_xml.set_output_orbdif(beg_t,"GRT","_LEO")
+
+    grt_xml.write()
+
 def edit_orbdif(t,xml_file,ac="cod",is_series=False):
     if not os.path.exists(xml_file):
         logger.error(f"Don't give {xml_file}")
@@ -226,6 +247,46 @@ def edit_orbdif(t,xml_file,ac="cod",is_series=False):
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")
    
+
+def edit_srifpod_leo(xml_file):
+    grt_xml = great_xml(xml_file)
+    # update gen
+    time_length = cfg.GlobalPodCfg.time_length()
+    end_hour = cfg.GlobalPodCfg.end_hour()
+    beg_t = cfg.GlobalPodCfg.beg_day()
+    grt_xml.set_gen_beg(beg_t)
+    grt_xml.set_gen_end(beg_t+time_length-1,end_hour)
+    grt_xml.set_node_attribute(["gen","rec"],"mode","D")
+    grt_xml.set_node_attribute(["gen","rec"],"type","leo")
+    grt_xml.set_node_text(["gen","rec"],cfg.GlobalPodCfg.rec_leo())
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    grt_xml.set_gen_sys(sys_list)
+    grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
+
+    # update process
+    for key in cfg.GlobalPodCfg.cf["process"]:
+        grt_xml.set_node_attribute(["process"],key,cfg.GlobalPodCfg.cf["process"][key])
+
+    # update input file
+    grt_xml.set_input_sp3(sp3_file(beg_t-1,cfg.GlobalPodCfg,cfg.GlobalPodCfg.ac_list()[0],time_length+2))
+    grt_xml.set_input_clk(clk_file(beg_t-1,cfg.GlobalPodCfg,cfg.GlobalPodCfg.ac_list()[0],time_length=time_length+2))
+    grt_xml.set_input_dcb(dcb_file(beg_t-1,cfg.GlobalPodCfg,time_length=time_length+2))
+
+    # update inputs rinexo/ics file
+    grt_xml.set_node_text(["inputs","rno"]," ".join(cfg.GlobalPodCfg.leo_files()))
+    grt_xml.set_node_text(["inputs","icsleo"],cfg.GlobalPodCfg.leo_ics())
+
+    # Set step_out/interval/update_orb_interval
+    update_orb_interval = cfg.GlobalPodCfg.cf["process"]["update_orb_interval"]
+    grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",min(5,int(update_orb_interval)))
+    grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",update_orb_interval)
+
+    grt_xml.set_output_orb(beg_t)
+    grt_xml.set_output_sp3(beg_t)
+    
+    grt_xml.write()
+    
+
 
 def edit_srifpod(t,site_list,xml_file):
     if not os.path.exists(xml_file):

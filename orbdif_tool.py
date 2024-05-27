@@ -106,7 +106,7 @@ if __name__=="__main__":
 		pod_config.GlobalPodCfg.project_info["satsys"]=sys
 		beg_day = gnss_time(2021,210)
 		beg_day.set_hour(0)
-		time_length = 15
+		time_length = 2
 
 		orbdif(beg_day,f"/home/zhenghongjie/work/project/podflt_{sys}_2021210",cfg)	
 		continue

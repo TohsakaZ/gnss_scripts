@@ -12,17 +12,16 @@ GlobalPodCfg = None
 
 def get_ac(ac):
     aclist = []
-    if 'gbm' or 'gfz' in ac:
+    if 'gbm' in ac or 'gfz' in ac:
         aclist.append('gbm')
     if 'cod' in ac:
         aclist.append('cod')
-    if 'wum' or 'wuh' in ac:
+    if 'wum' in ac or 'wuh' in ac:
         aclist.append('wum')
     return aclist
 
 
 class podConfig(basic_project_config):
-
 
     @decorator_config
     def beg_day(self):
@@ -38,7 +37,25 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def interval(self):
-        return int(self.project_info.get("interval",300))
+        return int(self.project_info["interval"])
+
+    @decorator_config
+    def rec_leo(self):
+        return self.project_info["rec_leo"]
+
+    @decorator_config
+    def leo_files(self):
+        leo_dir = self.project_info["leo_dir"]
+        return [ os.path.join(leo_dir,f) for f in os.listdir(leo_dir) if os.path.isfile(os.path.join(leo_dir,f))]
+
+    @decorator_config
+    def leo_sp3(self):
+        leo_dir = self.project_info["leo_sp3"]
+        return [ os.path.join(leo_dir,f) for f in os.listdir(leo_dir) if os.path.isfile(os.path.join(leo_dir,f))] 
+
+    @decorator_config
+    def leo_ics(self):
+        return self.project_info["leo_ics"]
 
     @decorator_config
     def update_orb_interval(self):
@@ -51,7 +68,7 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def ac_list(self):
-        return get_ac(self.project_info.get("AC","wum gbm cod"))
+        return get_ac(self.project_info["AC"])
 
     @decorator_config
     def amb_mode(self):

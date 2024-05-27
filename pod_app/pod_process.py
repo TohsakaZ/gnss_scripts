@@ -389,6 +389,7 @@ class gnss_pod():
             os.system(f"rm -rf {self.work_dir}/* ")
         return
 
+
     def srif_process(self):
         os.chdir(self.work_dir)
         t  = self.t
@@ -475,7 +476,6 @@ class gnss_pod():
         #FP = filter_pod(self.t)
         #self.quality_control(FP,'res',True)
         ######### DEBUG
-
         if  self.prepare_type == "srif" and (not self.clear_flag and os.path.exists(self.work_dir+"/"+grt_ics_name(self.t))):
             self.prepare_data()
             self.srif_process()

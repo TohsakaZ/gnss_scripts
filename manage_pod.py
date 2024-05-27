@@ -18,7 +18,7 @@ mainlogger.addHandler(stream_handler)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("pod_type",choices=['scheduler','tool','clock_repair','prepare_tb',"prepare_ics","srif"],help="make the pod application type")
+    parser.add_argument("pod_type",choices=['scheduler','tool','clock_repair','prepare_tb',"prepare_ics","srif","srif_leo"],help="make the pod application type")
     parser.add_argument("config_file",help="config file path")
     parser.add_argument('--clear',action="store_true",help="Remove the exist files in the working directory")
     args = parser.parse_args()
@@ -34,7 +34,7 @@ if __name__ == "__main__":
         scheduler_main(config_file)
     else:
         mainlogger.info(f"Pod Task: {pod_type}. ConfigFile: {config_file}")
-        pod_tool('tool',config_file,pod_type,clear_flag)
+        pod_tool(config_file,pod_type,clear_flag)
         mainlogger.info(f"Pod Task: {config_file} Finish!")
         
 

@@ -170,6 +170,9 @@ class great_xml:
         sp3_text = " ".join(sp3_f.get_abspath_filelist())
         self.set_node_text(["inputs","sp3"],sp3_text)
 
+    def set_input_clk(self,clk_f):
+        self.set_node_text(["inputs","cas"]," ".join(clk_f.get_abspath_filelist()))
+
     def set_input_nav(self,nav_f):
         nav_text = " ".join(nav_f.get_abspath_filelist())
         self.set_node_text(["inputs","rnn"],nav_text)
