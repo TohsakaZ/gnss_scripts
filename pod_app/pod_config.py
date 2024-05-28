@@ -16,7 +16,7 @@ def get_ac(ac):
         aclist.append('gbm')
     if 'cod' in ac:
         aclist.append('cod')
-    if 'wum' in ac or 'wuh' in ac:
+    if 'wum' in ac or 'whu' in ac:
         aclist.append('wum')
     return aclist
 
@@ -58,9 +58,8 @@ class podConfig(basic_project_config):
         return self.project_info["leo_ics"]
 
     @decorator_config
-    def update_orb_interval(self):
-        return int(self.project_info.get("update_orb_interval",300))
-
+    def gnss_ics(self):
+        return jinja2.Template(self.project_info["gnss_ics"]).render(cfg=GlobalPodCfg)
 
     @decorator_config
     def sat_sys(self):
@@ -78,45 +77,10 @@ class podConfig(basic_project_config):
     def read_ofile_mode(self):
         return int(self.project_info.get("read_ofile_mode",0))
 
-    def qr_solver(self):
-        return self.project_info.get("qr_solver","eigen")
-
-    @decorator_config
-    def rndwk_sat_vel(self):
-        return self.project_info.get("rndwk_sat_vel","1.0E-11")
-
-    @decorator_config
-    def rndwk_ecom(self):
-        return self.project_info.get("rndwk_ecom","2.0E-6")
-
-    @decorator_config
-    def eclipse_ratio(self):
-        return self.project_info.get("eclipse_ratio","1.0")
-
-    @decorator_config
-    def max_detect_ratio(self):
-        return self.project_info.get("max_detect_ratio","0.001")
-
     @decorator_config
     def fix_dd_mode(self):
         return self.project_info.get("fix_dd_mode","ALL")
 
-    @decorator_config
-    def lite_tb(self):
-        option = self.project_info.get("lite_tb","false")
-        if "t" in option or "T" in option:
-            return "true"
-        else:
-            return "false"
-
-    @decorator_config
-    def flt_qc(self):
-        option = self.project_info.get("flt_qc","true")
-        if "t" in option or "T" in option:
-            return "true"
-        else:
-            return "false"
-   
     @decorator_config
     def num_thread(self):
         return int(self.project_info.get("num_thread",1))
@@ -164,6 +128,39 @@ class podConfig(basic_project_config):
     @decorator_config
     def log_dir(self,gnss_t):
         return jinja2.Template(self.project_info["journal_dir"]).render(t=gnss_t,cfg=GlobalPodCfg)
+
+
+    @decorator_config
+    def convergence_time(self):
+        return int(self.cf["orbdif"]["convergence_time"])
+
+    @decorator_config
+    def only_convergence(self):
+        return self.cf["orbdif"]["only_convergence"] == "true"
+
+    @decorator_config
+    def trans(self):
+        return self.cf["orbdif"]["trans"]
+
+    @decorator_config
+    def orb_file(self):
+        value = jinja2.Template(self.cf["orbdif"]["orb_file"]).render(cfg=GlobalPodCfg)
+        if os.path.isfile(value):
+            return [value]
+        elif os.path.exists(value):
+            return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
+        else:
+            raise KeyError("orb_file key value error")
+
+    @decorator_config
+    def sp3_file(self):
+        value = jinja2.Template(self.cf["orbdif"].get("sp3_file","")).render(cfg=GlobalPodCfg)
+        if os.path.isfile(value):
+            return [value]
+        elif os.path.exists(value):
+            return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
+        else:
+            return []
 
 
 def initGlobalPodConfig(configFile):

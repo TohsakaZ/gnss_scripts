@@ -7,6 +7,8 @@ import pod_app.pod_config as cfg
 from pod_app.pod_config import initGlobalPodConfig
 from pod_app.pod_process import gnss_pod
 from pod_app.leo_process import srif_leo_process
+from pod_app.gnss_srif_process import srif_gnss_process
+from pod_app.orbdif_tool import orbdif_process
 
 from utils.gnss_time import gnss_time
 from utils.config import data_config
@@ -29,13 +31,16 @@ def pod_tool(config_file,pod_type,clear_flag):
 
     # init pod_config
     initGlobalPodConfig(config_file)
-
-    if pod_type=="srif_leo":
-        srif_leo_process()
-    else:
-        sys_list = cfg.GlobalPodCfg.sat_sys().split(" ")
-        for sys in sys_list:
-            cfg.GlobalPodCfg.project_info["satsys"]=sys
+    sys_list = cfg.GlobalPodCfg.sat_sys().split(" ")
+    for sys in sys_list:
+        cfg.GlobalPodCfg.project_info["satsys"]=sys
+        if pod_type=="srif_leo":
+            srif_leo_process()
+        elif pod_type == "srif":
+            srif_gnss_process()
+        elif pod_type == "orbdif":
+            orbdif_process()
+        else:
             pod = gnss_pod(pod_type,pod_type,clear_flag)
             pod.main_process()
 

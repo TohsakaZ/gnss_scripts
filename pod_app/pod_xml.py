@@ -214,35 +214,49 @@ def edit_orbdif_leo(xml_file):
 
     grt_xml.write()
 
-def edit_orbdif(t,xml_file,ac="cod",is_series=False):
+def edit_orbdif(xml_file,ac):
+
     if not os.path.exists(xml_file):
-        logger.error(f"Don't give {xml_file}")
+        logger.error(f"Don't exist {xml_file}")
         exit(1)
     
+    beg_t = cfg.GlobalPodCfg.beg_day()
     time_length = cfg.GlobalPodCfg.time_length()
+    convergence_time = cfg.GlobalPodCfg.convergence_time()
+    estimate_t = copy.copy(beg_t)
+    estimate_t.add_seconds(convergence_time)
+    only_convergence = cfg.GlobalPodCfg.only_convergence()
+
     grt_xml = great_xml(xml_file)
-    grt_xml.set_input_sp3(sp3_file(t-1,cfg.GlobalPodCfg,ac,time_length+2))
-    if is_series:
-        grt_xml.set_gen_beg(t)
+
+    # general setting
+    if only_convergence:
+        grt_xml.set_gen_beg(estimate_t)
     else:
-        grt_xml.set_gen_beg(t+1)
-    grt_xml.set_gen_end(t+time_length-1)
-    grt_xml.set_gen_interval(300)
-    grt_xml.set_input_ics(t)
-    grt_xml.set_input_orb(t)
+        grt_xml.set_gen_beg(beg_t)
+    grt_xml.set_gen_end(beg_t + time_length -1)
+    grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    grt_xml.set_gen_sys(sys_list)
 
-    grt_xml.set_node_text(["orbdif","excsys"], "QZS")
-    grt_xml.set_node_text(["orbdif","excsat"], "G04 G14 G18 C06 C07 C08 C09 C10 C13 C16 \
-                                                C38 C39 C40 C41 C42 C43 C44 C45 C46 C47")
-    t_text = f"{(t+1).str_ymd()} 00:00:00"
+    # orbdif settting
+    grt_xml.set_node_text(["orbdif","trans"],cfg.GlobalPodCfg.trans())
+    grt_xml.set_node_text(["orbdif","estimate_beg"],estimate_t.str_ymdhms())
 
-    grt_xml.set_node_text(["orbdif","estimate_beg"],t_text)
 
-    if is_series:
-        postfix="_series"
+    # inputs
+    grt_xml.set_node_text(["inputs","orb"],(" ".join(cfg.GlobalPodCfg.orb_file())))
+    if cfg.GlobalPodCfg.sp3_file():
+        grt_xml.set_node_text(["inputs","sp3"],(" ".join(cfg.GlobalPodCfg.sp3_file())))
+    else:
+        grt_xml.set_input_sp3(sp3_file(beg_t-1,cfg.GlobalPodCfg,ac,time_length+2))
+
+    # outputs
+    if only_convergence:
+        postfix="_convergence"
     else:
         postfix=""
-    grt_xml.set_output_orbdif(t, ac,postfix=postfix)
+    grt_xml.set_output_orbdif(beg_t, ac,postfix=postfix)
 
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")
@@ -288,69 +302,62 @@ def edit_srifpod_leo(xml_file):
     
 
 
-def edit_srifpod(t,site_list,xml_file):
+def edit_srifpod(xml_file):
     if not os.path.exists(xml_file):
         logger.error(f"Don't give {xml_file}")
         exit(1)
 
+    beg_t = cfg.GlobalPodCfg.beg_day()
     time_length = cfg.GlobalPodCfg.time_length()
     end_hour = cfg.GlobalPodCfg.end_hour()
+
     grt_xml =great_xml(xml_file)
-    # change site_list 
-    grt_xml.set_gen_beg(t)
-    grt_xml.set_gen_end(t+time_length-1,end_hour)
+
+    # set general info
+    grt_xml.set_gen_beg(beg_t)
+    grt_xml.set_gen_end(beg_t+time_length-1,end_hour)
+    site_list = read_sitelist(cfg.GlobalPodCfg.site_list_file())
     grt_xml.set_gen_rec(site_list)
     grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    grt_xml.set_gen_sys(sys_list)
     
-    grt_xml.set_node_text(["outputs","sp3"],f"grt{t.str_yeardoy()}.sp3")
-    # change LSQ->flt  addd FLT config
-    grt_xml.set_process_lsq_mode("FLT")
-    grt_xml.set_process_rndwk_sat_vel(cfg.GlobalPodCfg.rndwk_sat_vel())
-    grt_xml.set_process_rndwk_ecom(cfg.GlobalPodCfg.rndwk_ecom())
-    grt_xml.set_process_eclipse_ratio(cfg.GlobalPodCfg.eclipse_ratio())
-    grt_xml.set_process_update_orb_interval(cfg.GlobalPodCfg.interval())
-    grt_xml.set_process_update_oi_interval(86400)
-    grt_xml.set_process_max_res_norm(3.0)
-    grt_xml.set_process_max_detect_ratio(cfg.GlobalPodCfg.max_detect_ratio())
-    grt_xml.set_process_num_thread(cfg.GlobalPodCfg.num_thread())
-    grt_xml.set_process_ref_clk("TWTF")
-    grt_xml.set_process_sig_ref_clk(1)
-    grt_xml.set_process_flt_qc(cfg.GlobalPodCfg.flt_qc())
-    grt_xml.set_process_qr_solver(cfg.GlobalPodCfg.qr_solver())
+    # Process part
+    for key in cfg.GlobalPodCfg.cf["process"]:
+        grt_xml.set_node_attribute(["process"],key,cfg.GlobalPodCfg.cf["process"][key])
 
+    # special settings according to process part
+    update_orb_interval = cfg.GlobalPodCfg.cf["process"]["update_orb_interval"]
+    grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",min(60,int(update_orb_interval)))
+    grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",update_orb_interval)
+    
+    if cfg.GlobalPodCfg.cf["process"]["ambfix"] == "true":
+        grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode()) 
+        grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
+
+    # Inputs Rinexo files
     second_length = 172800
     if cfg.GlobalPodCfg.read_ofile_mode() >0:
         grt_xml.set_process_read_ofile_mode("REALTIME", second_length, min(30,int(cfg.GlobalPodCfg.interval())), \
             os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
+        grt_xml.set_node_text(["inputs","rnn"],os.path.join(cfg.GlobalPodCfg.data_info["nav_dir"],"-YYYY-","-DDD-","brdm-DDD-0.-YY-p"))
+        grt_xml.set_node_text(["inputs","rno"],os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
     else:
         grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
-        grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, t,time_length)
+        grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, beg_t,time_length)
+        grt_xml.set_input_nav(nav_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
 
-    # Set orbit integration force model
-    if cfg.GlobalPodCfg.interval()==300:
-        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",60)
-        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",300)
-    else:
-        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",cfg.GlobalPodCfg.interval())
-        grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",cfg.GlobalPodCfg.interval())
+    # Inputs
+    grt_xml.set_node_text(["inputs","ics"],cfg.GlobalPodCfg.gnss_ics())
+    grt_xml.set_input_snx(snx_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
+    grt_xml.set_input_dcb(dcb_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
 
-    # change Real-Time Process
-
-    grt_xml.set_node_text(["inputs","ics"],f"result/{grt_ics_name(t)}_0")
-    grt_xml.set_node_text(["inputs","orb"],f"result/{grt_orb_name(t)}_0")
-
-    # change ambiguity config
-
-    if cfg.GlobalPodCfg.fix_dd_mode()=="none":
-        grt_xml.set_process_ambfix("false")
-        grt_xml.set_ambiguity_fix_dd_mode("IND")
-    else:
-        grt_xml.set_process_ambfix("true")
-        grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode())
-    grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
+    # Outputs
+    grt_xml.set_output_sp3(beg_t)
+    grt_xml.set_output_orb(beg_t)
 
     # change turobedit config
-    grt_xml.set_turboedit_lite_mode(cfg.GlobalPodCfg.lite_tb())
+    grt_xml.set_turboedit_lite_mode("true")
 
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")

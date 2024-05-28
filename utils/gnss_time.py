@@ -123,7 +123,7 @@ class gnss_time:
 			raise ValueError("gnss_time must be empty[now] or ydoy or ymd!!")
 
 		#defalut hour=0 TODO:set input args about hour
-		self.hour = 0
+		#self.hour = 0
 
 	def __eq__(self, other):
 		return self.mjd == other.mjd
@@ -148,17 +148,13 @@ class gnss_time:
 		self.mjd += days
 
 	def set_hour(self,hour):
-		self.hour = int(hour)
+		self.mjd = int(self.mjd) + float(hour)/24.0
 
 	def add_hour(self,hour):
-		self.hour = self.hour + hour
-		if self.hour >=24:
-			self.mjd += int(self.hour / 24);
-			self.hour = self.hour % 24
-		elif self.hour < 0:
-			sub_day = int(abs(self.hour) / 24) + 1
-			self.mjd -=  sub_day
-			self.hour += sub_day * 24
+		self.mjd += float(hour)/24.0
+
+	def add_seconds(self,seconds):
+		self.mjd += int(seconds) / 86400.0
 
 	def year(self):
 		return mjd2ymd(self.mjd)[0]
@@ -169,6 +165,22 @@ class gnss_time:
 	def day(self):
 		return mjd2ymd(self.mjd)[2]
 
+	def hour(self):
+		sod = int((self.mjd - int(self.mjd)) * 86400.0)
+
+		return int (sod / 3600.0)
+
+	def minute(self):
+		sod = int((self.mjd - int(self.mjd)) * 86400.0)
+		minute = int((sod/3600.0 - int( sod / 3600.0)) * 60.0)
+
+		return minute
+
+	def second(self):
+		sod = int((self.mjd - int(self.mjd)) * 86400.0)
+	
+		return sod - self.hour()*3600 - self.minute() * 60
+
 	def gwk(self):
 		return mjd2gpsweek(self.mjd)[0]
 
@@ -177,6 +189,9 @@ class gnss_time:
 
 	def doy(self):
 		return mjd2ydoy(self.mjd)[1]
+
+	def str_ymdhms(self):
+		return f"{self.str_year()}-{self.str_month()}-{self.str_day()} {self.hour():02}:{self.minute():02}:{self.second():02}"
 
 	def str_yr(self):
 		return self.str_year()[-2:]
@@ -191,7 +206,7 @@ class gnss_time:
 		return f"{self.day():02}"
 
 	def str_hour(self):
-		return f"{self.hour:02}"
+		return f"{self.hour():02}"
 
 	def str_doy(self):
 		return f"{self.doy():03}"

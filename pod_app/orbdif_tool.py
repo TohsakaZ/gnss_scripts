@@ -9,6 +9,7 @@ from utils.xml_parse import great_xml
 from utils.gnss_file import sp3_file
 from pod_app import pod_xml,pod_config
 from pod_app import pod_command
+import pod_app.pod_config as cfg
 
 def sp3orb(cfg,work_dir,beg_t,end_t,sp3file_list,orbfile):
 	os.chdir(work_dir)
@@ -58,25 +59,32 @@ def sp3orbdif(beg_day,end_day,sp3file_list,cfg,isSeries=False):
 
 	os.chdir(cnt_dir)
 
-def orbdif(beg_day,work_dir,cfg):
+def orbdif_process():
 	cnt_dir = os.getcwd()
 
+	beg_t = cfg.GlobalPodCfg.beg_day()
+
+	# Create directory
+	work_dir = cfg.GlobalPodCfg.work_dir(beg_t)
+	result_dir = os.path.join(work_dir,"result")
+	xml_dir = os.path.join(work_dir,"xml")
+	os.makedirs(work_dir,exist_ok=True)
+	os.makedirs(result_dir,exist_ok=True)
+	os.makedirs(xml_dir,exist_ok=True)
+	
+	# Copy template configure file
 	os.chdir(work_dir)
-
-	os.system(f"cp {cfg.sys_dir()}/gns_pod.xml {work_dir}/orbdif.xml")
+	orbdif_xml = f"{xml_dir}/orbdif.xml"
+	os.system(f"cp {cfg.GlobalPodCfg.sys_dir()}/orbdif.xml {orbdif_xml}")
 	
-	pod_xml.edit_base_xml("orbdif.xml")
+	for ac in cfg.GlobalPodCfg.ac_list():
+
+		# Generate XML
+		pod_xml.edit_orbdif(orbdif_xml,ac)
+		
+		# Run Orbdif
+		#run(pod_command.cmd_general("great_orbdif",orbdif_xml),log_info=True)
 	
-	for ac in ("cod",):
-
-		pod_xml.edit_orbdif(beg_day,"orbdif.xml",ac,is_series=True)
-
-		run(pod_command.cmd_general(f"great_orbdif","orbdif.xml"),log_info=True)
-
-		pod_xml.edit_orbdif(beg_day,"orbdif.xml",ac,is_series=False)
-
-		run(pod_command.cmd_general(f"great_orbdif","orbdif.xml"),log_info=True)
-
 	os.chdir(cnt_dir)
 
 def get_sp3list_from_sgg1_cache(sys,beg_day,time_length,isSeries):
@@ -90,25 +98,26 @@ def get_sp3list_from_sgg1_cache(sys,beg_day,time_length,isSeries):
 	print(sp3file_list)
 	return sp3file_list
 
+
 if __name__=="__main__":
 
 	logging.basicConfig(level=logging.INFO)
 
 	sys = "G"
 
-	"config"
+	#"config"
 	cfg = pod_config.podConfig(f"../config/pod_SRIF_{sys}_test.ini")
 	pod_config.GlobalPodCfg=cfg
 
-	"time"
-	for sys in ("R"):
+	#"time"
+	for sys in ("R",):
 		# project setting
 		pod_config.GlobalPodCfg.project_info["satsys"]=sys
 		beg_day = gnss_time(2021,210)
 		beg_day.set_hour(0)
 		time_length = 2
 
-		orbdif(beg_day,f"/home/zhenghongjie/work/project/podflt_{sys}_2021210",cfg)	
+		orbdif(beg_day,f"/home/zhenghongjie/work/project/podflt_{sys}_2021210_test",cfg)	
 		continue
 	
 		#"define direcotry or filepath"
