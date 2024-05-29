@@ -77,13 +77,12 @@ def orbdif_process():
 	orbdif_xml = f"{xml_dir}/orbdif.xml"
 	os.system(f"cp {cfg.GlobalPodCfg.sys_dir()}/orbdif.xml {orbdif_xml}")
 	
-	for ac in cfg.GlobalPodCfg.ac_list():
 
-		# Generate XML
-		pod_xml.edit_orbdif(orbdif_xml,ac)
+	# Generate XML
+	pod_xml.edit_orbdif(orbdif_xml)
 		
-		# Run Orbdif
-		#run(pod_command.cmd_general("great_orbdif",orbdif_xml),log_info=True)
+	# Run Orbdif
+	run(pod_command.cmd_general("great_orbdif",orbdif_xml),logfile="orbdif.log",log_info=True)
 	
 	os.chdir(cnt_dir)
 

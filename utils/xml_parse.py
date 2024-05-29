@@ -94,14 +94,14 @@ class great_xml:
         """
         return 
  
-    def set_output_orbdif(self,t,ac,postfix=""):
+    def set_output_orbdif(self,t,ac,postfix="",prefix_dir=""):
         """
         example: 
             t: 2020 001
             ac: cod
             orbdif.text: orbdif_2020001_COD
         """
-        self.set_node_text(["outputs","dif"],grt_orbdif_name(t,ac)+postfix)
+        self.set_node_text(["outputs","dif"],os.path.join(prefix_dir,grt_orbdif_name(t,ac)+postfix))
 
     def set_output_ics(self,t):
         self.set_node_text(["outputs","ics"],grt_ics_name(t))

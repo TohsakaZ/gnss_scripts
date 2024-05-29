@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .run import run
 from .decorator import process_logger_decorator
 
-logger = logging.getLogger("main.file_operation")
+logger = logging.getLogger(__name__)
 
 def sat_sys(sys):
     syschar = ''
@@ -30,6 +30,9 @@ def sat_sys(sys):
     if 'C' in sys:
         syschar += 'C'
         syslist.append('BDS')
+    if 'L' in sys:
+        syschar += "L" 
+        syslist.append("LEO")
     return syschar, syslist
 
 

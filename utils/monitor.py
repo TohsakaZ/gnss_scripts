@@ -6,7 +6,7 @@ import logging
 import linecache
 from fnmatch import fnmatchcase as match
 
-logger = logging.getLogger("main.monitor")
+logger = logging.getLogger(__name__)
 
 def get_sites_info(obsDir,snxFile,ambFile,site_list,allSite=151):
     '''

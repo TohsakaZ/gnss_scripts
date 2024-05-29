@@ -10,7 +10,7 @@ from utils.gnss_file import nav_file,get_obsfilename
 from utils.file_operation import create_dir,copyfile
 from utils.xml_parse import great_xml
 
-logger = logging.getLogger("main.pod_process")
+logger = logging.getLogger(__name__)
 
 
 def sat_sys(sys):

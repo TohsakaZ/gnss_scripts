@@ -10,7 +10,7 @@ from functools import wraps
 
 from .gnss_time import gnss_time
 
-logger = logging.getLogger("main.config")
+logger = logging.getLogger(__name__)
 
 def decorator_config(func):
     @wraps(func)

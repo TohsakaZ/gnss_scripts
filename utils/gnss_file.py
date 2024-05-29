@@ -23,7 +23,7 @@ from .run import run
 from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN,CDDIS_HTTP_DOMAIN,WHU_DOMAIN,KAI_DOMAIN,SWARM_DOMAIN,GRACE_DOMAIN,CNT_HTTP_DOMAIN
 from .import HTTP,FTP
 
-logger = logging.getLogger("main.gnss_file")
+logger = logging.getLogger(__name__)
 
 def time_length_decorator(init_func):
     def repaet_init(*args,**kwargs):

@@ -5,7 +5,7 @@ import unittest
 import subprocess as sub
 
 
-logger = logging.getLogger("main.run")
+logger = logging.getLogger(__name__)
 
 
 def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True):

@@ -44,18 +44,13 @@ class podConfig(basic_project_config):
         return self.project_info["rec_leo"]
 
     @decorator_config
-    def leo_files(self):
-        leo_dir = self.project_info["leo_dir"]
-        return [ os.path.join(leo_dir,f) for f in os.listdir(leo_dir) if os.path.isfile(os.path.join(leo_dir,f))]
-
-    @decorator_config
     def leo_sp3(self):
         leo_dir = self.project_info["leo_sp3"]
         return [ os.path.join(leo_dir,f) for f in os.listdir(leo_dir) if os.path.isfile(os.path.join(leo_dir,f))] 
 
     @decorator_config
     def leo_ics(self):
-        return self.project_info["leo_ics"]
+        return jinja2.Template(self.project_info["leo_ics"]).render(cfg=GlobalPodCfg)
 
     @decorator_config
     def gnss_ics(self):
@@ -161,6 +156,14 @@ class podConfig(basic_project_config):
             return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
         else:
             return []
+
+    @decorator_config
+    def sp3_ac(self):
+        return self.cf["orbdif"]["sp3_ac"]
+
+    @decorator_config
+    def orbdif_satsys(self):
+        return self.cf["orbdif"]["sat_sys"]
 
 
 def initGlobalPodConfig(configFile):

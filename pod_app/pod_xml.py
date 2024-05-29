@@ -6,7 +6,7 @@ from utils.gnss_file import *
 from utils.xml_parse import *
 from utils.file_operation import read_sitelist,sat_sys
 
-logger = logging.getLogger("main.pod_xml")
+logger = logging.getLogger(__name__)
 
 def edit_sp3orb(t,fname,sp3file,orbfile):
     
@@ -214,7 +214,7 @@ def edit_orbdif_leo(xml_file):
 
     grt_xml.write()
 
-def edit_orbdif(xml_file,ac):
+def edit_orbdif(xml_file):
 
     if not os.path.exists(xml_file):
         logger.error(f"Don't exist {xml_file}")
@@ -236,7 +236,7 @@ def edit_orbdif(xml_file,ac):
         grt_xml.set_gen_beg(beg_t)
     grt_xml.set_gen_end(beg_t + time_length -1)
     grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
-    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.orbdif_satsys())
     grt_xml.set_gen_sys(sys_list)
 
     # orbdif settting
@@ -249,14 +249,14 @@ def edit_orbdif(xml_file,ac):
     if cfg.GlobalPodCfg.sp3_file():
         grt_xml.set_node_text(["inputs","sp3"],(" ".join(cfg.GlobalPodCfg.sp3_file())))
     else:
-        grt_xml.set_input_sp3(sp3_file(beg_t-1,cfg.GlobalPodCfg,ac,time_length+2))
+        grt_xml.set_input_sp3(sp3_file(beg_t-1,cfg.GlobalPodCfg,cfg.GlobalPodCfg.sp3_ac(),time_length+2))
 
     # outputs
     if only_convergence:
         postfix="_convergence"
     else:
         postfix=""
-    grt_xml.set_output_orbdif(beg_t, ac,postfix=postfix)
+    grt_xml.set_output_orbdif(beg_t,'GRT',postfix=postfix,prefix_dir="result")
 
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")
@@ -287,7 +287,7 @@ def edit_srifpod_leo(xml_file):
     grt_xml.set_input_dcb(dcb_file(beg_t-1,cfg.GlobalPodCfg,time_length=time_length+2))
 
     # update inputs rinexo/ics file
-    grt_xml.set_node_text(["inputs","rno"]," ".join(cfg.GlobalPodCfg.leo_files()))
+    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,[cfg.GlobalPodCfg.rec_leo()],beg_t,time_length)
     grt_xml.set_node_text(["inputs","icsleo"],cfg.GlobalPodCfg.leo_ics())
 
     # Set step_out/interval/update_orb_interval

@@ -6,7 +6,7 @@ from utils.gnss_file import nav_file,snx_file,dcb_file,sp3_file
 from utils.merge_ultra import merge_ultra_func
 from utils.file_operation import sat_sys,copyfile,create_dir,movefile
 
-logger = logging.getLogger("main.rt_clk")
+logger = logging.getLogger(__name__)
 
 def sat_system(sys):
     """

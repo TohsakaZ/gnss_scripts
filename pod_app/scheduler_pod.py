@@ -14,7 +14,7 @@ from apscheduler.jobstores.memory import MemoryJobStore
 from apscheduler.executors.pool import ProcessPoolExecutor
 from apscheduler.events import EVENT_JOB_ERROR
 
-logger = logging.getLogger("main.pod_process")
+logger = logging.getLogger(__name__)
 
 def clear_cache(control=25):
     '''delete project of 25 days earlier'''

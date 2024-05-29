@@ -9,13 +9,14 @@ from pod_app.pod_process import gnss_pod
 from pod_app.leo_process import srif_leo_process
 from pod_app.gnss_srif_process import srif_gnss_process
 from pod_app.orbdif_tool import orbdif_process
+from pod_app.pod_log import set_pod_log
 
 from utils.gnss_time import gnss_time
 from utils.config import data_config
 from utils.file_operation import copyfile,removefile
 from utils.transport import upload
 
-logger = logging.getLogger("main")
+logger = logging.getLogger(__name__)
 
 def clear_work_data(work_dir,removeall=False):
     if removeall:
@@ -31,6 +32,9 @@ def pod_tool(config_file,pod_type,clear_flag):
 
     # init pod_config
     initGlobalPodConfig(config_file)
+    set_pod_log()
+
+    # begin project
     sys_list = cfg.GlobalPodCfg.sat_sys().split(" ")
     for sys in sys_list:
         cfg.GlobalPodCfg.project_info["satsys"]=sys

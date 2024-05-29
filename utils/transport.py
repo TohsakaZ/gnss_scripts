@@ -18,7 +18,7 @@ from tqdm import tqdm
 from utils.file_operation import uncompressfile,movefile
 
 
-logger = logging.getLogger("main.transport")
+logger = logging.getLogger(__name__)
 
 def upload(filelist,host,username,password,dst_dir):
     transport = paramiko.Transport((host,22))

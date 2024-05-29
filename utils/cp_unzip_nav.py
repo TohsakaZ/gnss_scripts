@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor,wait,ALL_COMPLETED
 
 from .file_operation import copyfile,uncompressfile
 
-logger = logging.getLogger("main.cp_unzip_nav")
+logger = logging.getLogger(__name__)
 
 def copy_unzip(navzip_list,src_path,dst_path):
 

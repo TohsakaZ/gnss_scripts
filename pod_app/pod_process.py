@@ -20,13 +20,10 @@ from utils.run import run
 from utils.xml_parse import *
 
 
-logger = logging.getLogger("main.pod_process")
-
+logger = logging.getLogger(__name__)
 
 class gnss_pod():
     def __init__(self,pod_type,prepare_type,clear_flag):
-        # set pod_logger
-        set_pod_log()
 
         self.clear_flag=clear_flag
 

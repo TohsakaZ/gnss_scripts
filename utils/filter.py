@@ -9,7 +9,7 @@ import subprocess as sub
 from .file_operation import copyfile,removefile,read_sitelist
 from .run import run
 
-logger = logging.getLogger("main.filter")
+logger = logging.getLogger(__name__)
 
 
 def filter_brd(fit_file,ctrl_file,nav_file,work_dir):

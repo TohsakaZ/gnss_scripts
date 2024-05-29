@@ -10,7 +10,7 @@ from utils.file_operation import read_sitelist,copyfile,uncompressfile,removefil
 import concurrent.futures
 from concurrent.futures import ThreadPoolExecutor,wait,ALL_COMPLETED
 
-logger = logging.getLogger("main.download_hour")
+logger = logging.getLogger(__name__)
 http_domain = "https://cddis.nasa.gov/archive/gnss/data/hourly"
 
 def get_download_file_hour(utc,siteFile,saveDir,fileType):

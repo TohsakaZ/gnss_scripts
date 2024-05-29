@@ -16,7 +16,7 @@ from sys import argv
 from .config import gnss_config
 #from pod import * 
 
-logger = logging.getLogger("main.cp_convert_obs")
+logger = logging.getLogger(__name__)
 
 
 def usage():

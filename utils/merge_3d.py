@@ -9,7 +9,7 @@ from .file_operation import read_sitelist,removefile
 from .run import run
 
 
-logger = logging.getLogger("merge_3d")
+logger = logging.getLogger(__name__)
 
 
 #def merge_3d_obs(beg_time,site_list,obs_dir,3dobs_dir,prn="G01-32,E01-36,J01-07,C01-37,R01-26"):

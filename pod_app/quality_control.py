@@ -14,7 +14,7 @@ from  collections import Counter
 from utils.gnss_time import gnss_time
 from utils.file_operation import removefile,movefile
 
-logger = logging.getLogger("main.pod_process")
+logger = logging.getLogger(__name__)
 
 class one_epoch():
     def __init__(self):

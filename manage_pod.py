@@ -5,9 +5,10 @@ import argparse
 import logging
 
 
-mainlogger = logging.getLogger("main")
+mainlogger = logging.getLogger()
+mainlogger.setLevel(logging.DEBUG)
 stream_handler = logging.StreamHandler()
-brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)5s] -- %(message)s")
+brief_formatter = logging.Formatter(fmt="%(asctime)s -- [%(levelname)s] -- %(message)s")
 stream_handler.setFormatter(brief_formatter)
 stream_handler.setLevel(logging.INFO)
 mainlogger.addHandler(stream_handler)
