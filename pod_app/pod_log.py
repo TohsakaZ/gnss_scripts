@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 def set_pod_log():
 	logger.info("Set Project logger handler")
 	t = cfg.GlobalPodCfg.beg_day()
-	log_dir=cfg.GlobalPodCfg.log_dir(t)
+	log_dir=cfg.GlobalPodCfg.log_dir()
 	os.makedirs(log_dir,exist_ok=True)
 
 	log_file = f"{log_dir}/scripts.log"

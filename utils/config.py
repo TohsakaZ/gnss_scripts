@@ -109,9 +109,9 @@ class basic_project_config(data_config):
         super().__init__(configfile)
         self.project_info = self.cf["project"]
 
-    @decorator_config
-    def work_dir(self):
-        return self.project_info["work_dir"]
+
+
+
     
 class gnss_config:
 

@@ -7,12 +7,12 @@ from utils.file_operation import copyfile
 
 def srif_leo_process():
         
+    
+    cfg.GlobalPodCfg.create_all_project_dir()
 
     t = cfg.GlobalPodCfg.beg_day()
-    work_dir = cfg.GlobalPodCfg.work_dir(t)
-    xml_dir = work_dir+"/xml"
-    os.makedirs(work_dir,exist_ok=True)
-    os.makedirs(xml_dir,exist_ok=True)
+    work_dir = cfg.GlobalPodCfg.work_dir()
+    xml_dir = cfg.GlobalPodCfg.xml_dir()
 
     os.chdir(work_dir)
     xml_file =os.path.join(xml_dir,"podflt_leo.xml")
@@ -22,10 +22,18 @@ def srif_leo_process():
     podxml.edit_srifpod_leo(xml_file)
 
     # Run
-    run(cmd.cmd_general("great_podlsq",xml_file),log_info=True,logfile="podflt.log") 
+    run(cmd.cmd_general("great_podlsq",xml_file),log_info=True,logfile=f"{cfg.GlobalPodCfg.log_dir()}/great_podlsq.stdout") 
 
-    # orbdif
-    #orbdif_xml_file = "orbdif.xml"
-    #copyfile(cfg.GlobalPodCfg.sys_dir()+"/orbdif.xml",cfg.GlobalPodCfg.work_dir(t)+f"/{orbdif_xml_file}")
-    #podxml.edit_orbdif_leo(orbdif_xml_file)
-    #run(cmd.cmd_general("great_orbdif",orbdif_xml_file),log_info=True,logfile="orbdif.log")
+def ics_gen_process():
+
+    cfg.GlobalPodCfg.create_all_project_dir()
+
+    os.chdir(cfg.GlobalPodCfg.work_dir())
+
+    xml_file = os.path.join(cfg.GlobalPodCfg.xml_dir(),"sp3orb.xml")
+    copyfile(cfg.GlobalPodCfg.sys_dir()+"/sp3orb.xml",xml_file)
+
+    podxml.edit_sp3orb(xml_file)
+
+    run(cmd.cmd_general("great_sp3orb",xml_file),log_info=True,logfile=f"{cfg.GlobalPodCfg.log_dir()}/great_sp3orb.stdout")
+

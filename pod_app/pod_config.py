@@ -70,7 +70,7 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def read_ofile_mode(self):
-        return int(self.project_info.get("read_ofile_mode",0))
+        return self.project_info["read_ofile_mode"]
 
     @decorator_config
     def fix_dd_mode(self):
@@ -109,20 +109,24 @@ class podConfig(basic_project_config):
         return self.project_info["sys"]
 
     @decorator_config
-    def work_dir(self,gnss_t):
-        return jinja2.Template(self.project_info["project"]).render(t=gnss_t,cfg=GlobalPodCfg)
+    def work_dir(self):
+        return jinja2.Template(self.project_info["work_dir"]).render(cfg=GlobalPodCfg)
 
     @decorator_config
     def bin_dir(self):
         return self.project_info["bin_great"]
 
     @decorator_config
-    def pdu_dir(self,gnss_t):
-        return jinja2.Template(self.project_info["pdu_dir"]).render(t=gnss_t,cfg=GlobalPodCfg)
+    def pdu_dir(self):
+        return jinja2.Template(self.project_info["pdu_dir"]).render(cfg=GlobalPodCfg)
 
     @decorator_config
-    def log_dir(self,gnss_t):
-        return jinja2.Template(self.project_info["journal_dir"]).render(t=gnss_t,cfg=GlobalPodCfg)
+    def log_dir(self):
+        return jinja2.Template(self.project_info["journal_dir"]).render(cfg=GlobalPodCfg)
+
+    @decorator_config
+    def xml_dir(self):
+        return jinja2.Template(self.project_info["xml_dir"]).render(cfg=GlobalPodCfg)
 
 
     @decorator_config
@@ -165,6 +169,30 @@ class podConfig(basic_project_config):
     def orbdif_satsys(self):
         return self.cf["orbdif"]["sat_sys"]
 
+    @decorator_config
+    def sp3orb_sat_sys(self):
+        return self.cf["sp3orb"]["sat_sys"]
+
+    @decorator_config
+    def sp3orb_sp3_file(self):
+        value = jinja2.Template(self.cf["sp3orb"].get("sp3_file","")).render(cfg=GlobalPodCfg)
+        if os.path.isfile(value):
+            return [value]
+        elif os.path.exists(value):
+            return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
+        else:
+            return []
+
+    @decorator_config
+    def sp3orb_sp3_ac(self):
+        return self.cf["sp3orb"]["sp3_ac"]
+
+    @ decorator_config
+    def create_all_project_dir(self):
+        os.makedirs(self.work_dir(),exist_ok=True)
+        os.makedirs(self.xml_dir(),exist_ok=True)
+        os.makedirs(self.pdu_dir(),exist_ok=True)
+        os.makedirs(self.log_dir(),exist_ok=True)
 
 def initGlobalPodConfig(configFile):
    global GlobalPodCfg 

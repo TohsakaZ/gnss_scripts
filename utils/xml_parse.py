@@ -53,6 +53,18 @@ class great_xml:
             self.tree.write(output_xmlfie)
         else:
             self.tree.write(self.orig_xml_file)
+
+    def add_node(self,node_list,attrib,text):
+        pass
+        father = self.root
+        for n in node_list[:-1]:
+            if father.find(n) is None:
+                father.append(et.Element(n))
+            father = father.find(n)
+        new_node = et.Element(node_list[-1],attrib=attrib)
+        new_node.text = f" {text} "
+        father.append(new_node)
+        
         
     def set_node_text(self,node_list,text):
         father = self.root 
@@ -62,6 +74,19 @@ class great_xml:
             father = father.find(n)
 
         father.text = f" {text} "
+
+    def set_all_node_text(self,node_list,text):
+        father_list = [self.root]
+        for n in node_list:
+            temp_list=[]
+            for father in father_list:
+                if not father.findall(n):
+                    father.append(et.Element(n))
+                temp_list += father.findall(n)
+            father_list = temp_list
+
+        for father in father_list:
+            father.text=f" {text} "
 
     def set_node_attribute(self,node_list,k,v):
         father = self.root
@@ -85,6 +110,23 @@ class great_xml:
         for father in father_list:
             father.attrib[str(k)]=str(v)
 
+    def set_force_model_attribute(self,ID_judge_func,tag_name,attri):
+        father = self.root
+        for force_model in father.findall("force_model"):
+            for spacecraft in force_model.findall("spacecraft"):
+                if ID_judge_func(spacecraft.attrib["ID"]):
+                    child_node = spacecraft.find(tag_name)
+                    for k,v in attri.items():
+                        child_node.attrib[k] = v
+
+    def set_force_model_text(self,ID_judeg_func,tag_name,text):
+        father = self.root
+        for force_model in father.findall("force_model"):
+            for spacecraft in force_model.findall("spacecraft"):
+                if ID_judeg_func(spacecraft.attrib["ID"]):
+                    child_node = spacecraft.find(tag_name)
+                    child_node.text = f" {text} "
+
     def output_orbdif_name(self,t,ac):
         """
         example: 
@@ -103,8 +145,8 @@ class great_xml:
         """
         self.set_node_text(["outputs","dif"],os.path.join(prefix_dir,grt_orbdif_name(t,ac)+postfix))
 
-    def set_output_ics(self,t):
-        self.set_node_text(["outputs","ics"],grt_ics_name(t))
+    def set_output_ics(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","ics"],os.path.join(prefix_dir,grt_ics_name(t)+postfix))
 
     def set_output_cas(self,t):
         self.set_node_text(["outputs","cas"],grt_clk_name(t))
@@ -115,14 +157,14 @@ class great_xml:
     def set_output_rcv(self,t):
         self.set_node_text(["outputs","rcv"],grt_recover_name(t))
 
-    def set_output_orb(self,t):
-        self.set_node_text(["outputs","orb"],grt_orb_name(t))
+    def set_output_orb(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","orb"],os.path.join(prefix_dir,grt_orb_name(t)+postfix))
 
     def set_output_con(self,t):
         self.set_node_text(["outputs","con"],grt_con_name(t))
 
-    def set_output_sp3(self,t):
-        self.set_node_text(["outputs","sp3"],grt_sp3_rap_name(t))
+    def set_output_sp3(self,t,prefix_dir=""):
+        self.set_node_text(["outputs","sp3"],os.path.join(prefix_dir,grt_sp3_rap_name(t)))
 
     def set_output_slr(self,t):
         self.set_node_text(["outputs","RESULT"],grt_slr_name(t))
@@ -318,10 +360,8 @@ class great_xml:
     def set_process_qr_solver(self,value):
         self.set_node_attribute(["process"],"qr_solver",value)
 
-    def set_process_read_ofile_mode(self,mode,step,interval,obs_dir="./"):
+    def set_process_read_ofile_mode(self,mode,obs_dir="./"):
         self.set_node_text(["process","read_ofile_mode"],mode)
-        self.set_node_attribute(["process","read_ofile_mode"],"step",step)
-        self.set_node_attribute(["process","read_ofile_mode"],"interval",interval)
         self.set_node_attribute(["process","read_ofile_mode"],"obs_dir",obs_dir)
 
     def set_turboedit_lite_mode(self,value):

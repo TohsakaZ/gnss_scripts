@@ -8,18 +8,32 @@ from utils.file_operation import copyfile
 
 def srif_gnss_process():
 
-    beg_t = cfg.GlobalPodCfg.beg_day()
-    work_dir = cfg.GlobalPodCfg.work_dir(beg_t)
-    
-    os.makedirs(work_dir,exist_ok=True)
+    cfg.GlobalPodCfg.create_all_project_dir()
+
+    work_dir = cfg.GlobalPodCfg.work_dir()
+
     os.chdir(work_dir)
-    
 
     # Main process
-    process_xml = "podflt.xml"
-    copyfile(cfg.GlobalPodCfg.sys_dir()+"/pod.xml",f"./{process_xml}")
+    process_xml = f"{cfg.GlobalPodCfg.xml_dir()}/podflt.xml"
+    copyfile(cfg.GlobalPodCfg.sys_dir()+"/pod.xml",process_xml)
 
     podxml.edit_srifpod(process_xml)
 
-    print(cmd.cmd_general("great_podlsq",process_xml,["brdm"]))
-    run(cmd.cmd_general("great_podlsq",process_xml,["brdm"]),"debug.log",log_info=True)
+    run(cmd.cmd_general("great_podlsq",process_xml,["brdm"]),f"{cfg.GlobalPodCfg.log_dir()}/great_podlsq.std_out",log_info=True)
+
+def srif_combine_process():
+
+    cfg.GlobalPodCfg.create_all_project_dir()
+
+    work_dir = cfg.GlobalPodCfg.work_dir()
+
+    os.chdir(work_dir)
+
+    # Main process
+    process_xml = f"{cfg.GlobalPodCfg.xml_dir()}/podflt.xml"
+    copyfile(cfg.GlobalPodCfg.sys_dir()+"/pod.xml",process_xml)
+
+    podxml.edit_srifpod_combine(process_xml)
+
+    run(cmd.cmd_general("great_podlsq",process_xml,["brdm"]),f"{cfg.GlobalPodCfg.log_dir()}/great_podlsq.std_out",log_info=True)

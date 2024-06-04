@@ -62,27 +62,22 @@ def sp3orbdif(beg_day,end_day,sp3file_list,cfg,isSeries=False):
 def orbdif_process():
 	cnt_dir = os.getcwd()
 
-	beg_t = cfg.GlobalPodCfg.beg_day()
+	cfg.GlobalPodCfg.create_all_project_dir()
 
 	# Create directory
-	work_dir = cfg.GlobalPodCfg.work_dir(beg_t)
-	result_dir = os.path.join(work_dir,"result")
-	xml_dir = os.path.join(work_dir,"xml")
-	os.makedirs(work_dir,exist_ok=True)
-	os.makedirs(result_dir,exist_ok=True)
-	os.makedirs(xml_dir,exist_ok=True)
+	work_dir = cfg.GlobalPodCfg.work_dir()
+	xml_dir = cfg.GlobalPodCfg.xml_dir()
 	
 	# Copy template configure file
 	os.chdir(work_dir)
 	orbdif_xml = f"{xml_dir}/orbdif.xml"
 	os.system(f"cp {cfg.GlobalPodCfg.sys_dir()}/orbdif.xml {orbdif_xml}")
-	
 
 	# Generate XML
 	pod_xml.edit_orbdif(orbdif_xml)
 		
 	# Run Orbdif
-	run(pod_command.cmd_general("great_orbdif",orbdif_xml),logfile="orbdif.log",log_info=True)
+	run(pod_command.cmd_general("great_orbdif",orbdif_xml),logfile=f"{cfg.GlobalPodCfg.log_dir()}/great_orbdif.stdout",log_info=True)
 	
 	os.chdir(cnt_dir)
 
