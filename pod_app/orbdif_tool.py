@@ -81,6 +81,22 @@ def orbdif_process():
 	
 	os.chdir(cnt_dir)
 
+def clkdif_process():
+	
+	cfg.GlobalPodCfg.create_all_project_dir()
+
+	work_dir = cfg.GlobalPodCfg.work_dir()
+	xml_dir = cfg.GlobalPodCfg.xml_dir()
+
+	os.chdir(work_dir)
+
+	clkdif_xml = f'{xml_dir}/clkdif.xml'
+	os.system(f"cp {cfg.GlobalPodCfg.sys_dir()}/clkdif.xml {clkdif_xml}")
+
+	pod_xml.edit_clkdif(clkdif_xml)
+
+	run(pod_command.cmd_general("great_clkdif",clkdif_xml),logfile=f"{cfg.GlobalPodCfg.log_dir()}/great_clkdif.stdout",log_info=True)
+
 def get_sp3list_from_sgg1_cache(sys,beg_day,time_length,isSeries):
 	start_idx = 0
 	if not isSeries:

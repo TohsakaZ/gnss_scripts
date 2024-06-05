@@ -117,29 +117,39 @@ def edit_pce(t,site_list,gnss_files,fname):
     #    os.system(f"sed -i 's#ALGO#ref_clk="YEL2"#' ")
     logger.info(f"Edit {fname} has finished!")
 
-def edit_clkdif(t,xml_file,sampling,refsat,ac="cod",input_clk_file=None,output_clk_file=None):
+def edit_clkdif(xml_file):
     if not os.path.exists(xml_file):
         logger.error(f"Don't give {xml_file}")
         exit(1)
 
+    beg_t = cfg.GlobalPodCfg.beg_day()
     time_length = cfg.GlobalPodCfg.time_length()
-    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    _,sys_list = sat_sys(cfg.GlobalPodCfg.clkdif_sat_sys())
+
     grt_xml = great_xml(xml_file)
-    grt_xml.set_gen_beg(t+1,t.hour)
-    grt_xml.set_gen_end(t+time_length-1,end_hour=cfg.GlobalPodCfg.end_hour())
-    grt_xml.set_gen_sys(sys_list)
-    grt_xml.set_gen_interval(sampling)
-    grt_xml.set_node_text(["gen","refsat"],refsat)
-    if not input_clk_file:
-        grt_xml.set_input_rinexc_prd(t)
+
+    # General setting
+    if cfg.GlobalPodCfg.clkdif_convergence_time()> 0:
+        estimate_t = copy.copy(beg_t)
+        estimate_t.add_seconds(cfg.GlobalPodCfg.clkdif_convergence_time())
+        grt_xml.set_gen_beg(estimate_t)
     else:
-        grt_xml.set_node_text(["inputs","rinexc_prd"],input_clk_file)
+        grt_xml.set_gen_beg(beg_t)
+    grt_xml.set_gen_end(beg_t+time_length-1)
+    grt_xml.set_gen_sys(sys_list)
+    grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
+    grt_xml.set_node_text(["gen","refsat"],cfg.GlobalPodCfg.clkdif_ref_sat())
 
-    grt_xml.set_input_rinexc_ref(clk_file(t-1,cfg.GlobalPodCfg,ac,time_length=time_length+2))
+    # Input setting
+    grt_xml.set_node_text(["inputs","rinexc_prd"],cfg.GlobalPodCfg.clkdif_clk_file())
+    if cfg.GlobalPodCfg.clkdif_ref_file():
+        grt_xml.set_node_text(["inputs","rinexc_ref"],(" ".join(cfg.GlobalPodCfg.clkdif_ref_file())))
+    else:
+        grt_xml.set_node_text(["inputs","rinexc_ref"]," ".join(clk_file(beg_t-1,cfg.GlobalPodCfg,cfg.GlobalPodCfg.clkdif_ref_ac(),time_length=time_length+2).get_abspath_filelist()))
 
-    if not output_clk_file:
-        output_clk_file = "clkdif_$(date)"
-    grt_xml.set_node_text(["outputs","clkdif"],output_clk_file)
+    # Output setting
+    grt_xml.set_node_text(["outputs","log"],f"{cfg.GlobalPodCfg.log_dir()}/LOGRT.log")
+    grt_xml.set_node_text(["outputs","clkdif"],f"{cfg.GlobalPodCfg.pdu_dir()}/clkdif_{beg_t.str_yeardoy()}_GRT")
 
     grt_xml.write()
 

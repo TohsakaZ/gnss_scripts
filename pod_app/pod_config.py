@@ -187,6 +187,36 @@ class podConfig(basic_project_config):
     def sp3orb_sp3_ac(self):
         return self.cf["sp3orb"]["sp3_ac"]
 
+    @decorator_config
+    def clkdif_sat_sys(self):
+        return self.cf["clkdif"]["sat_sys"]
+
+    @decorator_config
+    def clkdif_ref_sat(self):
+        return self.cf["clkdif"]["ref_sat"]
+
+    @decorator_config
+    def clkdif_clk_file(self):
+        return jinja2.Template(self.cf["clkdif"]["clk_file"]).render(cfg=GlobalPodCfg)
+
+    @decorator_config
+    def clkdif_ref_file(self):
+        value = jinja2.Template(self.cf["clkdif"].get("ref_file","")).render(cfg=GlobalPodCfg)
+        if os.path.isfile(value):
+            return [value]
+        elif os.path.exists(value):
+            return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
+        else:
+            return []
+
+    @decorator_config
+    def clkdif_ref_ac(self):
+        return self.cf["clkdif"]["ref_ac"]
+
+    @decorator_config
+    def clkdif_convergence_time(self):
+        return int(self.cf["clkdif"]["convergence_time"])
+
     @ decorator_config
     def create_all_project_dir(self):
         os.makedirs(self.work_dir(),exist_ok=True)

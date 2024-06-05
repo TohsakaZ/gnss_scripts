@@ -8,7 +8,7 @@ from pod_app.pod_config import initGlobalPodConfig
 from pod_app.pod_process import gnss_pod
 from pod_app.leo_process import srif_leo_process,ics_gen_process
 from pod_app.gnss_srif_process import srif_gnss_process,srif_combine_process
-from pod_app.orbdif_tool import orbdif_process
+from pod_app.orbdif_tool import orbdif_process,clkdif_process
 from pod_app.pod_log import set_pod_log
 
 from utils.gnss_time import gnss_time
@@ -48,6 +48,8 @@ def pod_tool(config_file,pod_type,clear_flag):
             orbdif_process()
         elif pod_type == "sp3orb":
             ics_gen_process() 
+        elif pod_type == "clkdif":
+            clkdif_process() 
         else:
             pod = gnss_pod(pod_type,pod_type,clear_flag)
             pod.main_process()
