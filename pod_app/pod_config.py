@@ -217,6 +217,11 @@ class podConfig(basic_project_config):
     def clkdif_convergence_time(self):
         return int(self.cf["clkdif"]["convergence_time"])
 
+
+    @decorator_config
+    def baseline_use_leo(self):
+        return self.cf["ambiguity"]["baseline_use_leo"]
+
     @ decorator_config
     def create_all_project_dir(self):
         os.makedirs(self.work_dir(),exist_ok=True)

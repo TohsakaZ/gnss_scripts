@@ -344,6 +344,7 @@ def edit_srifpod_combine(xml_file):
     if cfg.GlobalPodCfg.cf["process"]["ambfix"] == "true":
         grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode()) 
         grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
+    grt_xml.set_node_text(["ambiguity","baseline_use_leo"],cfg.GlobalPodCfg.baseline_use_leo())
 
     # Inputs Rinexo files
     second_length = 172800
