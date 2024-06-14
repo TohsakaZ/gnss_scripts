@@ -46,6 +46,22 @@ def upload(filelist,host,username,password,dst_dir):
             logger.error(traceback.format_exc())
             logger.error(f"Upload {f} Fail!!!!")
 
+def sftp_download(host,username,passwd,file,remote_dir,local_dir):
+    transport = paramiko.Transport((host,22))
+    transport.connect(username=username,password=passwd)
+
+    sftp = paramiko.SFTPClient.from_transport(transport)
+
+    
+    os.makedirs(local_dir,exist_ok=True)
+
+    try:
+        sftp.get(remote_dir+"/"+file,local_dir+"/"+file)
+        logger.info(f"Download {file} success!")
+    except Exception:
+        logger.error(traceback.format_exc())
+        logger.error(f"Download {file} fail!")
+    
 
 class multi_download:
 
@@ -149,7 +165,7 @@ def repeat_download(num =3):
 
                
 @repeat_download(num = 3)
-def ftp_download(domain,path,file_name,save_path):
+def ftp_download(domain,path,file_name,save_path,user=None,passwd=None):
 
     if not os.path.exists(save_path):
         os.makedirs(save_path)
@@ -160,7 +176,11 @@ def ftp_download(domain,path,file_name,save_path):
             if domain == "swarm-diss.eo.esa.int":
                 myftp.login('swarm0741','aphystio23')
             else:
-                myftp.login()
+                if user is None or passwd is None:
+                    myftp.login()
+                else:
+                    myftp.login(user,passwd)
+            
             myftp.cwd(path)
             remote_size = myftp.size(file_name)
             local_size = os.path.getsize(f"{save_path}/{file_name}")
@@ -174,7 +194,10 @@ def ftp_download(domain,path,file_name,save_path):
     logger.debug(f"begin download file {file_name}...")
     try:
         with ftplib.FTP(domain,timeout=30) as myftp:
-            logger.debug(myftp.login())
+            if user is None or passwd is None:
+                logger.debug(myftp.login())
+            else:
+                logger.debug(myftp.login(user,passwd))
             logger.debug(path)
             logger.debug(myftp.cwd(path))
             if file_name not in myftp.nlst():

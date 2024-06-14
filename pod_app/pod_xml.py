@@ -236,7 +236,7 @@ def edit_orbdif(xml_file):
 
     # general setting
     if only_convergence:
-        grt_xml.set_gen_beg(estimate_t)
+        grt_xml.set_gen_beg(estimate_t,estimate_t.hour(),estimate_t.minute())
     else:
         grt_xml.set_gen_beg(beg_t)
     grt_xml.set_gen_end(beg_t + time_length -1)
