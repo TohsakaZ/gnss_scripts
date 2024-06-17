@@ -159,7 +159,11 @@ class podConfig(basic_project_config):
         elif os.path.exists(value):
             return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
         else:
-            return []
+            multi_f = value.split()
+            for item in multi_f:
+                if not os.path.isfile(item):
+                    return []
+            return multi_f
 
     @decorator_config
     def sp3_ac(self):
@@ -178,10 +182,14 @@ class podConfig(basic_project_config):
         value = jinja2.Template(self.cf["sp3orb"].get("sp3_file","")).render(cfg=GlobalPodCfg)
         if os.path.isfile(value):
             return [value]
-        elif os.path.exists(value):
+        elif os.path.isdir(value):
             return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
         else:
-            return []
+            multi_f = value.split()
+            for item in multi_f:
+                if not os.path.isfile(item):
+                    return []
+            return multi_f
 
     @decorator_config
     def sp3orb_sp3_ac(self):
