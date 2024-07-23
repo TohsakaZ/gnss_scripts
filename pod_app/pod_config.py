@@ -44,6 +44,10 @@ class podConfig(basic_project_config):
         return self.project_info["rec_leo"]
 
     @decorator_config
+    def leo_kinematic(self):
+        return self.project_info["leo_kinematic"] == "true"
+
+    @decorator_config
     def leo_sp3(self):
         leo_dir = self.project_info["leo_sp3"]
         return [ os.path.join(leo_dir,f) for f in os.listdir(leo_dir) if os.path.isfile(os.path.join(leo_dir,f))] 

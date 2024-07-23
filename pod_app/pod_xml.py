@@ -289,9 +289,14 @@ def edit_srifpod_combine(xml_file):
     grt_xml.set_gen_rec(site_list)
     grt_xml.set_all_node_attribute(["gen","rec"],"proc_int",cfg.GlobalPodCfg.interval())    
     # Leo sites
-    grt_xml.add_node(["gen","rec"],\
-                     {"mode":"D","type":"leo","proc_int":f"{cfg.GlobalPodCfg.interval()}"},\
-                        cfg.GlobalPodCfg.rec_leo())
+    if cfg.GlobalPodCfg.leo_kinematic():
+        grt_xml.add_node(["gen","rec"],\
+                         {"mode":"K","type":"leo","proc_int":f"{cfg.GlobalPodCfg.interval()}"},\
+                            cfg.GlobalPodCfg.rec_leo())
+    else:
+        grt_xml.add_node(["gen","rec"],\
+                         {"mode":"D","type":"leo","proc_int":f"{cfg.GlobalPodCfg.interval()}"},\
+                            cfg.GlobalPodCfg.rec_leo())
     _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
     grt_xml.set_gen_sys(sys_list)
     grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
@@ -387,7 +392,11 @@ def edit_srifpod_leo(xml_file):
     beg_t = cfg.GlobalPodCfg.beg_day()
     grt_xml.set_gen_beg(beg_t)
     grt_xml.set_gen_end(beg_t+time_length-1,end_hour)
-    grt_xml.set_node_attribute(["gen","rec"],"mode","D")
+    
+    if cfg.GlobalPodCfg.leo_kinematic():
+        grt_xml.set_node_attribute(["gen","rec"],"mode","K")
+    else:
+        grt_xml.set_node_attribute(["gen","rec"],"mode","D")
     grt_xml.set_node_attribute(["gen","rec"],"type","leo")
     grt_xml.set_node_attribute(["gen","rec"],"proc_int",cfg.GlobalPodCfg.interval())
     grt_xml.set_node_text(["gen","rec"],cfg.GlobalPodCfg.rec_leo())
