@@ -312,6 +312,9 @@ class great_xml:
     def set_ambiguity_fix_dd_mode(self,value):
         self.set_node_text(["ambiguity","fix_dd_mode"],str(value))
 
+    def set_ambiguity_min_common_time(self,value):
+        self.set_node_text(["ambiguity","min_common_time"],str(value))
+
     def set_process_ambfix(self,value):
         self.set_node_attribute(["process"],"ambfix",value)
 

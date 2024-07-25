@@ -81,6 +81,10 @@ class podConfig(basic_project_config):
         return self.project_info.get("fix_dd_mode","ALL")
 
     @decorator_config
+    def min_common_time(self):
+        return self.cf["ambiguity"]["min_common_time"]  
+
+    @decorator_config
     def num_thread(self):
         return int(self.project_info.get("num_thread",1))
 

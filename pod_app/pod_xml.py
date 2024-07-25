@@ -345,11 +345,19 @@ def edit_srifpod_combine(xml_file):
     })
     grt_xml.set_force_model_text(judge_LEO,"eclipse_ratio",cfg.GlobalPodCfg.cf["LEO_force_model"]["eclipse_ratio"])
 
+    # Special for SWARM-C
+    def judeg_SWARM_C(ID):
+        return ID == "SWARM-C"
+    grt_xml.set_force_model_attribute(judeg_SWARM_C,"rt_update_noise",{
+        "pv":"1.0E-9",
+    })
+
     # Ambfix part
     if cfg.GlobalPodCfg.cf["process"]["ambfix"] == "true":
         grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode()) 
+        grt_xml.set_ambiguity_min_common_time(cfg.GlobalPodCfg.min_common_time())
         grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
-    grt_xml.set_node_text(["ambiguity","baseline_use_leo"],cfg.GlobalPodCfg.baseline_use_leo())
+        grt_xml.set_node_text(["ambiguity","baseline_use_leo"],cfg.GlobalPodCfg.baseline_use_leo())
 
     # Inputs Rinexo files
     second_length = 172800
