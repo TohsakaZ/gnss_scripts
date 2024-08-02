@@ -247,6 +247,7 @@ def edit_orbdif(xml_file):
     # orbdif settting
     grt_xml.set_node_text(["orbdif","trans"],cfg.GlobalPodCfg.trans())
     grt_xml.set_node_text(["orbdif","estimate_beg"],estimate_t.str_ymdhms())
+    grt_xml.set_node_text(["orbdif","rm_limit"],cfg.GlobalPodCfg.rm_limit())
 
 
     # inputs
@@ -256,11 +257,12 @@ def edit_orbdif(xml_file):
     else:
         grt_xml.set_input_sp3(sp3_file(beg_t-1,cfg.GlobalPodCfg,cfg.GlobalPodCfg.sp3_ac(),time_length+2))
 
+    postfix = cfg.GlobalPodCfg.orbdif_output_file()
     # outputs
     if only_convergence:
-        postfix="_convergence"
+        postfix+="_convergence"
     else:
-        postfix=""
+        postfix+=""
     grt_xml.set_output_orbdif(beg_t,'GRT',postfix=postfix,prefix_dir=cfg.GlobalPodCfg.pdu_dir())
     grt_xml.set_output_applog(f"{cfg.GlobalPodCfg.log_dir()}/LOGRT.log")
 

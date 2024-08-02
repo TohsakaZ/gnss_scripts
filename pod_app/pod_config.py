@@ -150,6 +150,10 @@ class podConfig(basic_project_config):
         return self.cf["orbdif"]["trans"]
 
     @decorator_config
+    def rm_limit(self):
+        return self.cf["orbdif"]["rm_limit"]
+
+    @decorator_config
     def orb_file(self):
         value = jinja2.Template(self.cf["orbdif"]["orb_file"]).render(cfg=GlobalPodCfg)
         if os.path.isfile(value):
@@ -180,6 +184,10 @@ class podConfig(basic_project_config):
     @decorator_config
     def orbdif_satsys(self):
         return self.cf["orbdif"]["sat_sys"]
+
+    @decorator_config
+    def orbdif_output_file(self):
+        return self.cf["orbdif"]["dif_file"]
 
     @decorator_config
     def sp3orb_sat_sys(self):
