@@ -22,6 +22,7 @@ from utils.config import decorator_config
 from utils.gnss_time import gnss_time
 from utils.merge_ultra import merge_ultra_func
 from utils.decorator import process_logger_decorator
+from utils.xml_parse import great_xml
 
 
 logger = logging.getLogger("main.ppp_main")
@@ -54,7 +55,7 @@ class ppp_config(basic_project_config):
 
     @decorator_config
     def work_dir(self,gnsst):
-        return jinja2.Template(super().work_dir()).render(t=gnsst)
+        return jinja2.Template(self.project_info["work_dir"]).render(t=gnsst)
 
     @decorator_config
     def satsys(self):
@@ -77,12 +78,20 @@ class ppp_config(basic_project_config):
         return self.project_info["bin_dir"]
 
     @decorator_config
+    def pdu_dir(self,gnss_t):
+        return jinja2.Template(self.project_info["pdu_dir"]).render(t=gnss_t)
+
+    @decorator_config
+    def log_dir(self,gnss_t):
+        return jinja2.Template(self.project_info["journal_dir"]).render(t=gnss_t)
+
+    @decorator_config
     def ifcb_zero(self):
-        if self.project_info.get("ifcb_zero","False") == "True":
+        if self.project_info.get("ifcb_zero","False").upper() == "True":
             return True
     
     def use_ultra_sp3(self):
-        if self.project_info.get("use_ultra_sp3","False") == "True":
+        if self.project_info.get("use_ultra_sp3","False").upper() == "True":
             return True
         else:
             return False
@@ -101,14 +110,14 @@ class ppp_config(basic_project_config):
 
     @decorator_config
     def lite_tb(self):
-        if self.project_info.get("lite_tb","False")=="True":
+        if self.project_info.get("lite_tb","False").upper()=="TRUE":
             return True
         else:
             return False
 
     @decorator_config
     def use_rt_clk(self):
-        if self.project_info.get("use_rt_clk","False") == "True":
+        if self.project_info.get("use_rt_clk","False").upper() == "TRUE":
             return True
         else:
             return False
@@ -129,6 +138,13 @@ class ppp_config(basic_project_config):
     @decorator_config
     def parallel_num(self):
         return int(self.project_info.get("parallel_num",1))
+
+    @ decorator_config
+    def create_all_project_dir(self,gnss_t):
+        pass
+        #os.makedirs(self.work_dir(gnss_t),exist_ok=True)
+        #os.makedirs(self.pdu_dir(gnss_t),exist_ok=True)
+        #os.makedirs(self.log_dir(gnss_t),exist_ok=True)
 
 class gnss_ppp:
 
@@ -164,8 +180,10 @@ class gnss_ppp:
         def work_dir_func():
             return work_dir
         self.config.work_dir = work_dir_func
-        if not os.path.exists(self.config.work_dir()):
-            os.makedirs(self.config.work_dir())
+
+        os.makedirs(work_dir,exist_ok=True)
+        os.makedirs(work_dir+"/result",exist_ok=True)
+        os.makedirs(work_dir+"/logger",exist_ok=True)
 
        
     def set_AC(self,ac):
@@ -182,10 +200,8 @@ class gnss_ppp:
         self.gnss_files = {
             "dcb": dcb_triple_file(self.t, self.config),
             "nav": nav_file(self.t,self.config),
-            "snx": snx_file(time_premon, self.config),
-            "sp3": sp3_file(self.t, self.config, AC=self.AC),
-            "sp3_pre": sp3_file(time_pre, self.config, AC=self.AC),
-            "sp3_post": sp3_file(time_post, self.config, AC=self.AC),
+            "snx": snx_file(self.t, self.config),
+            "sp3": sp3_file(self.t-1 , self.config, AC=self.AC,time_length=3),
             "clk": clk_file(self.t, self.config, AC=self.AC),
         } 
 
@@ -208,13 +224,10 @@ class gnss_ppp:
     @process_logger_decorator(logger,"Copy system data")
     def copy_sysfile(self):
 
-        ## copy sys data
-        sys_files = [f for f in os.listdir(self.config.sys_dir()) ]
-        for f in sys_files:
-            copyfile(self.config.sys_dir()+"/"+f,self.config.work_dir()+"/"+f)
-
         # choose the right site list file
-        movefile(self.config.work_dir()+"/"+self.config.site_list_filename(),self.config.work_dir()+"/site_list",exist_ignore=False)
+        copyfile(self.config.site_list_filename(),self.config.work_dir()+"/site_list",exist_ignore=False)
+
+        copyfile(self.config.sys_dir()+"/"+f"{self.ppp_type}.xml",self.config.work_dir()+"/"+f"{self.ppp_type}.xml")
 
         #if "R" in self.satsys :
         #    movefile(self.config.work_dir()+"/"+"site_list_TRIMBLE",self.config.work_dir()+"/"+"site_list")
@@ -223,39 +236,13 @@ class gnss_ppp:
     @process_logger_decorator(logger,"Prepare PPP data")
     def prepare_data(self):
         
-        #copy gnssfiles
-        for gnss_type in self.gnss_files.keys():
-            try:
-                self.gnss_files[gnss_type].copy2dstdir(self.config.work_dir())
-            except Exception as e:
-                if gnss_type != "sp3_post":
-                    error_info = f"Can't Get the GNSS data! {gnss_type}:{self.gnss_files[gnss_type].src_files[0]}"
-                    if gnss_type.find("sp3") != -1 or gnss_type.find("clk") != -1:
-                        raise upd_eph_error(error_info)
-                    else:
-                        raise RuntimeError(error_info) from e
-                else:
-                    continue
-
-        # copy upd files
-        if "fix" in self.ppp_type:
-            for upd_f in self.upd_files:
-                copyfile(self.config.upd_dir()+f"/{upd_f}",self.config.work_dir()+f"/{upd_f}",exist_ignore=False)
-
-        # copy ifcb files
-        if "triple" in self.ppp_type:
-            copyfile(self.config.upd_dir()+f"/{self.ifcb_file}",self.config.work_dir()+f"/{self.ifcb_file}",exist_ignore=False)
-
         # copy sys files
         self.copy_sysfile()
         
         #read site_list
         self.sites = read_sitelist(self.config.work_dir()+"/site_list")
 
-        # copy obs and log files
-        self.all_obsfiles = obs_file(self.t,self.sites,self.config,hour=True)
-        #self.sites = all_obsfiles.copy2dstdir(self.config.work_dir())
-
+        # copy obs log files
         if not self.config.lite_tb():
             os.chdir(self.config.work_dir())
             if not os.path.exists("./log_tb"):
@@ -292,142 +279,82 @@ class gnss_ppp:
         os.chdir(self.config.work_dir())
 
         ### Change xml file
-        tree = et.parse(f"{self.ppp_type}.xml")
-        root = tree.getroot()
+        grt_xml = great_xml(f"{self.ppp_type}.xml")
 
-        gen = root.find("gen")
-        beg = gen.find("beg")
-        end = gen.find("end")
-        beg.text = f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 00:00:00"
-        end.text =  f"{self.t.str_year()}-{self.t.str_month()}-{self.t.str_day()} 06:00:00"
-        interval = gen.find("int")
-        interval.text = str(self.config.interval())
-        
-        sys = gen.find("sys")
-
-        sys.text = " ".join([ sat_system(sys) for sys in self.sys]) 
-        rec = gen.find("rec")
-        rec.text = ""
         #crd = gen.find("crd")
-        sites_crd = read_snxfile(self.gnss_files["snx"].src_files[0],site_list) 
+        sites_crd = read_snxfile(" ".join(self.gnss_files["snx"].get_abspath_filelist()),site_list)
 
+        # Generaal node
+        grt_xml.set_gen_beg(self.t)
+        grt_xml.set_gen_end(self.t)
+        grt_xml.set_gen_interval(self.config.interval())
+        grt_xml.set_gen_sys([sat_system(sys) for sys in self.sys])
 
-        inputs = root.find("inputs")
         if "fix" in self.ppp_type:
-            upd = inputs.find("upd")
-            upd.text = " ".join(self.upd_files)
-        rinexo = inputs.find("rinexo")
-        rinexo.text = ""
-        rinexc = inputs.find("rinexc")
-        rinexc.text = self.gnss_files["clk"].src_files[0]
-        if self.rt_clk:
-            rinexc.text = self.rt_clk
-        rinexn = inputs.find("rinexn")
-        rinexn.text = self.gnss_files["nav"].src_files[-1]
+            grt_xml.set_node_text(["inputs","upd"]," ".join(self.upd_files))
 
-        rinex_sp3 = inputs.find("sp3")
-        #rinex_sp3.text = f" {self.gnss_files["sp3"].src_files[0]} {self.gnss_files["sp3_pre"].src_files[0]} {self.gnss_files["sp3_post"].src_files[0]} "                      
-        sp3 = self.gnss_files["sp3"]
-        sp3_pre = self.gnss_files["sp3_pre"]
-        sp3_post = self.gnss_files["sp3_post"]
-        rinex_sp3.text = f" {sp3.src_files[0]} {sp3_pre.src_files[0]} {sp3_post.src_files[0] } "
+        # Inputs node
+        grt_xml.set_input_clk(self.gnss_files["clk"])
+        if self.rt_clk:
+            grt_xml.set_node_text(["inputs","cas"],self.rt_clk)
+        if self.config.use_rt_clkfile():
+            grt_xml.set_node_text(["inputs","cas"],self.config.use_rt_clkfile())
+
+        grt_xml.set_input_nav(self.gnss_files["nav"])
+
+        grt_xml.set_input_sp3(self.gnss_files["sp3"])
 
         if self.config.use_ultra_sp3():
             ultra_list = merge_ultra_func(self.config.work_dir(),self.config,self.t,1,"wum_ultra")
-            rinex_sp3.text =" ".join(ultra_list)
-        
+            grt_xml.set_node_text(["inputs","sp3"]," ".join(ultra_list))
+
         if self.config.use_rt_sp3():
-            rinex_sp3.text = self.config.use_rt_sp3()
+            grt_xml.set_node_text(["inputs","sp3"],self.config.use_rt_sp3())
+
         if self.config.use_rt_orb():
-            rinex_sp3.text = ""
-            srif_orb =inputs.find("orb")
-            srif_orb.text= self.config.use_rt_orb()
-        
-        if self.config.use_rt_clkfile():
-            rinexc.text = self.config.use_rt_clkfile()
+            grt_xml.set_node_text(["inputs","sp3"],"")
+            grt_xml.set_node_text(["inputs","orb"],self.config.use_rt_orb())
 
-        turboedit = root.find("turboedit")
-        if self.config.lite_tb():
-            turboedit.attrib["lite_mode"]="true"
-        else:
-            turboedit.attrib["lite_mode"]="false"
-            
-
-        rinex_snx = inputs.find("sinex")
-        rinex_snx.text = self.gnss_files["snx"].src_files[0]
-
-        biabern = inputs.find("biabern")
-        biabern.text = ""
-        for dcb_f in self.gnss_files["dcb"].src_files:
-            biabern.text += f" {dcb_f} "
-
+        grt_xml.set_input_snx(self.gnss_files["snx"])
+        grt_xml.set_input_dcb(self.gnss_files["dcb"])
         if "triple" in self.ppp_type:
-            ifcb = inputs.find("ifcb")
-            ifcb.text = self.ifcb_file
-            biabern.text += f" {self.gnss_files['dcb_triple'].src_files[0] } "
-            
+            grt_xml.set_node_text(["inputs","ifcb"],self.ifcb_file)
+            grt_xml.set_input_dcb(self.gnss_files["dcb_triple"])
+        
 
-        receivers = root.find("receiver")
-        receivers.text = "\n"
-        receivers.clear()
-        parameters = root.find("parameters")
-        parameters.text = "\n"
-        parameters.clear()
-        count = 0
-        site_ofile_table = {}
-        file_list = os.listdir(self.config.obs_dir(self.t))
-        for f in file_list:
-            if f[-1]=="o" or f[-3:]=="rnx":
-                site_ofile_table.setdefault(f[:4].upper(),[]).append(f)
-            site_ofile_table.setdefault(f[:4].upper(),[]).append(f)
+        # Turboedit node
+        if self.config.lite_tb():
+            grt_xml.set_node_attribute(["turboedit"],"lite_mode","true")
+        else:
+            grt_xml.set_node_attribute(["turboedit"],"lite_mode","false")
+            
+        # Receiver and obs and paramters
+        grt_xml.set_input_rno_by_site(self.config.obs_dir,site_list,self.t)
+        grt_xml.set_gen_rec(site_list)
         for i,site in enumerate(site_list):
-            if site_ofile_table.get(site.upper(),None) is None:
-                logger.info(f"Can't find site {site} observation files")
-                continue
-            new_site_par = et.Element("STA",{"sigCLK":"9000","sigZTD":"0.201","sigPOS":"100_100_100","sigTropPd":"0.015"})
-            new_site_par.set("ID",site.upper())
-            new_site_par.tail = "\n"
-            parameters.append(new_site_par)
+
+            grt_xml.add_node(["parameters","STA"],
+                             {"ID": site.upper(),"sigCLK":"9000","sigZTD":"0.201","sigPOS":"100_100_100","sigTropPd":"0.015"},"")
 
             if sites_crd.get(site):
-                new_rec = et.Element("rec")
-                new_rec.set("id",site.upper())
-                new_rec.set("X",str(sites_crd[site][0])) 
-                new_rec.set("Y",str(sites_crd[site][1])) 
-                new_rec.set("Z",str(sites_crd[site][2])) 
-                new_rec.tail="\n"
-                receivers.append(new_rec)
+                grt_xml.add_node(["receiver","rec"],
+                                 {"id": site.upper(),"X":str(sites_crd[site][0]),"Y":str(sites_crd[site][1]),"Z":str(sites_crd[site][2])},"")
 
-            rec.text += f" {site.upper()} "
-            #rinexo.text += f" {site.lower()}{self.t.str_doy()}0.{self.t.str_yr()}o " 
-            rinexo.text +=f" {' '.join([ os.path.join(self.config.obs_dir(self.t),item) for item in site_ofile_table[site.upper()]])} "
-            if  (count+1) % 5 == 0:
-                rec.text += "\n"
-                rinexo.text += "\n"
-            count +=1
-
-        process = root.find("process")
         #TODO: its information should be setted from ini file
-        process.attrib["sysbias_model"]="AUTO+WHIT"
+        grt_xml.set_node_attribute(["process",],"sysbias_model","AUTO+WHIT")
 
-        outputs = root.find("outputs")
+        # Outputs node 
         zero_tail = ""
         if ifcb_zero:
             zero_tail = "_zero"
-        log = outputs.find("log")
-        log.text = f" LOGRT_{outfile_name}.log "
-        ppp = outputs.find("ppp")
-        ppp.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.ppp{zero_tail}"
-        enu= outputs.find("enu")
-        enu.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.enu{zero_tail} "
-        flt= outputs.find("flt")
-        flt.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.flt{zero_tail}"
-        recover = outputs.find("recover")
-        recover.text = f" $(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.res{zero_tail}"
+        grt_xml.set_output_applog(f"logger/LOGRT_{outfile_name}.log ")
+        grt_xml.set_node_text(["outputs","ppp"],f"result/$(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.ppp{zero_tail}")
+        grt_xml.set_node_text(["outputs","enu"],f"result/$(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.enu{zero_tail}")
+        grt_xml.set_node_text(["outputs","flt"],f"result/$(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.flt{zero_tail}")
+        grt_xml.set_node_text(["outputs","recover"],f"result/$(rec)_{self.t.str_yeardoy()}_{self.sys}_{self.ppp_type}.res{zero_tail}")
 
 
-
-        tree.write(outfile_name)
+        grt_xml.write(outfile_name)
 
 
 
@@ -439,7 +366,7 @@ class gnss_ppp:
  
         thread_list = []
         with ThreadPoolExecutor(max_workers=self.ppp_num) as pool:
-            cmd_list  = [f"{self.config.bin_dir()}/great_ppplsq -x ppp_{i+1:02}.xml > ppp_{i+1:02}_stdout.log 2>&1" for i in range(self.ppp_num)]
+            cmd_list  = [f"{self.config.bin_dir()}/great_ppplsq -x ppp_{i+1:02}.xml > {self.config.work_dir()}/logger/ppp_{i+1:02}.std_out 2>&1" for i in range(self.ppp_num)]
             #all_works = [pool.submit(run,cmd_list[i],ipnode = self.ipnode,log_info=True) for i in range(self.ppp_num)]
             all_works = [pool.submit(os.system,cmd_list[i]) for i in range(self.ppp_num)]
 

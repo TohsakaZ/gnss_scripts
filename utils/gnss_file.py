@@ -70,7 +70,7 @@ class gnss_file(ABC):
 
     def copy2dstdir(self,dst_dir,overwrite=True,exist_ignore=True):
 
-        self.download()
+        #self.download()
         
         for idx,src_f in enumerate(self.src_files):
             copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,overwrite=overwrite,exist_ignore=exist_ignore)
@@ -170,7 +170,7 @@ class obs_file(gnss_file):
 
     def copy2dstdir(self, dst_dir,overwrite=True):
         
-        self.download()
+        #self.download()
 
         #sites = [src[:-1]+"o" for src in self.src_files]
         sites = self.obsfile_list
@@ -238,6 +238,8 @@ class obs_file(gnss_file):
                     self.save_dir.append(self.obs_save_dir(gnsst))
                 else:
                     logger.debug(f"Can't find this site:{site} source:{self.source} time:{gnsst.str_yeardoy()} in ftpserver!")
+
+        return download_sites
  
     def download(self,thread_num=5):
         logger.info(f"Begin download {self.__class__.__name__}")

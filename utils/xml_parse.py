@@ -62,6 +62,7 @@ class great_xml:
                 father.append(et.Element(n))
             father = father.find(n)
         new_node = et.Element(node_list[-1],attrib=attrib)
+        new_node.tail='\n'+"    "*len(node_list)
         new_node.text = f" {text} "
         father.append(new_node)
         
@@ -216,7 +217,7 @@ class great_xml:
         self.set_node_text(["inputs","cas"]," ".join(clk_f.get_abspath_filelist()))
 
     def set_input_nav(self,nav_f):
-        nav_text = " ".join(nav_f.get_abspath_filelist())
+        nav_text = f"\n{'       '*2}".join(nav_f.get_abspath_filelist())
         self.set_node_text(["inputs","rnn"],nav_text)
 
     def set_input_ics(self,t):
@@ -244,7 +245,7 @@ class great_xml:
         self.set_node_text(["inputs","dcb"]," ".join(dcb_f.get_abspath_filelist()))
 
     def set_input_rno_by_site(self,obs_dir_func,site_list,t,time_length=1):
-        self.set_node_text(["inputs","rno"],"\n".join([ os.path.join(obs_dir_func(t+i),get_obsfilename(site,t+i)) for i in range(time_length) for site in site_list ]))
+        self.set_node_text(["inputs","rno"],f"\n{'      '*2}".join([ os.path.join(obs_dir_func(t+i),get_obsfilename(site,t+i)) for i in range(time_length) for site in site_list ]))
 
     def set_input_rno_by_sitedir(self,obs_dir_func,site_list,t,time_length=1):
         obsf_list=[]
@@ -259,7 +260,7 @@ class great_xml:
             for site in site_list:
                 if site_ofile_table.get(site.upper(),None):
                     obsf_list+=site_ofile_table[site.upper()]
-        self.set_node_text(["inputs","rno"],"\n".join(obsf_list))
+        self.set_node_text(["inputs","rno"],f"\n{'  '*2}".join(obsf_list))
 
     def set_input_rno_by_obsf(self,obs_f):
         self.set_node_text(["inputs","rno"]," ".join(obs_f.get_abspath_filelist()))

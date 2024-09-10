@@ -319,7 +319,8 @@ def edit_srifpod_combine(xml_file):
     grt_xml.set_force_model_attribute(judge_GNSS,"integrator",{
         "step_in":f"{min(60,int(update_orb_interval))}",
         "step_out":update_orb_interval,
-        "rt_update_interval": cfg.GlobalPodCfg.cf["GNSS_force_model"]["update_oi_interval"]
+        "rt_update_interval": cfg.GlobalPodCfg.cf["GNSS_force_model"]["update_oi_interval"],
+        "init_time": cfg.GlobalPodCfg.cf["GNSS_force_model"]["init_oi_interval"],
     })
     grt_xml.set_force_model_attribute(judge_GNSS,"rt_update_noise",{
         "pv":cfg.GlobalPodCfg.cf["GNSS_force_model"]["rndwk_sat_vel"],
@@ -337,7 +338,8 @@ def edit_srifpod_combine(xml_file):
     grt_xml.set_force_model_attribute(judge_LEO,"integrator",{
         "step_in":f"{min(5,int(update_orb_interval))}",
         "step_out":update_orb_interval,
-        "rt_update_interval": cfg.GlobalPodCfg.cf["LEO_force_model"]["update_oi_interval"]
+        "rt_update_interval": cfg.GlobalPodCfg.cf["LEO_force_model"]["update_oi_interval"],
+        "init_time": cfg.GlobalPodCfg.cf["LEO_force_model"]["init_oi_interval"],
     })
     grt_xml.set_force_model_attribute(judge_LEO,"rt_update_noise",{
         "pv":cfg.GlobalPodCfg.cf["LEO_force_model"]["rndwk_sat_vel"],

@@ -46,6 +46,21 @@ def upload(filelist,host,username,password,dst_dir):
             logger.error(traceback.format_exc())
             logger.error(f"Upload {f} Fail!!!!")
 
+def sftp_upload(host,username,passwd,file,remote_dir,local_dir):
+    transport = paramiko.Transport((host,22))
+    transport.connect(username=username,password=passwd)
+
+    sftp = paramiko.SFTPClient.from_transport(transport)
+
+    try:
+
+        sftp.put(local_dir+"/"+file,remote_dir+"/"+file)
+
+        logger.info(f"Upload {file} success!")
+    except Exception:
+        logger.error(traceback.format_exc())
+        logger.error(f"Upload {file} fail!")
+
 def sftp_download(host,username,passwd,file,remote_dir,local_dir):
     transport = paramiko.Transport((host,22))
     transport.connect(username=username,password=passwd)
