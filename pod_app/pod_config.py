@@ -161,7 +161,7 @@ class podConfig(basic_project_config):
         elif os.path.exists(value):
             return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
         else:
-            raise KeyError("orb_file key value error")
+            raise KeyError("orb_file key value error, key value is: ",value)
 
     @decorator_config
     def sp3_file(self):
