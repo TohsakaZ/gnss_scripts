@@ -141,16 +141,16 @@ class obs_file(gnss_file):
             return False
 
     def init_filename(self,config):
-        self.domain = WHU_DOMAIN
-        self.method = FTP
-        #self.domain = CDDIS_HTTP_DOMAIN 
-        #self.method = HTTP
+        #self.domain = WHU_DOMAIN
+        #self.method = FTP
+        self.domain = CDDIS_HTTP_DOMAIN 
+        self.method = HTTP
         self.obs_save_dir = config.obs_dir
         def temp_path(t):
             #if self.source == "mgex" and t.year() < 2017:
             #    return f"/gnss/data/campaign/mgex/daily/rinex3/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
             if not self.is_hour:
-                return f"/pub/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
+                return f"/gps/data/daily/{t.year()}/{t.str_doy()}/{t.str_yr()}d"
             else:
                 return f"/gnss/data/highrate/{t.year()}/{t.str_doy()}/" 
         self.obs_ftp_path = temp_path
@@ -455,10 +455,11 @@ class sp3_file(gnss_file):
             else:
                 self.src_files.append(f"GFZ0MGXRAP_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            #self.domain = CDDIS_HTTP_DOMAIN
-            self.domain = WHU_DOMAIN
-            self.method = FTP
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            #self.domain = WHU_DOMAIN
+            #self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "wum":
@@ -468,10 +469,11 @@ class sp3_file(gnss_file):
             else:
                 self.src_files.append(f"WUM0MGXFIN_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
                 self.zip_files.append(self.src_files[-1]+".gz")
-            self.address.append(f"/pub/gps/products/{self.t.gwk()}")
-            #self.domain =  CDDIS_HTTP_DOMAIN
-            self.domain = WHU_DOMAIN
-            self.method = FTP
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain =  CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            #self.domain = WHU_DOMAIN
+            #self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "wum_ultra":
@@ -531,7 +533,12 @@ class snx_file(gnss_file):
     def init_filename(self,config):
         # number of files = 1
         snx_t = self.t - self.t.gwkd()
-        snx_zipfilename = f"IGS0OPSSNX_{snx_t.str_year()}{snx_t.str_doy()}0000_07D_07D_CRD.SNX.gz"
+        if snx_t.gwk() <= 2237:
+            "igs22P2237.snx.Z"
+            snx_zipfilename = f"igs{snx_t.str_yr()}P{snx_t.gwk()}.snx.Z"
+        else:
+            snx_zipfilename = f"IGS0OPSSNX_{snx_t.str_year()}{snx_t.str_doy()}0000_07D_07D_CRD.SNX.gz"
+
         snx_srcfilename = f"igs{self.t.str_yr()}P{self.t.gwk()}.snx"
         if snx_srcfilename in self.src_files:
             return
@@ -539,9 +546,11 @@ class snx_file(gnss_file):
         self.src_files.append(snx_srcfilename)
 
         self.zip_files.append(snx_zipfilename)
-        self.address.append(f"/pub/gps/products/{self.t.gwk()}" )
-        self.domain = WHU_DOMAIN
-        self.method = FTP
+        self.address.append(f"/gps/products/{self.t.gwk()}" )
+        self.domain = CDDIS_HTTP_DOMAIN
+        self.method = HTTP
+        #self.domain = WHU_DOMAIN
+        #self.method = FTP
         self.save_dir.append(config.snx_dir(self.t))
 
 class dcb_triple_file(gnss_file):
@@ -566,21 +575,21 @@ class nav_file(gnss_file):
         
         self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}n.gz") 
         self.src_files.append(self.zip_files[-1][:-3])
-        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
+        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
         self.save_dir.append(config.nav_dir(self.t))
 
         self.zip_files.append(f"brdc{self.t.str_doy()}0.{self.t.str_yr()}g.gz")
         self.src_files.append(self.zip_files[-1][:-3])
-        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
+        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
         self.save_dir.append(config.nav_dir(self.t))
 
         self.zip_files.append(f"BRDM00DLR_S_{self.t.str_yeardoy()}0000_01D_MN.rnx.gz")
         self.src_files.append(f"brdm{self.t.str_doy()}0.{self.t.str_yr()}p")
-        self.address.append(f"/pub/gps/data/daily/{self.t.year()}/brdc")
+        self.address.append(f"/gps/data/daily/{self.t.year()}/brdc")
         self.save_dir.append(config.nav_dir(self.t))
 
-        self.domain = WHU_DOMAIN
-        self.method = FTP
+        self.domain = CDDIS_HTTP_DOMAIN
+        self.method = HTTP
        
 class dcb_file(gnss_file):
 

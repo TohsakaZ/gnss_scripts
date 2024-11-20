@@ -237,7 +237,9 @@ if __name__ == "__main__":
     # MAIN
     #test_main()
     #test_update_eop()
-    print(mjd2ymd(60520))
+    #print(gnss_time(59223).str_ymd())
+    print(gnss_time(2021,1).mjd)
+    print(gnss_time(2024,1).mjd)
     #print(mjd2ymd(60258))
     #cfg = data_config(configfile="../config/download_srif.ini")
     #update_eop(2021,4,cfg)

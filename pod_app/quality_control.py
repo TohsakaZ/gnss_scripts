@@ -57,7 +57,7 @@ class filter_pod():
         except Exception as e:
             raise ValueError("Input arugments error!")
         self.t=args[0]
-        self.work_dir=cfg.GlobalPodCfg.work_dir(self.t)
+        self.work_dir=cfg.GlobalPodCfg.work_dir()
         self.log_dir=cfg.GlobalPodCfg.logtb_dir(self.t)
         self.obs_dir=cfg.GlobalPodCfg.obs_dir(self.t)
         self.syschar=''

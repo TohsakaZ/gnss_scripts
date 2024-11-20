@@ -47,8 +47,8 @@ class gnss_pod():
 
         self.syschar,self.syslist=sat_sys(self.satsys)
         self.site_list=read_sitelist(os.path.join(self.sys_dir,cfg.GlobalPodCfg.site_list_file()))
-        self.work_dir = cfg.GlobalPodCfg.work_dir(self.t)
-        self.pdu_dir= cfg.GlobalPodCfg.pdu_dir(self.t)
+        self.work_dir = cfg.GlobalPodCfg.work_dir()
+        self.pdu_dir= cfg.GlobalPodCfg.pdu_dir()
 
         self.xmldir = self.work_dir + '/xml'
         self.applogdir = self.work_dir + '/app_log'
@@ -84,7 +84,7 @@ class gnss_pod():
         log_tbdir=self.work_dir+'/log_tb'
         create_dir(log_tbdir)
 
-        if cfg.GlobalPodCfg.lite_tb() !="true":
+        if cfg.GlobalPodCfg.read_ofile_mode() !="REALTIME":
             logFiles = [f for f in os.listdir(self.logtb_dir) if os.path.splitext(f)[1]=='.log' and f[:4] in self.site_list]
             for f in logFiles:
                 copyfile(self.logtb_dir+ '/' + f, log_tbdir+'/'+f)
@@ -340,7 +340,7 @@ class gnss_pod():
         copyfile(self.sys_dir+'/turboedit12.xml',f'{self.xmldir}/turboedit12.xml')
 
         logger.info('Begin repair clock......')
-        if self.time_length == 1 or self.prepare_type=="clock_repair":
+        if self.prepare_type=="clock_repair":
             sites_no_clockpair=[]
             for site in self.site_list:
                 if os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t))) and \
@@ -356,13 +356,14 @@ class gnss_pod():
         if self.prepare_type == "clock_repair":
             return
         
-        if cfg.GlobalPodCfg.lite_tb() !="true":
+        if cfg.GlobalPodCfg.read_ofile_mode() !="REALTIME":
             tb_main(self.t,f'{self.xmldir}/turboedit12.xml',self.site_list)
         else:
             logger.info("Skipp for log  tb for lite_tb option is true")
 
         # copy file, only need to copy log file and slr file
         os.chdir(self.work_dir)
+
         self.copy_log_file()
         self.copy_slr_file()
         logger.info("Prepare_data: Prepare data has finished!")
@@ -370,14 +371,14 @@ class gnss_pod():
         # edit xml file, only need to edit gns_pod.xml, pce.xml, orbsp3.xml, slr.xml, clkdif.xml
         os.chdir(self.work_dir)
         self.edit_gnspod_xml("")
-        copyfile(self.sys_dir+'/slr.xml',f'{self.xmldir}/slr.xml')
-        copyfile(self.sys_dir+'/orbsp3.xml',f'{self.xmldir}/orbsp3.xml')
-        copyfile(self.sys_dir+'/pce.xml',f'{self.xmldir}/pce.xml')
-        copyfile(self.sys_dir+'/clkdif.xml',f'{self.xmldir}/clkdif.xml')
-        podxml.edit_xml(self.t,f"{self.xmldir}/slr.xml")
-        podxml.edit_xml(self.t,f"{self.xmldir}/orbsp3.xml")
-        podxml.edit_pce(self.t,self.site_list,self.gnss_files,f"{self.xmldir}/pce.xml")
-        podxml.edit_clkdif(self.t,f"{self.xmldir}/clkdif.xml",300,"G01")
+        #copyfile(self.sys_dir+'/slr.xml',f'{self.xmldir}/slr.xml')
+        #copyfile(self.sys_dir+'/orbsp3.xml',f'{self.xmldir}/orbsp3.xml')
+        #copyfile(self.sys_dir+'/pce.xml',f'{self.xmldir}/pce.xml')
+        #copyfile(self.sys_dir+'/clkdif.xml',f'{self.xmldir}/clkdif.xml')
+        #podxml.edit_xml(self.t,f"{self.xmldir}/slr.xml")
+        #podxml.edit_xml(self.t,f"{self.xmldir}/orbsp3.xml")
+        #podxml.edit_pce(self.t,self.site_list,self.gnss_files,f"{self.xmldir}/pce.xml")
+        #podxml.edit_clkdif(f"{self.xmldir}/clkdif.xml")
         logger.info("Prepare_data: Edit all xml files has finished!")
 
     def clear_work_data(self):
@@ -492,16 +493,16 @@ class gnss_pod():
         FP = filter_pod(self.t)
         logger.info("*"*10+"POD ICS INIT"+"*"*10)
         self.run_great(self.cmd_gnspod("great_preedit"))
-        self.run_great(self.cmd_gnspod("great_oi"))
-        self.run_great(self.cmd_gnspod("great_orbfit"))
-        self.quality_control(FP,'brd',True)
-        podxml.edit_antenna('xml/pce.xml','xml/gns_pod.xml')
-        self.run_great(self.cmd_gnspod("great_oi"))
-        self.backup_applog(0)
-
         if self.prepare_type == "prepare_ics":
             logger.info(f"Prepare type: {self.prepare_type}, process finish.")
             return
+
+        self.run_great(self.cmd_gnspod("great_oi"))
+        self.run_great(self.cmd_gnspod("great_orbfit"))
+        self.quality_control(FP,'brd',True)
+        #podxml.edit_antenna('xml/pce.xml','xml/gns_pod.xml')
+        self.run_great(self.cmd_gnspod("great_oi"))
+        self.backup_applog(0)
 
         if self.prepare_type == "srif":
             self.srif_process()

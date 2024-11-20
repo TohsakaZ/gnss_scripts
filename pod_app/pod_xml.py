@@ -2,6 +2,7 @@
 
 import logging
 import pod_app.pod_config as cfg
+import ast
 from utils.gnss_file import *
 from utils.xml_parse import *
 from utils.file_operation import read_sitelist,sat_sys
@@ -54,7 +55,7 @@ def edit_xml(t,fname):
         grt_xml.set_gen_beg(t)
         grt_xml.set_gen_end(t+time_length-1)
         grt_xml.set_gen_sys(sys_list)
-        grt_xml.set_input_slr([f for f in os.listdir(cfg.GlobalPodCfg.work_dir(t)+'/slr')])
+        grt_xml.set_input_slr([f for f in os.listdir(cfg.GlobalPodCfg.work_dir()+'/slr')])
         grt_xml.set_input_orb(t)
         grt_xml.set_input_ics(t)
         grt_xml.set_output_slr(t)
@@ -97,7 +98,7 @@ def edit_pce(t,site_list,gnss_files,fname):
     grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,site_list,t,time_length)
     grt_xml.set_input_nav(gnss_files["nav"])
     #grt_xml.set_input_sp3(self.gnss_files["sp3"])
-    pdu_dir = cfg.GlobalPodCfg.pdu_dir(t)
+    pdu_dir = cfg.GlobalPodCfg.pdu_dir()
     grt_xml.set_node_text(["inputs","sp3"]," ".join([os.path.join(pdu_dir[:-8],(t-1+i).str_yeardoy(),grt_sp3_rap_name(t-1+i)) for i in range(3)]))
 
     sys_dir = cfg.GlobalPodCfg.sys_dir()
@@ -350,11 +351,14 @@ def edit_srifpod_combine(xml_file):
     grt_xml.set_force_model_text(judge_LEO,"eclipse_ratio",cfg.GlobalPodCfg.cf["LEO_force_model"]["eclipse_ratio"])
 
     # Special for SWARM-C
-    def judeg_SWARM_C(ID):
-        return ID == "SWARM-C"
-    grt_xml.set_force_model_attribute(judeg_SWARM_C,"rt_update_noise",{
-        "pv":"1.0E-9",
-    })
+    for k,v in ast.literal_eval(cfg.GlobalPodCfg.cf["LEO_force_model"]["specific_vel"]).items():
+        def judge_C(ID):
+            return ID == k
+        grt_xml.set_force_model_attribute(judge_C,"rt_update_noise",{
+            "pv":v,
+        })
+
+        
 
     # Ambfix part
     if cfg.GlobalPodCfg.cf["process"]["ambfix"] == "true":
@@ -669,7 +673,7 @@ def edit_gnspod(process,t,site_list,cfname,gnss_files,prepare_type,loop=0):
     grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,site_list,t,time_length)
     grt_xml.set_input_flg([])
     if not 'clockrepair' in process:
-        logFiles = [f for f in os.listdir(cfg.GlobalPodCfg.work_dir(t)+'/log')]
+        logFiles = [f for f in os.listdir(cfg.GlobalPodCfg.work_dir()+'/log')]
         grt_xml.set_input_flg(logFiles)
 
     grt_xml.write()

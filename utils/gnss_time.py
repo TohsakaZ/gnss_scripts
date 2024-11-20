@@ -112,9 +112,9 @@ class gnss_time:
 		self.mjd = 0
 		if len(args) == 0:
 			gmt = time.gmtime()
+			self.mjd = ydoy2mjd(gmt.tm_year, gmt.tm_yday)
 		elif len(args) == 1:
 			self.mjd = float(args[0])
-			self.mjd = ydoy2mjd(gmt.tm_year, gmt.tm_yday)
 		elif len(args) == 2:
 			self.mjd = ydoy2mjd(args[0], args[1])
 		elif len(args) == 3:
