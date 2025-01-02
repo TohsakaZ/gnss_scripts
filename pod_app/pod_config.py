@@ -32,6 +32,10 @@ class podConfig(basic_project_config):
         return int(self.project_info.get("time_length",1))
 
     @decorator_config
+    def beg_hour(self):
+        return int(self.project_info.get("beg_hour",0))
+
+    @decorator_config
     def end_hour(self):
         return int(self.project_info.get("end_hour",24))
 

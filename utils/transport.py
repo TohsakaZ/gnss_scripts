@@ -77,6 +77,25 @@ def sftp_download(host,username,passwd,file,remote_dir,local_dir):
         logger.error(traceback.format_exc())
         logger.error(f"Download {file} fail!")
     
+def repeat_download(num =3):
+    def decorated(func):
+        @wraps(func)
+        def wrapped(*args,**kwargs):
+            try:
+                for i in range(num):
+                    if func(*args,**kwargs):
+                        return True
+                    else:
+                        if i == num:
+                            return False
+                        else:
+                            logging.warning(f"Repeat Download num:{i}")
+                            continue
+            except FileNotFoundError as e:
+                logger.error(str(e))
+                return False
+        return wrapped
+    return decorated
 
 class multi_download:
 
@@ -109,6 +128,7 @@ class multi_download:
                 return False
             return True
 
+    
     def __single_download(self,idx,domain,path,zip_f,save_path,src_f):
 
         logger.debug(f"download infomation:files {zip_f} dir {path} domain {domain} save_path {save_path}")
@@ -127,21 +147,17 @@ class multi_download:
             return 
 
         logger.debug("uncompress file")
-        if zip_f.find(".Z") != -1 or zip_f.find(".gz") != -1 or zip_f.find(".tgz") != -1:
-            if zip_f.find(".ZIP") == -1 and zip_f.find(".tgz") == -1:
-                
-                try:
-                    uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
-                    point_idx = zip_f.rfind(".")
-                    if zip_f[:point_idx] != src_f :
-                        movefile(f"{save_path}/{zip_f[:point_idx]}",f"{save_path}/{src_f}")
-                except RuntimeError:
-                    logger.exception()
-                    self.__add_error_info(idx)
-                    return 
-            else:
-                uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
-                #self.editLeoFile(zip_f,save_path,src_f)
+
+        try:
+            uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
+            point_idx = zip_f.rfind(".")
+            if zip_f[:point_idx] != src_f :
+                movefile(f"{save_path}/{zip_f[:point_idx]}",f"{save_path}/{src_f}")
+        except RuntimeError:
+            logger.exception()
+            self.__add_error_info(idx)
+            return 
+
         return
         
     def start(self):
@@ -157,25 +173,7 @@ class multi_download:
         logger.info("All download is completed!")
         
 
-def repeat_download(num =3):
-    def decorated(func):
-        @wraps(func)
-        def wrapped(*args,**kwargs):
-            try:
-                for i in range(num):
-                    if func(*args,**kwargs):
-                        return True
-                    else:
-                        if i == num:
-                            return False
-                        else:
-                            logging.warning(f"Repeat Download num:{i}")
-                            continue
-            except FileNotFoundError as e:
-                logger.error(str(e))
-                return False
-        return wrapped
-    return decorated
+
 
 
                

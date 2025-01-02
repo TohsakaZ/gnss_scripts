@@ -62,7 +62,6 @@ def get_download_obj(download_type,time,time_length,config,items):
     elif download_type == "download_sp3":
         AC = items.get("ac","igs")
         sp3_file =  gnss_file.sp3_file(time,config,AC=AC,time_length=time_length)
-        sp3_file.src_files[0] = f"{sp3_file.AC.lower()}{sp3_file.t.gwk():4}{sp3_file.t.gwkd()}.sp3"
         return sp3_file
         
     elif download_type == "download_clk":
@@ -108,6 +107,14 @@ def main(config_file):
 
         time_beg = items["time_beg"].split()
         t = gnss_time(*time_beg)
+        time_hour = items.get("time_hour",None)
+        if time_hour is not None:
+            try:
+                time_hour = int(time_hour)
+                t.set_hour(time_hour)
+            except ValueError as e:
+                print("Time hour value is Wrong",time_hour) 
+
         time_length = int(items.get("time_length",1))
 
         gnss_files.append(get_download_obj(section,t,time_length,cfg,items))

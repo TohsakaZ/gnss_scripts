@@ -240,7 +240,9 @@ def edit_orbdif(xml_file):
         grt_xml.set_gen_beg(estimate_t,estimate_t.hour(),estimate_t.minute())
     else:
         grt_xml.set_gen_beg(beg_t)
-    grt_xml.set_gen_end(beg_t + time_length -1)
+
+    end_hour = cfg.GlobalPodCfg.end_hour()
+    grt_xml.set_gen_end(beg_t + time_length -1,end_hour=end_hour)
     grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
     _,sys_list = sat_sys(cfg.GlobalPodCfg.orbdif_satsys())
     grt_xml.set_gen_sys(sys_list)
@@ -280,12 +282,13 @@ def edit_srifpod_combine(xml_file):
 
     beg_t = cfg.GlobalPodCfg.beg_day()
     time_length = cfg.GlobalPodCfg.time_length()
+    beg_hour = cfg.GlobalPodCfg.beg_hour()
     end_hour = cfg.GlobalPodCfg.end_hour()
 
     grt_xml =great_xml(xml_file)
 
     # set general info
-    grt_xml.set_gen_beg(beg_t)
+    grt_xml.set_gen_beg(beg_t,beg_hour)
     grt_xml.set_gen_end(beg_t+time_length-1,end_hour)
     site_list = read_sitelist(cfg.GlobalPodCfg.site_list_file())
     # gnss sites

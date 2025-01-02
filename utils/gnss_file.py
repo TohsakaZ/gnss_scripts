@@ -77,7 +77,7 @@ class gnss_file(ABC):
 
     def download(self,thread_num=5,overwrite=False,uncompress=True):
 
-        download_info  = f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} length: {self.time_length}"
+        download_info  = f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} {self.t.str_hour()} length: {self.time_length}"
         logger.info(f"Download {download_info}")
 
         if not overwrite:
@@ -103,7 +103,7 @@ class gnss_file(ABC):
             logger.error(f"Download {download_info} Fail! Check Log file!") 
             return False
         else:
-            logger.info(f"Download : Normal End")
+            logger.info(f"Download {download_info}: Normal End")
             return True
   
 
@@ -401,12 +401,35 @@ class clk_file(gnss_file):
             #self.method = FTP
             self.save_dir.append(config.clk_dir(self.t))
 
+        elif self.AC == "grg_rap":
+            self.src_files.append(f"GRG0OPSRAP_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+
+
+            #self.src_files.append(f"COD{self.t.gwk()}{self.t.gwkd()}.CLK_R")
+            #self.zip_files.append(self.src_files[-1])
+            #self.address.append("/CODE")
+            #self.domain = DCB_DOMAIN
+            #self.method = FTP
+            self.save_dir.append(config.clk_dir(self.t))
+
+
         elif self.AC == "cod_rap":
-            self.src_files.append(f"COD{self.t.gwk()}{self.t.gwkd()}.CLK_R")
-            self.zip_files.append(self.src_files[-1])
-            self.address.append("/CODE")
-            self.domain = DCB_DOMAIN
-            self.method = FTP
+            self.src_files.append(f"COD0OPSRAP_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+
+
+            #self.src_files.append(f"COD{self.t.gwk()}{self.t.gwkd()}.CLK_R")
+            #self.zip_files.append(self.src_files[-1])
+            #self.address.append("/CODE")
+            #self.domain = DCB_DOMAIN
+            #self.method = FTP
             self.save_dir.append(config.clk_dir(self.t))
 
         elif self.AC == "cnt":
@@ -466,9 +489,13 @@ class sp3_file(gnss_file):
             if self.t.gwk() <=2033:
                 self.src_files.append(f"wum{self.t.gwk()}{self.t.gwkd()}.sp3")
                 self.zip_files.append(self.src_files[-1]+".Z")
+            elif self.t.gwk() < 2241:
+                self.src_files.append(f"WUM0MGXFIN_{self.t.str_yeardoy()}0000_01D_15M_ORB.SP3")
+                self.zip_files.append(self.src_files[-1]+".gz")
             else:
                 self.src_files.append(f"WUM0MGXFIN_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
                 self.zip_files.append(self.src_files[-1]+".gz")
+
             self.address.append(f"/gps/products/{self.t.gwk()}")
             self.domain =  CDDIS_HTTP_DOMAIN
             self.method = HTTP
@@ -481,7 +508,7 @@ class sp3_file(gnss_file):
             self.zip_files.append(self.src_files[-1]+".gz")
             self.domain = CDDIS_HTTP_DOMAIN
             self.method = HTTP
-            self.address.append(f"/gps/products/mgex/{self.t.gwk()}/")
+            self.address.append(f"/gps/products/{self.t.gwk()}/")
             self.save_dir.append(config.sp3_dir(self.t))
 
         elif self.AC == "cod":
@@ -499,13 +526,34 @@ class sp3_file(gnss_file):
             #self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
 
+        elif self.AC == "grg_rap":
+            # src_files zip_files address
+            self.src_files.append(f"GRG0OPSRAP_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+
+            #self.src_files.append(f"COD{self.t.gwk()}{self.t.gwkd()}.EPH_R")
+            #self.zip_files.append(self.src_files[-1])
+            #self.address.append(f"/CODE")
+            #self.domain = DCB_DOMAIN 
+            #self.method = FTP
+            self.save_dir.append(config.sp3_dir(self.t))
+ 
         elif self.AC == "cod_rap":
             # src_files zip_files address
-            self.src_files.append(f"COD{self.t.gwk()}{self.t.gwkd()}.EPH_R")
-            self.zip_files.append(self.src_files[-1])
-            self.address.append(f"/CODE")
-            self.domain = DCB_DOMAIN 
-            self.method = FTP
+            self.src_files.append(f"COD0OPSRAP_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+
+            #self.src_files.append(f"COD{self.t.gwk()}{self.t.gwkd()}.EPH_R")
+            #self.zip_files.append(self.src_files[-1])
+            #self.address.append(f"/CODE")
+            #self.domain = DCB_DOMAIN 
+            #self.method = FTP
             self.save_dir.append(config.sp3_dir(self.t))
         
         elif self.AC == "cnt":

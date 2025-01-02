@@ -110,6 +110,7 @@ class gnss_time:
 		except Exception as e:
 			raise ValueError("gnss time input arugments must represent number")
 		self.mjd = 0
+		self.sod = 0
 		if len(args) == 0:
 			gmt = time.gmtime()
 			self.mjd = ydoy2mjd(gmt.tm_year, gmt.tm_yday)
@@ -124,6 +125,14 @@ class gnss_time:
 
 		#defalut hour=0 TODO:set input args about hour
 		#self.hour = 0
+
+	def _convert(self):
+		if self.sod >= 86400:
+			self.mjd += 1
+			self.sod -= 86400
+		elif self.sod < 0:
+			self.mjd -= 1
+			self.sod += 86400
 
 	def __eq__(self, other):
 		return self.mjd == other.mjd
@@ -148,13 +157,18 @@ class gnss_time:
 		self.mjd += days
 
 	def set_hour(self,hour):
-		self.mjd = int(self.mjd) + float(hour)/24.0
+		self.sod = int(hour) * 3600
 
 	def add_hour(self,hour):
-		self.mjd += float(hour)/24.0
+		self.sod += int(hour) * 3600
+
+		self._convert()
 
 	def add_seconds(self,seconds):
-		self.mjd += int(seconds) / 86400.0
+		#self.mjd += int(seconds) / 86400.0
+		self.sod += seconds
+
+		self._convert()
 
 	def year(self):
 		return mjd2ymd(self.mjd)[0]
@@ -166,20 +180,15 @@ class gnss_time:
 		return mjd2ymd(self.mjd)[2]
 
 	def hour(self):
-		sod = int((self.mjd - int(self.mjd)) * 86400.0)
-
-		return int (sod / 3600.0)
+		return int (self.sod / 3600.0)
 
 	def minute(self):
-		sod = int((self.mjd - int(self.mjd)) * 86400.0)
-		minute = int((sod/3600.0 - int( sod / 3600.0)) * 60.0)
+		minute = int((self.sod/3600.0 - int( self.sod / 3600.0)) * 60.0)
 
 		return minute
 
 	def second(self):
-		sod = int((self.mjd - int(self.mjd)) * 86400.0)
-	
-		return sod - self.hour()*3600 - self.minute() * 60
+		return self.sod - self.hour()*3600 - self.minute() * 60
 
 	def gwk(self):
 		return mjd2gpsweek(self.mjd)[0]
