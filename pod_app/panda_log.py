@@ -1,5 +1,6 @@
 from fnmatch import fnmatch
 import os
+import copy
 import math
 import logging
 import xml.etree.ElementTree as et
@@ -34,9 +35,8 @@ def sat_sys(sys):
         syslist.append('BDS')
     return syschar, syslist
 
-def great_tb(t,tb_file,sites,max_thread=4):
+def great_tb(t,log_dir,tb_file,sites,max_thread=4):
 
-    log_dir = cfg.GlobalPodCfg.logtb_dir(t)
 
     create_dir(log_dir)
     
@@ -46,7 +46,7 @@ def great_tb(t,tb_file,sites,max_thread=4):
         if i*split_num >= len(sites):
             break 
         copyfile(tb_file,tb_file[:-4]+f"_{i}.xml")
-        edit_turboedit(tb_file[:-4]+f"_{i}.xml",t,sites[i*split_num:(i+1)*split_num],i)
+        edit_turboedit(tb_file[:-4]+f"_{i}.xml",t,log_dir,sites[i*split_num:(i+1)*split_num],i)
         cmdd.append(cmd.cmd_turboedit(tb_file=f"{tb_file[:-4]}",max_thread=int(i)))
 
     os.chdir(log_dir)
@@ -69,20 +69,22 @@ def great_tb(t,tb_file,sites,max_thread=4):
     for f in logFiles:
         os.system (f"mv {f} {f[:-2]}")
 
-def edit_turboedit(fname,t,sites,thread_num=0):
+def edit_turboedit(fname,t,log_dir,sites,thread_num=0):
     if not os.path.exists(fname):
         logger.error(f"Don't give {fname}")
         exit(1)
-    log_dir =cfg.GlobalPodCfg.logtb_dir(t)
     time_length=cfg.GlobalPodCfg.time_length()
     grt_xml = great_xml(fname)
-    grt_xml.set_gen_beg(t)
-    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_beg(t,t.hour())
+    end_t = copy.deepcopy(t)
+    end_t.add(time_length)
+    grt_xml.set_gen_end(end_t,t.hour())
     grt_xml.set_gen_sys()
     grt_xml.set_gen_rec(sites)
 
-    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,sites,t,time_length)
-    grt_xml.set_input_nav(nav_file(t,cfg.GlobalPodCfg,time_length))
+    obsfile_length =  int(end_t.mjd - t.mjd + 1)
+    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,sites,t,obsfile_length)
+    grt_xml.set_input_nav(nav_file(t,cfg.GlobalPodCfg,obsfile_length))
 
     grt_xml.set_output_ambflagdir(log_dir)
     grt_xml.set_output_applog(f"great_turboedit.app.log_{thread_num}")
@@ -148,10 +150,9 @@ def edit_tb_files(t,obs_dir,tb_file,max_thread=4):
     log.text=f"great_turboedit.app.log_{3}"
     tree.write(temp[3]) 
 
-def tb_main(t,tb_file,site_list):
+def tb_main(t,log_dir,tb_file,site_list):
     logger.info("Begin Turboedit...")
 
-    log_dir = cfg.GlobalPodCfg.logtb_dir(t)
 
     sites_no_log = []
     for site in site_list:
@@ -162,9 +163,8 @@ def tb_main(t,tb_file,site_list):
         logger.info("Already have all log files!")
         return
 
-    ##TODO:change max_thread number by config file
     tb_thread = cfg.GlobalPodCfg.tb_thread()
-    great_tb(t,tb_file,sites_no_log,max_thread=tb_thread)
+    great_tb(t,log_dir,tb_file,sites_no_log,max_thread=tb_thread)
 
     FP=filter_pod(t)
     FP.filter_log(sites_no_log,max_thread=tb_thread)

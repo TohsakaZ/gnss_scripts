@@ -578,7 +578,7 @@ def edit_base_xml(xmlfile):
     grt_xml.write()
     logger.info(f"Edit {xmlfile} has finished!")
 
-def edit_gnspod(process,t,site_list,cfname,gnss_files,prepare_type,loop=0):
+def edit_gnspod(process,site_list,cfname,gnss_files,result_dir,input_postfix,output_postfix):
 
     if not site_list:
         site_list = site_list
@@ -589,11 +589,16 @@ def edit_gnspod(process,t,site_list,cfname,gnss_files,prepare_type,loop=0):
     grt_xml = great_xml(cfname)
 
     time_length = cfg.GlobalPodCfg.time_length()
-    if prepare_type=="srif":
-        time_length=1
+
+    beg_t = cfg.GlobalPodCfg.beg_day()
+    beg_t.set_hour(cfg.GlobalPodCfg.beg_hour())
+    
+    end_t = copy.deepcopy(beg_t)
+    end_t.add(time_length)
+
     ### GEN part
-    grt_xml.set_gen_beg(t)
-    grt_xml.set_gen_end(t+time_length-1)
+    grt_xml.set_gen_beg(beg_t,beg_t.hour())
+    grt_xml.set_gen_end(end_t,end_t.hour())
     grt_xml.set_gen_rec(site_list)
 
     _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
@@ -612,21 +617,17 @@ def edit_gnspod(process,t,site_list,cfname,gnss_files,prepare_type,loop=0):
     else:
         grt_xml.set_node_text(["process","read_ofile_mode"],"READALL")
 
-    
-    ### Process part
-    grt_xml.set_process_num_thread(cfg.GlobalPodCfg.num_thread())
-    grt_xml.set_process_cmb_equ_multi_thread(cfg.GlobalPodCfg.cmb_equ_multi_thread())
-    grt_xml.set_process_matrix_remove(cfg.GlobalPodCfg.matrix_remove())
-    grt_xml.set_process_ref_clk("G01")
-    grt_xml.set_process_sig_ref_clk(0.03)
+    # Process part
+    for key in cfg.GlobalPodCfg.cf["process"]:
+        grt_xml.set_node_attribute(["process"],key,cfg.GlobalPodCfg.cf["process"][key])
     
     ### Editres part
-    if 'editres' in process and loop == 2:
-        grt_xml.set_editres_jump(40)
-        grt_xml.set_editres_bad(40)
-    else:
+    if "pod_float" in output_postfix and int(output_postfix[-1]) > 1:
         grt_xml.set_editres_jump(80)
         grt_xml.set_editres_bad(80)
+    else:
+        grt_xml.set_editres_jump(40)
+        grt_xml.set_editres_bad(40)
 
     # Set orbit integration force model
     if cfg.GlobalPodCfg.interval()==300:
@@ -638,46 +639,52 @@ def edit_gnspod(process,t,site_list,cfname,gnss_files,prepare_type,loop=0):
 
 
     ### Output part
-    grt_xml.set_output_ics(t)
-    grt_xml.set_output_cas(t)
-    grt_xml.set_output_car(t)
-    grt_xml.set_output_rcv(t)
-    grt_xml.set_output_orb(t)
-    grt_xml.set_output_con(t)
-    grt_xml.set_output_obsdir(cfg.GlobalPodCfg.obs_dir(t))
+    grt_xml.set_output_applog(os.path.join(cfg.GlobalPodCfg.log_dir(),"LOGRT.app_log"))
+
+    grt_xml.set_output_ics(beg_t,prefix_dir=result_dir,postfix=output_postfix)
+    grt_xml.set_output_cas(beg_t,prefix_dir=result_dir,postfix=output_postfix)
+    grt_xml.set_output_car(beg_t,prefix_dir=result_dir,postfix=output_postfix)
+    grt_xml.set_output_rcv(beg_t,prefix_dir=result_dir,postfix=output_postfix)
+    grt_xml.set_output_orb(beg_t,prefix_dir=result_dir,postfix=output_postfix)
+    grt_xml.set_output_con(beg_t,prefix_dir=result_dir,postfix=output_postfix)
+    grt_xml.set_output_orbfit(beg_t,prefix_dir=result_dir,postfix=output_postfix)
+    grt_xml.set_output_obsdir(cfg.GlobalPodCfg.obs_dir(beg_t))
 
     ### Input part
     ###### system part(not related to time)
-    sys_dir = cfg.GlobalPodCfg.sys_dir()
-    grt_xml.set_input_jpl(sys_dir)
-    grt_xml.set_input_satpar(sys_dir)
-    grt_xml.set_input_pannel(sys_dir)
-    grt_xml.set_input_atx(sys_dir,"igs20.atx")
-    grt_xml.set_input_receiver(sys_dir)
-    grt_xml.set_input_egm(sys_dir)
-    grt_xml.set_input_lep(sys_dir)
-    grt_xml.set_input_otd(sys_dir)
-    grt_xml.set_input_blq(sys_dir)
-    grt_xml.set_input_erp(sys_dir)
+    # Note: Now this settings part is set preivously in template xml file
+    #sys_dir = cfg.GlobalPodCfg.sys_dir()
+    #grt_xml.set_input_jpl(sys_dir)
+    #grt_xml.set_input_satpar(sys_dir)
+    #grt_xml.set_input_pannel(sys_dir)
+    #grt_xml.set_input_atx(sys_dir,"igs20.atx")
+    #grt_xml.set_input_receiver(sys_dir)
+    #grt_xml.set_input_egm(sys_dir)
+    #grt_xml.set_input_lep(sys_dir)
+    #grt_xml.set_input_otd(sys_dir)
+    #grt_xml.set_input_blq(sys_dir)
+    #grt_xml.set_input_erp(sys_dir)
 
     ###### nav obs sp3 dcb snx ics orb....(related to time)
-    grt_xml.set_input_nav(gnss_files["nav"])
-    grt_xml.set_input_ics(t)
-    grt_xml.set_input_cas(t)
-    grt_xml.set_input_car(t)
-    grt_xml.set_input_recover(t)
-    grt_xml.set_input_orb(t)
-    grt_xml.set_input_con(t)
-
     #### TODO:snx dcb must process multi day
     grt_xml.set_input_snx(gnss_files["snx"])
     grt_xml.set_input_dcb(gnss_files["dcb"])
+    grt_xml.set_input_nav(gnss_files["nav"])
 
-    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,site_list,t,time_length)
+    # special time length for daily post observation file
+    obsfile_length =  int(end_t.mjd - beg_t.mjd + 1)
+    grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir,site_list,beg_t,obsfile_length)
     grt_xml.set_input_flg([])
-    if not 'clockrepair' in process:
-        logFiles = [f for f in os.listdir(cfg.GlobalPodCfg.work_dir()+'/log')]
+    if not 'clockrepair' in process and input_postfix != "":
+        logFiles = [os.path.join(cfg.GlobalPodCfg.logtb_dir(),f) for f in os.listdir(cfg.GlobalPodCfg.logtb_dir()) if input_postfix in f]
         grt_xml.set_input_flg(logFiles)
+
+    grt_xml.set_input_ics(beg_t,prefix_dir=result_dir,postfix=input_postfix)
+    grt_xml.set_input_cas(beg_t,prefix_dir=result_dir,postfix=input_postfix)
+    grt_xml.set_input_car(beg_t,prefix_dir=result_dir,postfix=input_postfix)
+    grt_xml.set_input_recover(beg_t,prefix_dir=result_dir,postfix=input_postfix)
+    grt_xml.set_input_orb(beg_t,prefix_dir=result_dir,postfix=input_postfix)
+    grt_xml.set_input_con(beg_t,prefix_dir=result_dir,postfix=input_postfix)
 
     grt_xml.write()
     logger.info(f"Edit {cfname} has finished!")

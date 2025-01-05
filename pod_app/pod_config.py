@@ -97,6 +97,10 @@ class podConfig(basic_project_config):
         return int(self.project_info.get("tb_thread",4))
 
     @decorator_config
+    def float_iter_num(self):
+        return int(self.project_info.get("float_iter_num",3))
+
+    @decorator_config
     def cmb_equ_multi_thread(self):
         option = self.project_info.get("cmb_equ_multi_thread","false")
         if "t" in option or "T" in option:
@@ -140,6 +144,9 @@ class podConfig(basic_project_config):
     def xml_dir(self):
         return jinja2.Template(self.project_info["xml_dir"]).render(cfg=GlobalPodCfg)
 
+    @decorator_config
+    def logtb_dir(self):
+        return jinja2.Template(self.project_info["logtb_dir"]).render(cfg=GlobalPodCfg)
 
     @decorator_config
     def convergence_time(self):

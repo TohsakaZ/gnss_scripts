@@ -1,6 +1,6 @@
 #-*- coding-f:utf-8 -*-
 
-from functools import partial
+from functools import partial,wraps
 import os
 import logging
 import xml.etree.ElementTree as et #读取xml文件
@@ -22,75 +22,300 @@ from utils.xml_parse import *
 
 logger = logging.getLogger(__name__)
 
+def log_execution(function_text):
+    def decorator(func):
+
+        @wraps(func)
+        def wrapper(*args,**kwargs):
+
+            logger.info(f'{function_text} started......')
+
+            result = func(*args,**kwargs)
+        
+            logger.info(f'{function_text} finished !')
+
+            return result
+
+        return wrapper
+
+    return decorator
+    
+
 class gnss_pod():
+
     def __init__(self,pod_type,prepare_type,clear_flag):
 
         self.clear_flag=clear_flag
 
         self.t=cfg.GlobalPodCfg.beg_day()
+        self.t.set_hour(cfg.GlobalPodCfg.beg_hour())
         self.pod_type=pod_type
         self.prepare_type = prepare_type
 
         # Get Config Settings
+        self.work_dir = cfg.GlobalPodCfg.work_dir()
+        self.pdu_dir= cfg.GlobalPodCfg.pdu_dir()
         self.sys_dir = cfg.GlobalPodCfg.sys_dir()
         self.bin_dir = cfg.GlobalPodCfg.bin_dir()
-        self.logtb_dir = cfg.GlobalPodCfg.logtb_dir(self.t)
-        self.slr_dir = cfg.GlobalPodCfg.slr_dir()
+        self.xmldir = cfg.GlobalPodCfg.xml_dir()
+        self.applogdir = cfg.GlobalPodCfg.log_dir()
+        self.backup_dir= cfg.GlobalPodCfg.pdu_dir()
+        self.logtb_dir = cfg.GlobalPodCfg.logtb_dir()
+    
 
         self.satsys = cfg.GlobalPodCfg.sat_sys()
         self.time_length = cfg.GlobalPodCfg.time_length()
-        self.ac = cfg.GlobalPodCfg.ac_list()
-        self.amb_mode=cfg.GlobalPodCfg.amb_mode()
-        self.num_thread=cfg.GlobalPodCfg.num_thread()
-        self.cmb_equ_multi_thread=cfg.GlobalPodCfg.cmb_equ_multi_thread()
-        self.matrix_remove=cfg.GlobalPodCfg.matrix_remove()
+        self.float_iter_num = cfg.GlobalPodCfg.float_iter_num()
 
         self.syschar,self.syslist=sat_sys(self.satsys)
-        self.site_list=read_sitelist(os.path.join(self.sys_dir,cfg.GlobalPodCfg.site_list_file()))
-        self.work_dir = cfg.GlobalPodCfg.work_dir()
-        self.pdu_dir= cfg.GlobalPodCfg.pdu_dir()
-
-        self.xmldir = self.work_dir + '/xml'
-        self.applogdir = self.work_dir + '/app_log'
-        self.backup_dir=self.work_dir+'/result'       
+        self.site_list=read_sitelist(cfg.GlobalPodCfg.site_list_file())
 
         #input gnss files
         self.gnss_files = {
-            "dcb": dcb_file(self.t, cfg.GlobalPodCfg,self.time_length),
-            "clk": clk_file(self.t, cfg.GlobalPodCfg,'gbm',time_length=self.time_length),
             "nav": nav_file(self.t-1,cfg.GlobalPodCfg,self.time_length+2),
+            "dcb": dcb_file(self.t, cfg.GlobalPodCfg,self.time_length),
             "snx": snx_file(self.t, cfg.GlobalPodCfg),
             "obs":obs_file(self.t,self.site_list,cfg.GlobalPodCfg,"mgex",self.time_length),
-            "slr":slr_file(self.t,cfg.GlobalPodCfg)
         }
 
         if pod_type == "scheduler":
             self.gnss_files["dcb"] = dcb_file(self.t-31,cfg.GlobalPodCfg,self.time_length)
             self.gnss_files["snx"] = snx_file(self.t-31,cfg.GlobalPodCfg)
 
-        for ac in cfg.GlobalPodCfg.ac_list():
-            self.gnss_files['sp3_'+ac] = sp3_file(self.t-1,cfg.GlobalPodCfg,ac,self.time_length+2)
-            if pod_type == "scheduler":
-                self.gnss_files['sp3_early_'+ac] = sp3_file(self.t-16,cfg.GlobalPodCfg,ac,3)
-
         # define paitl function
-        self.edit_gnspod_xml = partial(podxml.edit_gnspod,t=self.t,site_list=self.site_list,\
-                                    cfname=os.path.join(self.xmldir,"gns_pod.xml"),gnss_files=self.gnss_files,prepare_type=self.prepare_type)
+        self.edit_gnspod_xml = partial(podxml.edit_gnspod,site_list=self.site_list,\
+                                    gnss_files=self.gnss_files,result_dir=self.backup_dir)
         def cmd_gnspod(process,para=''):
             return cmd.cmd_gnspod(os.path.join(self.xmldir,"gns_pod.xml"),process,para)
         self.cmd_gnspod = cmd_gnspod
 
-    def copy_log_file(self):
-        log_tbdir=self.work_dir+'/log_tb'
-        create_dir(log_tbdir)
+        # create directory
+        self._prepare_dir()
+
+
+
+    @log_execution("GNSS POD Main process")
+    def main_process(self):
+
+        logger.info(f"pod start time: {self.t.str_year()} {self.t.str_doy()} {self.t.str_hour()}")
+        logger.info(f"pod type: {self.prepare_type}")
+
+        self._clock_repair()
+        if self.prepare_type == "clock_repair":
+            return
+
+        self._turboedit()
+        if self.prepare_type == "prepare_tb":
+            return
+
+        self._generate_ics()
+        if self.prepare_type == "prepare_ics":
+            return
+
+        for i in range(1,self.float_iter_num+1):
+            self._run_pod_float(i)
+
+        return
+
+        self._run_pod_fixed()
+
+        return
+
+        # run pod process
+        FP = filter_pod(self.t)
+        logger.info("*"*10+"POD ICS INIT"+"*"*10)
+        self.run_great(self.cmd_gnspod("great_preedit"))
+        if self.prepare_type == "prepare_ics":
+            logger.info(f"Prepare type: {self.prepare_type}, process finish.")
+            return
+
+        self.run_great(self.cmd_gnspod("great_oi"))
+        self.run_great(self.cmd_gnspod("great_orbfit"))
+        self.quality_control(FP,'brd',True)
+        #podxml.edit_antenna('xml/pce.xml','xml/gns_pod.xml')
+        self.run_great(self.cmd_gnspod("great_oi"))
+        self.backup_applog(0)
+
+       
+        logger.info("*"*10+"POD Float First Iter"+"*"*10)
+        self.run_great(self.cmd_gnspod("great_podlsq","brdm"))
+        self.quality_control(FP,'res',True)
+        self.run_great(self.cmd_gnspod("great_editres"))
+        self.run_great(self.cmd_gnspod("great_oi"))
+        if self.pod_type == 'tool':
+            self.dif_orb()
+        self.backup_applog(1)
+
+        logger.info("*"*10+"POD Float Second Iter"+"*"*10)
+        self.run_great(self.cmd_gnspod("great_podlsq"))
+        self.edit_gnspod_xml("editres",loop=2)
+        self.run_great(self.cmd_gnspod("great_editres"))
+        self.run_great(self.cmd_gnspod("great_oi"))
+        if self.pod_type == 'tool':
+            self.dif_orb()
+        self.backup_applog(2)
+
+        logger.info("*"*10+"POD Float Third Iter"+"*"*10)
+        self.run_great(self.cmd_gnspod("great_podlsq"))
+        self.run_great(self.cmd_gnspod("great_oi"))
+        if self.pod_type == 'tool':
+            self.dif_orb()
+        self.backup_applog(3)
+
+        if self.amb_mode==0:
+            return 
+
+        logger.info("*"*10+"POD Amb Fix"+"*"*10)
+        self.edit_gnspod_xml('ambfix')
+        self.run_great(self.cmd_gnspod("great_ambfixDd"))
+
+
+        self.edit_gnspod_xml('')
+        self.run_great(self.cmd_gnspod("great_podlsq","ambfix"))
+        self.run_great(self.cmd_gnspod("great_oi"))
+        if self.pod_type == 'tool':
+            self.dif_orb()
+
+      
+        self.backup_applog(4)
+
+    @log_execution("Create Project Directory")
+    def _prepare_dir(self):
+
+        # Create project relative directory
+        create_dir(self.pdu_dir)
+        create_dir(self.work_dir)
+        create_dir(self.xmldir)
+        create_dir(self.applogdir)
+        create_dir(self.backup_dir)
+        create_dir(self.logtb_dir)
+
+
+        # edit xml file, only need to edit gns_pod.xml, pce.xml, orbsp3.xml, slr.xml, clkdif.xml
+        #os.chdir(self.work_dir)
+        #self.edit_gnspod_xml("")
+        #copyfile(self.sys_dir+'/slr.xml',f'{self.xmldir}/slr.xml')
+        #copyfile(self.sys_dir+'/orbsp3.xml',f'{self.xmldir}/orbsp3.xml')
+        #copyfile(self.sys_dir+'/pce.xml',f'{self.xmldir}/pce.xml')
+        #copyfile(self.sys_dir+'/clkdif.xml',f'{self.xmldir}/clkdif.xml')
+        #podxml.edit_xml(self.t,f"{self.xmldir}/slr.xml")
+        #podxml.edit_xml(self.t,f"{self.xmldir}/orbsp3.xml")
+        #podxml.edit_pce(self.t,self.site_list,self.gnss_files,f"{self.xmldir}/pce.xml")
+        #podxml.edit_clkdif(f"{self.xmldir}/clkdif.xml")
+        #logger.info("Prepare_data: Edit all xml files has finished!")
+
+    @log_execution("GNSS Clock Repair")
+    def _clock_repair(self):
+
+        if self.prepare_type != "clock_repair":
+            logger.info(f"Skipp for repair clock for no special function")
+            return
+             
+        os.chdir(self.work_dir)
+
+        clock_repair_xml = self.xmldir+'/clock_repair.xml'
+        copyfile(self.sys_dir+'/gns_pod.xml',clock_repair_xml)
+
+        sites_no_clockpair=[]
+        for site in self.site_list:
+            if os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t))) and \
+                  not os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)+".orig")):
+                copyfile(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)),os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)+".orig"))
+                sites_no_clockpair.append(site)
+        if sites_no_clockpair:
+            podxml.edit_gnspod('clockrepair',self.t,sites_no_clockpair,clock_repair_xml,self.gnss_files,"None")
+            self.run_great(self.cmd_gnspod('great_clockrepair'))
+
+    @log_execution("GNSS Turboedit")
+    def _turboedit(self):
+
+        os.chdir(self.work_dir)
+
+        copyfile(self.sys_dir+'/turboedit12.xml',f'{self.xmldir}/turboedit12.xml')
 
         if cfg.GlobalPodCfg.read_ofile_mode() !="REALTIME":
-            logFiles = [f for f in os.listdir(self.logtb_dir) if os.path.splitext(f)[1]=='.log' and f[:4] in self.site_list]
-            for f in logFiles:
-                copyfile(self.logtb_dir+ '/' + f, log_tbdir+'/'+f)
-        os.system("cp -rf log_tb log")     
-        logger.info("Copy log files has finished!")  
+            tb_main(self.t,self.logtb_dir,f'{self.xmldir}/turboedit12.xml',self.site_list)
+        else:
+            logger.info("Skipp for log  tb for lite_tb option is true")
+        
+    @log_execution("Generate Initial ICS")
+    def _generate_ics(self):
+        os.chdir(self.work_dir)
+        
+        if os.path.exists(os.path.join(self.backup_dir,grt_ics_name(self.t)+"_icsgen_fitting"))\
+        and os.path.exists(os.path.join(self.backup_dir,grt_orb_name(self.t)+"_icsgen_fitting")):
+            logger.info("Already have ics and orb file")
+            return
+            
 
+        self._run_specific_item("great_preedit",input_postfix="",output_postfix="_icsgen_init")
+        self._run_specific_item("great_oi",input_postfix="_icsgen_init",output_postfix="_icsgen_init")
+
+        self._run_specific_item("great_orbfit",input_postfix="_icsgen_init",output_postfix="_icsgen_fitting")
+        self._run_specific_item("great_oi",input_postfix="_icsgen_fitting",output_postfix="_icsgen_fitting")
+
+    def __copy_logtb_files(self,input_marker,output_marker):
+        for f in os.listdir(cfg.GlobalPodCfg.logtb_dir()):
+            if (input_marker == "" and f[-3:] == "log") or (input_marker !="" and input_marker in f):
+                orig_file = os.path.join(cfg.GlobalPodCfg.logtb_dir(),f)
+
+                if input_marker == "":
+                    f = f+output_marker
+                else:
+                    f = f.replace(input_marker,output_marker)
+                new_file =os.path.join(cfg.GlobalPodCfg.logtb_dir(),f)
+
+                copyfile(orig_file,new_file)
+
+    @log_execution("GNSS POD LSQ Float Solution")
+    def _run_pod_float(self,iter_num):
+
+        os.chdir(self.work_dir)
+
+        output_marker = f"_pod_float_{iter_num}"
+        input_marker = f"_pod_float_{iter_num-1}"
+
+        use_brdm = []
+        # special settings for the first iter
+        if iter_num == 1:
+            use_brdm = ["brdm"]
+            input_marker = f"_icsgen_fitting"
+            # copy loggfile for use the same input_marker
+            self.__copy_logtb_files("",input_marker)
+
+        self._run_specific_item("great_podlsq",input_postfix=input_marker,output_postfix=output_marker,paralist=use_brdm)
+        self._run_specific_item("great_oi",input_postfix=output_marker,output_postfix=output_marker)
+
+        # speical copy for editres can find the marker
+        self.__copy_logtb_files(input_marker,output_marker)
+        self._run_specific_item("great_editres",input_postfix=output_marker,output_postfix=output_marker)
+
+    @ log_execution("GNSS POD LSQ Fixed Soluiton")
+    def _run_pod_fixed(self):
+
+        os.chdir(self.work_dir)
+
+        input_float_marker = f"_pod_float_{self.float_iter_num}"
+        output_fixed_marker = "_pod_fixed"
+
+        self._run_specific_item("great_ambfix",input_postfix=input_float_marker,output_postfix=input_float_marker,paralist=["ambfix"])
+        self._run_specific_item("great_podlsq",input_postfix=input_float_marker,output_postfix=output_fixed_marker)
+        self._run_specific_item("great_oi",input_postfix=output_fixed_marker,output_postfix=output_fixed_marker)
+
+    def _run_specific_item(self,bin_name,input_postfix="",output_postfix="",paralist=[]):
+        
+        xml_name = f"{self.xmldir}/{bin_name}{output_postfix}.xml"
+
+        copyfile(self.sys_dir+"/gns_pod.xml",xml_name)
+
+        self.edit_gnspod_xml(bin_name,cfname=xml_name,input_postfix=input_postfix,output_postfix=output_postfix)
+
+        run(cmd.cmd_general(bin_name,xml_name,paralist),f'{self.applogdir}/{bin_name}{output_postfix}.stdout',log_info=True)
+
+
+    ###########################################################################
+    ##### TODO: the following fucntions need to be refractored 
+    ###########################################################################
     def copy_slr_file(self):
         slr_File=[]
         if not os.path.exists('slr'):
@@ -106,10 +331,6 @@ class gnss_pod():
             copyfile(self.slr_dir+'/'+slr_File[m],f'slr/{slr_File[m]}')
         logger.info("Copy slr files has finished!")
 
-
-    def run_great(self,cmd):
-        run(cmd,log_info=True)
-        return
 
     def quality_control(self,FP,filter_type,new_version=False):
         '''
@@ -258,7 +479,7 @@ class gnss_pod():
             copyfile(f"{backup_dir}/slr_{self.t.year():04}{self.t.doy():03}",f"{self.pdu_dir}/slr_{self.t.year():04}{self.t.doy():03}")
             copyfile(f"{backup_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3",f"{self.pdu_dir}/GRT0MGXRAP_{self.t.year():04}{self.t.doy():03}0000_01D_05M_ORB.SP3")
 
-    def dif_orb(self):
+    def _dif_orb(self):
         if not os.path.exists('xml'):
             fname = 'orbdif.xml'
         else:
@@ -323,235 +544,9 @@ class gnss_pod():
         for k,v in self.gnss_files.items():
             v.download(thread_num=10)
         logger.info("Download data finished!")
-        
-    def prepare_data(self):
-
-        # Create project relative directory
-        create_dir(self.pdu_dir)
-        create_dir(self.work_dir)
-        create_dir(self.xmldir)
-        create_dir(self.applogdir)
-        create_dir(self.backup_dir)
-
-        os.chdir(self.work_dir)
-        # prepare data: clock repair and turboedit
-                
-        copyfile(self.sys_dir+'/gns_pod.xml',self.xmldir+'/gns_pod.xml')
-        copyfile(self.sys_dir+'/turboedit12.xml',f'{self.xmldir}/turboedit12.xml')
-
-        logger.info('Begin repair clock......')
-        if self.prepare_type=="clock_repair":
-            sites_no_clockpair=[]
-            for site in self.site_list:
-                if os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t))) and \
-                      not os.path.exists(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)+".orig")):
-                    copyfile(os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)),os.path.join(cfg.GlobalPodCfg.obs_dir(self.t),get_obsfilename(site,self.t)+".orig"))
-                    sites_no_clockpair.append(site)
-            if sites_no_clockpair:
-                podxml.edit_gnspod('clockrepair',self.t,sites_no_clockpair,f"{self.xmldir}/gns_pod.xml",self.gnss_files,"None")
-                self.run_great(self.cmd_gnspod('great_clockrepair'))
-        else:
-            logger.info(f"Skipp for repari clock for time length {self.time_length} > 0")
-
-        if self.prepare_type == "clock_repair":
-            return
-        
-        if cfg.GlobalPodCfg.read_ofile_mode() !="REALTIME":
-            tb_main(self.t,f'{self.xmldir}/turboedit12.xml',self.site_list)
-        else:
-            logger.info("Skipp for log  tb for lite_tb option is true")
-
-        # copy file, only need to copy log file and slr file
-        os.chdir(self.work_dir)
-
-        self.copy_log_file()
-        self.copy_slr_file()
-        logger.info("Prepare_data: Prepare data has finished!")
-
-        # edit xml file, only need to edit gns_pod.xml, pce.xml, orbsp3.xml, slr.xml, clkdif.xml
-        os.chdir(self.work_dir)
-        self.edit_gnspod_xml("")
-        #copyfile(self.sys_dir+'/slr.xml',f'{self.xmldir}/slr.xml')
-        #copyfile(self.sys_dir+'/orbsp3.xml',f'{self.xmldir}/orbsp3.xml')
-        #copyfile(self.sys_dir+'/pce.xml',f'{self.xmldir}/pce.xml')
-        #copyfile(self.sys_dir+'/clkdif.xml',f'{self.xmldir}/clkdif.xml')
-        #podxml.edit_xml(self.t,f"{self.xmldir}/slr.xml")
-        #podxml.edit_xml(self.t,f"{self.xmldir}/orbsp3.xml")
-        #podxml.edit_pce(self.t,self.site_list,self.gnss_files,f"{self.xmldir}/pce.xml")
-        #podxml.edit_clkdif(f"{self.xmldir}/clkdif.xml")
-        logger.info("Prepare_data: Edit all xml files has finished!")
-
-    def clear_work_data(self):
-        logger.info("Clear the work_dir......")
-        if os.path.exists(self.work_dir):
-            os.system(f"rm -rf {self.work_dir}/* ")
-        return
-
-
-    def srif_process(self):
-        os.chdir(self.work_dir)
-        t  = self.t
-
-
-        #site_list = read_sitelist(cfg.GlobalPodCfg.sys_dir()+"/site_list_srif_110")
-        site_list = self.site_list
-
-        # edit srif pod xml
-        podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
-
-        # edit srif pod xml
-        os.system("cp xml/gns_pod.xml xml/gns_oi.xml")
-        podxml.edit_orbdif(t, "xml/gns_oi.xml")
-
-        save_dir = cfg.GlobalPodCfg.pdu_dir(self.t)
-
-        sys = cfg.GlobalPodCfg.sat_sys()
-        fix_mode = cfg.GlobalPodCfg.fix_dd_mode()
-        noise_ecom = cfg.GlobalPodCfg.rndwk_ecom()[-2:]
-        ecom_coeff = cfg.GlobalPodCfg.rndwk_ecom()[0]
-        eclipse_ratio = cfg.GlobalPodCfg.eclipse_ratio()
-        noise_sat_vel = cfg.GlobalPodCfg.rndwk_sat_vel()[-2:]
-        length = cfg.GlobalPodCfg.time_length()
-        sites_num = len(site_list)
-
-        # run pod_float orbdif
-        #if fix_mode.lower() == "none":
-        #    #postfloat = f"litetb_30_float_multi_{length}day_QcOpti3_{sys}_noise_{noise_sat_vel}_{noise_ecom}_{ecom_coeff}_eclipse_{eclipse_ratio}_site{sites_num}"
-        #    #postfloat = "litetb_30_float_QcOpti_"+sys
-        #    #postfloat = "litetb_30_float_QcOpti3_"+sys
-        #    podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
-        #    run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm"]),log_info=True,logfile="debug.log")
-        #    os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}_{postfloat}")
-        #    os.system(f"cp clk_{t.str_yeardoy()}_epo {save_dir}/clk_{t.str_yeardoy()}_{postfloat}")
-        #    for ac in self.ac:
-        #        podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
-        #        run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
-        #        os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfloat}")
-
-        #        podxml.edit_orbdif(t, "xml/gns_oi.xml",ac,True)
-        #        run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
-        #        os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_{postfloat}_series")
-        #    return
-
-        # run pod ambfix ALL
-        #postfix= f"litetb_30_ambfix_multi_{length}day_QcOpti3_{sys}_noise_{noise_sat_vel}_{noise_ecom}_{ecom_coeff}_eclipse_{eclipse_ratio}_site{sites_num}_ambfixnew"
-        podxml.edit_srifpod(t,site_list,"xml/gns_pod.xml")
-        run(cmd.cmd_general("great_podlsq","xml/gns_pod.xml",["brdm"]),log_info=True,logfile="debug.log")
-        os.system(f"cp orb_{t.str_yeardoy()} {save_dir}/orb_{t.str_yeardoy()}")
-        os.system(f"cp 'debug.log' {save_dir}/fixrate_{t.str_yeardoy()}")
-        for ac in self.ac:
-            podxml.edit_orbdif(t, "xml/gns_oi.xml",ac)
-            run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
-            os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}")
-
-            podxml.edit_orbdif(t, "xml/gns_oi.xml",ac,True)
-            run(cmd.cmd_general("great_orbdif", "xml/gns_oi.xml"),log_info=True)
-            os.system(f"cp {grt_orbdif_name(t,ac)} {save_dir}/{grt_orbdif_name(t,ac)}_series")
-
-        return
-
-    def prepare_ics(self):
-        os.chdir(self.work_dir)
-
-        # run pod process
-        FP = filter_pod(self.t)
-        logger.info("*"*10+"POD ICS INIT"+"*"*10)
-        self.run_great(self.cmd_gnspod("great_preedit"))
-        self.run_great(self.cmd_gnspod("great_oi"))
-        self.run_great(self.cmd_gnspod("great_orbfit"))
-        self.quality_control(FP,'brd',True)
-        podxml.edit_antenna('xml/pce.xml','xml/gns_pod.xml')
-        self.run_great(self.cmd_gnspod("great_oi"))
-        self.backup_applog(0)
 
 
 
-    def main_process(self):
-
-        logger.info(f"Processing the day {self.t.str_year()} {self.t.str_doy()}......")
-        ######### DEBUG
-        #os.chdir(self.work_dir)
-        #FP = filter_pod(self.t)
-        #self.quality_control(FP,'res',True)
-        ######### DEBUG
-        if  self.prepare_type == "srif" and (not self.clear_flag and os.path.exists(self.work_dir+"/"+grt_ics_name(self.t))):
-            self.prepare_data()
-            self.srif_process()
-            return
-
-        self.clear_work_data()
-
-        self.prepare_data()
-
-        if self.prepare_type in ("prepare_tb","clock_repair"):
-            logger.info(f"Prepare type: {self.prepare_type}, normal end!")
-            return
-
-        os.chdir(self.work_dir)
-
-        # run pod process
-        FP = filter_pod(self.t)
-        logger.info("*"*10+"POD ICS INIT"+"*"*10)
-        self.run_great(self.cmd_gnspod("great_preedit"))
-        if self.prepare_type == "prepare_ics":
-            logger.info(f"Prepare type: {self.prepare_type}, process finish.")
-            return
-
-        self.run_great(self.cmd_gnspod("great_oi"))
-        self.run_great(self.cmd_gnspod("great_orbfit"))
-        self.quality_control(FP,'brd',True)
-        #podxml.edit_antenna('xml/pce.xml','xml/gns_pod.xml')
-        self.run_great(self.cmd_gnspod("great_oi"))
-        self.backup_applog(0)
-
-        if self.prepare_type == "srif":
-            self.srif_process()
-            return
-        
-        logger.info("*"*10+"POD Float First Iter"+"*"*10)
-        self.run_great(self.cmd_gnspod("great_podlsq","brdm"))
-        self.quality_control(FP,'res',True)
-        self.run_great(self.cmd_gnspod("great_editres"))
-        self.run_great(self.cmd_gnspod("great_oi"))
-        if self.pod_type == 'tool':
-            self.dif_orb()
-        self.backup_applog(1)
-
-        logger.info("*"*10+"POD Float Second Iter"+"*"*10)
-        self.run_great(self.cmd_gnspod("great_podlsq"))
-        self.edit_gnspod_xml("editres",loop=2)
-        self.run_great(self.cmd_gnspod("great_editres"))
-        self.run_great(self.cmd_gnspod("great_oi"))
-        if self.pod_type == 'tool':
-            self.dif_orb()
-        self.backup_applog(2)
-
-        logger.info("*"*10+"POD Float Third Iter"+"*"*10)
-        self.run_great(self.cmd_gnspod("great_podlsq"))
-        self.run_great(self.cmd_gnspod("great_oi"))
-        if self.pod_type == 'tool':
-            self.dif_orb()
-        self.backup_applog(3)
-
-        if self.amb_mode==0:
-            return 
-
-        logger.info("*"*10+"POD Amb Fix"+"*"*10)
-        self.edit_gnspod_xml('ambfix')
-        self.run_great(self.cmd_gnspod("great_ambfixDd"))
-        #monitor_main(self.t,f'ics_{self.t.str_yeardoy()}',self.obs_dir,snxFile,self.site_list,grt_con_name(self.t),self.backup_dir)
-
-        self.edit_gnspod_xml('')
-        self.run_great(self.cmd_gnspod("great_podlsq","ambfix"))
-        self.run_great(self.cmd_gnspod("great_oi"))
-        if self.pod_type == 'tool':
-            self.dif_orb()
-
-        #self.run_great(self.cmd_gnspod("xml/orbsp3.xml",'great_orbsp3'),'orbsp3')
-        #if 'E' in self.satsys or 'C' in self.satsys:
-        #    self.run_great(self.cmd_gnspod("xml/slr.xml","great_slr"),"slr")
-       
-        self.backup_applog(4)
 
 if __name__ == "__main__":
     pass

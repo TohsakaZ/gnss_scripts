@@ -143,8 +143,7 @@ def copyfile(srcfile, destfile, overwrite=True, exist_ignore=True):
         shutil.copyfile(srcfile, destfile)
 
 def create_dir(dir_name):
-    if not os.path.exists(dir_name):
-        os.makedirs(dir_name)
+    os.makedirs(dir_name,exist_ok=True)
 
 def read_sitelist(filename):
     """

@@ -14,6 +14,9 @@ def grt_orbdif_name(t,ac):
     """
     return f"orbdif_{t.str_yeardoy()}_{ac.upper()}"
 
+def grt_orbfit_name(t):
+    return f"orbfit_{t.str_yeardoy()}"
+
 def grt_ics_name(t):
     return f"ics_{t.str_yeardoy()}"
 
@@ -146,29 +149,33 @@ class great_xml:
         """
         self.set_node_text(["outputs","dif"],os.path.join(prefix_dir,grt_orbdif_name(t,ac)+postfix))
 
+    def set_output_orbfit(self,t,postfix="",prefix_dir=""):
+        self.set_node_text(["outputs","fit"],os.path.join(prefix_dir,grt_orbfit_name(t)+postfix))
+
+
     def set_output_ics(self,t,prefix_dir="",postfix=""):
         self.set_node_text(["outputs","ics"],os.path.join(prefix_dir,grt_ics_name(t)+postfix))
 
-    def set_output_cas(self,t):
-        self.set_node_text(["outputs","cas"],grt_clk_name(t))
+    def set_output_cas(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","cas"],os.path.join(prefix_dir,grt_clk_name(t)+postfix))
 
-    def set_output_car(self,t):
-        self.set_node_text(["outputs","car"],grt_rec_name(t))
+    def set_output_car(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","car"],os.path.join(prefix_dir,grt_rec_name(t)+postfix))
 
-    def set_output_rcv(self,t):
-        self.set_node_text(["outputs","rcv"],grt_recover_name(t))
+    def set_output_rcv(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","rcv"],os.path.join(prefix_dir,grt_recover_name(t)+postfix))
 
     def set_output_orb(self,t,prefix_dir="",postfix=""):
         self.set_node_text(["outputs","orb"],os.path.join(prefix_dir,grt_orb_name(t)+postfix))
 
-    def set_output_con(self,t):
-        self.set_node_text(["outputs","con"],grt_con_name(t))
+    def set_output_con(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","con"],os.path.join(prefix_dir,grt_con_name(t)+postfix))
 
-    def set_output_sp3(self,t,prefix_dir=""):
-        self.set_node_text(["outputs","sp3"],os.path.join(prefix_dir,grt_sp3_rap_name(t)))
+    def set_output_sp3(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","sp3"],os.path.join(prefix_dir,grt_sp3_rap_name(t)+postfix))
 
-    def set_output_slr(self,t):
-        self.set_node_text(["outputs","RESULT"],grt_slr_name(t))
+    def set_output_slr(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["outputs","RESULT"],os.path.join(prefix_dir,grt_slr_name(t)+postfix))
 
     def set_output_obsdir(self,path):
         self.set_node_text(["outputs","obs_dir"],path) 
@@ -220,23 +227,23 @@ class great_xml:
         nav_text = f"\n{'       '*2}".join(nav_f.get_abspath_filelist())
         self.set_node_text(["inputs","rnn"],nav_text)
 
-    def set_input_ics(self,t):
-        self.set_node_text(["inputs","ics"],grt_ics_name(t))
+    def set_input_ics(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["inputs","ics"],os.path.join(prefix_dir,grt_ics_name(t)+postfix))
 
-    def set_input_orb(self,t):
-        self.set_node_text(["inputs","orb"],grt_orb_name(t))
+    def set_input_orb(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["inputs","orb"],os.path.join(prefix_dir,grt_orb_name(t)+postfix))
 
-    def set_input_cas(self,t):
-        self.set_node_text(["inputs","cas"],grt_clk_name(t))
+    def set_input_cas(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["inputs","cas"],os.path.join(prefix_dir,grt_clk_name(t)+postfix))
 
-    def set_input_car(self,t):
-        self.set_node_text(["inputs","car"],grt_rec_name(t))
+    def set_input_car(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["inputs","car"],os.path.join(prefix_dir,grt_rec_name(t)+postfix))
 
-    def set_input_recover(self,t):
-        self.set_node_text(["inputs","rcv"],grt_recover_name(t))
+    def set_input_recover(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["inputs","rcv"],os.path.join(prefix_dir,grt_recover_name(t)+postfix))
 
-    def set_input_con(self,t):
-        self.set_node_text(["inputs","con"],grt_con_name(t))
+    def set_input_con(self,t,prefix_dir="",postfix=""):
+        self.set_node_text(["inputs","con"],os.path.join(prefix_dir,grt_con_name(t)+postfix))
 
     def set_input_snx(self,snx_f):
         self.set_node_text(["inputs","snx"]," ".join(snx_f.get_abspath_filelist()))
@@ -249,6 +256,7 @@ class great_xml:
 
     def set_input_rno_by_sitedir(self,obs_dir_func,site_list,t,time_length=1):
         obsf_list=[]
+        # Check the existed obsevation file list 
         for i in range(time_length):
             now = t+i
             obs_dir = obs_dir_func(now)
@@ -266,7 +274,7 @@ class great_xml:
         self.set_node_text(["inputs","rno"]," ".join(obs_f.get_abspath_filelist()))
 
     def set_input_flg(self,logfiles):
-        self.set_node_text(["inputs","flg"],"\n".join(["./log_tb/"+logf for logf in logfiles]))
+        self.set_node_text(["inputs","flg"],"\n".join(logfiles))
 
     def set_input_slr(self,nptfiles):
         self.set_node_text(["inputs","NPT"],"\n".join(["./slr/"+slrf for slrf in nptfiles]))

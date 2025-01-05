@@ -7,7 +7,7 @@ import time
 import configparser
 from utils.gnss_time import gnss_time
 from utils.config import data_config
-from pod_app.pod_process import gnss_pod
+from pod_app.gnss_pod_process import gnss_pod
 from pod_app.pod_tool import pod_tool
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.jobstores.memory import MemoryJobStore

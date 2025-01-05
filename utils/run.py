@@ -8,7 +8,7 @@ import subprocess as sub
 logger = logging.getLogger(__name__)
 
 
-def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True):
+def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True,debug_print=False):
     """Run a system command using popen 
 
     """
@@ -22,9 +22,15 @@ def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnod
         cmd = cmd + " > "+logfile + " 2>&1"
     if ipnode:
         cmd = f"srun {cmd}"
+    
     logger_func = logger.debug
     if log_info:
         logger_func = logger.info
+
+    if debug_print:
+        logger_func(cmd)
+        return
+
 
     logger_func("Begin carry on command: "+command_simple)
 

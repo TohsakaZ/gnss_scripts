@@ -95,10 +95,6 @@ class data_config:
     def upd_dir(self):
         return self.data_info["upd_dir"]
 
-    @decorator_config
-    def logtb_dir(self,t):
-        return os.path.join(self.data_info["logtb_dir"],t.str_year(),t.str_doy())
-
     
 
 

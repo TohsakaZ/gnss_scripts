@@ -5,7 +5,7 @@ import logging
 import time
 import pod_app.pod_config as cfg
 from pod_app.pod_config import initGlobalPodConfig
-from pod_app.pod_process import gnss_pod
+from pod_app.gnss_pod_process import gnss_pod
 from pod_app.leo_process import srif_leo_process,ics_gen_process
 from pod_app.gnss_srif_process import srif_gnss_process,srif_combine_process
 from pod_app.orbdif_tool import orbdif_process,clkdif_process
