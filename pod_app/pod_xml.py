@@ -251,6 +251,7 @@ def edit_orbdif(xml_file):
     grt_xml.set_node_text(["orbdif","trans"],cfg.GlobalPodCfg.trans())
     grt_xml.set_node_text(["orbdif","estimate_beg"],estimate_t.str_ymdhms())
     grt_xml.set_node_text(["orbdif","rm_limit"],cfg.GlobalPodCfg.rm_limit())
+    grt_xml.set_node_text(["orbdif","compare_vel"],cfg.GlobalPodCfg.compare_vel())
 
 
     # inputs

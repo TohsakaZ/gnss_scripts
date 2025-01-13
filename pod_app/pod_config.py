@@ -165,6 +165,10 @@ class podConfig(basic_project_config):
         return self.cf["orbdif"]["rm_limit"]
 
     @decorator_config
+    def compare_vel(self):
+        return self.cf["orbdif"]["compare_vel"]
+
+    @decorator_config
     def orb_file(self):
         value = jinja2.Template(self.cf["orbdif"]["orb_file"]).render(cfg=GlobalPodCfg)
         if os.path.isfile(value):
