@@ -289,8 +289,8 @@ class great_xml:
         t_text = f"{t.str_ymd()} {beg_hour:02}:{beg_minute:02}:00"
         self.set_node_text(["gen","beg"],t_text)
 
-    def set_gen_end(self,t,end_hour=24,end_minute=55):
-        t_text = f"{t.str_ymd()} {(end_hour-1):02}:{end_minute:02}:00"
+    def set_gen_end(self,t,end_hour=0,end_minute=0):
+        t_text = f"{t.str_ymd()} {(end_hour):02}:{end_minute:02}:00"
         self.set_node_text(["gen","end"],t_text)
 
     def set_gen_sys(self,syslist=["GPS","GAL","BDS","GLO"]):
