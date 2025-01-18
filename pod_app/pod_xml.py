@@ -227,8 +227,13 @@ def edit_orbdif(xml_file):
     logger.info(f"Editing {xml_file}")
 
     beg_t = cfg.GlobalPodCfg.beg_day()
+    beg_hour = cfg.GlobalPodCfg.beg_hour()
+    beg_t.set_hour(beg_hour)
+
     time_length = cfg.GlobalPodCfg.time_length()
+
     convergence_time = cfg.GlobalPodCfg.convergence_time()
+
     estimate_t = copy.copy(beg_t)
     estimate_t.add_seconds(convergence_time)
     only_convergence = cfg.GlobalPodCfg.only_convergence()
@@ -239,10 +244,13 @@ def edit_orbdif(xml_file):
     if only_convergence:
         grt_xml.set_gen_beg(estimate_t,estimate_t.hour(),estimate_t.minute())
     else:
-        grt_xml.set_gen_beg(beg_t)
+        grt_xml.set_gen_beg(beg_t,beg_t.hour())
 
+    end_t = beg_t + time_length - 1
     end_hour = cfg.GlobalPodCfg.end_hour()
-    grt_xml.set_gen_end(beg_t + time_length -1,end_hour=end_hour)
+    end_t.set_hour(end_hour)
+
+    grt_xml.set_gen_end(end_t,end_hour=end_t.hour())
     grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
     _,sys_list = sat_sys(cfg.GlobalPodCfg.orbdif_satsys())
     grt_xml.set_gen_sys(sys_list)

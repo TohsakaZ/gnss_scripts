@@ -158,6 +158,7 @@ class gnss_time:
 
 	def set_hour(self,hour):
 		self.sod = int(hour) * 3600
+		self._convert()
 
 	def add_hour(self,hour):
 		self.sod += int(hour) * 3600
