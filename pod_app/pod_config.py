@@ -37,7 +37,7 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def end_hour(self):
-        return int(self.project_info.get("end_hour",24))
+        return int(self.project_info.get("end_hour",0))
 
     @decorator_config
     def interval(self):

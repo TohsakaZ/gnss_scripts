@@ -339,6 +339,10 @@ def edit_srifpod_combine(xml_file):
         "pv":cfg.GlobalPodCfg.cf["GNSS_force_model"]["rndwk_sat_vel"],
         "srp":cfg.GlobalPodCfg.cf["GNSS_force_model"]["rndwk_ecom"]
     })
+    grt_xml.set_force_model_attribute(judge_GNSS,"maneuver_inflate",{
+        "pv": cfg.GlobalPodCfg.cf["GNSS_force_model"]["maneuver_inflate_pv"],
+        "srp": cfg.GlobalPodCfg.cf["GNSS_force_model"]["maneuver_inflate_srp"]
+    })
     grt_xml.set_force_model_text(judge_GNSS,"eclipse_ratio",cfg.GlobalPodCfg.cf["GNSS_force_model"]["eclipse_ratio"])
 
     def judge_LEO(ID):
