@@ -169,6 +169,10 @@ class podConfig(basic_project_config):
         return self.cf["orbdif"]["compare_vel"]
 
     @decorator_config
+    def excsat(self):
+        return self.cf["orbdif"]["excsat"]
+
+    @decorator_config
     def orb_file(self):
         value = jinja2.Template(self.cf["orbdif"]["orb_file"]).render(cfg=GlobalPodCfg)
         if os.path.isfile(value):
@@ -183,14 +187,16 @@ class podConfig(basic_project_config):
         value = jinja2.Template(self.cf["orbdif"].get("sp3_file","")).render(cfg=GlobalPodCfg)
         if os.path.isfile(value):
             return [value]
-        elif os.path.exists(value):
-            return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
         else:
-            multi_f = value.split()
-            for item in multi_f:
-                if not os.path.isfile(item):
-                    return []
-            return multi_f
+            print("File not exist:",value)
+            if os.path.exists(value):
+                return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
+            else:
+                multi_f = value.split()
+                for item in multi_f:
+                    if not os.path.isfile(item):
+                        return []
+                return multi_f
 
     @decorator_config
     def sp3_ac(self):

@@ -261,6 +261,8 @@ def edit_orbdif(xml_file):
     grt_xml.set_node_text(["orbdif","rm_limit"],cfg.GlobalPodCfg.rm_limit())
     grt_xml.set_node_text(["orbdif","compare_vel"],cfg.GlobalPodCfg.compare_vel())
 
+    grt_xml.add_node_text(["orbdif","excsat"],cfg.GlobalPodCfg.excsat())
+
 
     # inputs
     grt_xml.set_node_text(["inputs","orb"],(" ".join(cfg.GlobalPodCfg.orb_file())))
@@ -625,10 +627,10 @@ def edit_gnspod(process,site_list,cfname,gnss_files,result_dir,input_postfix,out
     else:
         grt_xml.set_gen_interval(300)
 
-    if 'ambfix' in process:
-        grt_xml.set_node_text(["process","read_ofile_mode"],"REALTIME")
-    else:
-        grt_xml.set_node_text(["process","read_ofile_mode"],"READALL")
+    #if 'ambfix' in process:
+    #    grt_xml.set_node_text(["process","read_ofile_mode"],"REALTIME")
+    #else:
+    grt_xml.set_node_text(["process","read_ofile_mode"],"READALL")
 
     # Process part
     for key in cfg.GlobalPodCfg.cf["process"]:

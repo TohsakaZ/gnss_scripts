@@ -244,7 +244,7 @@ def http_download(domain,path,file_name,save_path):
         logger.debug(f"begin download file {file_name}...")
         r = requests.get(url,stream=True,timeout=900)
         if r.status_code == 404:
-            raise FileNotFoundError(f"File Not found!{file_name} not exist on Sever")
+            raise FileNotFoundError(f"File Not found!{file_name} not exist on Sever download path:{url}")
         r.raise_for_status()
     except requests.exceptions.RequestException as e:
         logger.error(e)

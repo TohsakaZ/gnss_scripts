@@ -68,7 +68,15 @@ class great_xml:
         new_node.tail='\n'+"    "*len(node_list)
         new_node.text = f" {text} "
         father.append(new_node)
-        
+
+    def add_node_text(self,node_list,text):
+        father = self.root 
+        for n in node_list:
+            if father.find(n) is None:
+                father.append(et.Element(n))
+            father = father.find(n)
+
+        father.text += f" {text} "
         
     def set_node_text(self,node_list,text):
         father = self.root 

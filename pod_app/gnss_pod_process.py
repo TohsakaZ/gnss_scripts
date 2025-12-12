@@ -115,7 +115,6 @@ class gnss_pod():
         for i in range(1,self.float_iter_num+1):
             self._run_pod_float(i)
 
-        return
 
         self._run_pod_fixed()
 
@@ -298,8 +297,8 @@ class gnss_pod():
         input_float_marker = f"_pod_float_{self.float_iter_num}"
         output_fixed_marker = "_pod_fixed"
 
-        self._run_specific_item("great_ambfix",input_postfix=input_float_marker,output_postfix=input_float_marker,paralist=["ambfix"])
-        self._run_specific_item("great_podlsq",input_postfix=input_float_marker,output_postfix=output_fixed_marker)
+        self._run_specific_item("great_ambfixDd",input_postfix=input_float_marker,output_postfix=input_float_marker)
+        self._run_specific_item("great_podlsq",input_postfix=input_float_marker,output_postfix=output_fixed_marker,paralist=["ambfix"])
         self._run_specific_item("great_oi",input_postfix=output_fixed_marker,output_postfix=output_fixed_marker)
 
     def _run_specific_item(self,bin_name,input_postfix="",output_postfix="",paralist=[]):

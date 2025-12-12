@@ -511,6 +511,31 @@ class sp3_file(gnss_file):
             self.address.append(f"/gps/products/{self.t.gwk()}/")
             self.save_dir.append(config.sp3_dir(self.t))
 
+        elif self.AC == "cod_ultra":
+            self.src_files.append(f"COD0OPSULT_{self.t.str_yeardoy()}{self.t.str_hour()}00_02D_05M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            self.address.append(f"/gps/products/{self.t.gwk()}/")
+            self.save_dir.append(config.sp3_dir(self.t))
+
+        elif self.AC == "esa_ultra":
+            self.src_files.append(f"ESA0OPSULT_{self.t.str_yeardoy()}{self.t.str_hour()}00_02D_15M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            self.address.append(f"/gps/products/{self.t.gwk()}/")
+            self.save_dir.append(config.sp3_dir(self.t))
+
+        elif self.AC == "gfz_ultra":
+            self.src_files.append(f"GFZ0OPSULT_{self.t.str_yeardoy()}{self.t.str_hour()}00_02D_05M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1]+".gz")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            self.address.append(f"/gps/products/{self.t.gwk()}/")
+            self.save_dir.append(config.sp3_dir(self.t))
+
+
         elif self.AC == "cod":
             if self.t.gwk() <= 1961:
                 self.src_files.append(f"com{self.t.gwk()}{self.t.gwkd()}.sp3")
