@@ -87,7 +87,11 @@ def get_download_obj(download_type,time,time_length,config,items):
 def main(config_file):
 
     #logging.config.dictConfig(dict_config)
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="[%(asctime)s  %(levelname)-8.8s  %(name)-24.24s] %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
 
     if not os.path.exists(config_file):
         logging.error(f"Currecnt Working Dir don't exist the configfile : {config_file}")

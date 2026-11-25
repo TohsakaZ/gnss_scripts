@@ -188,7 +188,6 @@ class podConfig(basic_project_config):
         if os.path.isfile(value):
             return [value]
         else:
-            print("File not exist:",value)
             if os.path.exists(value):
                 return [ f for f in os.listdir(value) if os.path.isfile(os.path.join(value,f))]
             else:

@@ -14,7 +14,7 @@ from functools import wraps
 from concurrent.futures import ThreadPoolExecutor, wait, ALL_COMPLETED
 from abc import ABC,abstractmethod
 
-from tqdm import tqdm
+from .progress import iter_progress
 from .gnss_time import gnss_time
 from .file_operation import uncompressfile,copyfile,removefile,movefile,create_dir
 from .config import gnss_config
@@ -165,7 +165,7 @@ class obs_file(gnss_file):
         with ThreadPoolExecutor(max_workers=min(5, self.time_length)) as pool:
             all_works = [pool.submit(self.get_download_list, self.t + i) for i in range(self.time_length)]
             futures = concurrent.futures.as_completed(all_works)
-            for future in tqdm(futures, total=len(all_works), leave=False, desc="Get Download list"):
+            for future in iter_progress(futures, total=len(all_works), desc="Get Download list", logger=logger):
                 pass
 
     def copy2dstdir(self, dst_dir,overwrite=True):
@@ -284,7 +284,7 @@ class obs_file(gnss_file):
             with ThreadPoolExecutor(max_workers=50) as pool:
                 all_works = [pool.submit(crx2rnx,crx_file,self.save_dir[i]) for i,crx_file in enumerate(self.src_files)]
                 futures = concurrent.futures.as_completed(all_works)
-                for future in tqdm(futures,total=len(all_works),leave=False,desc="Crx2Rnx"):
+                for future in iter_progress(futures, total=len(all_works), desc="Crx2Rnx", logger=logger):
                     try:
                         self.obsfile_list.append(future.result())
                     except Exception:

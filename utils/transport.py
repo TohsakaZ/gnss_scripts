@@ -14,7 +14,7 @@ from functools import wraps
 from concurrent.futures import ThreadPoolExecutor, wait, ALL_COMPLETED
 
 from .import FTP,HTTP
-from tqdm import tqdm
+from .progress import iter_progress
 from utils.file_operation import uncompressfile,movefile
 
 
@@ -168,7 +168,7 @@ class multi_download:
         with ThreadPoolExecutor(max_workers=thread_num) as pool: 
             all_task = [ pool.submit(self.__single_download,idx,info[0],info[1],info[2],info[3],info[4]) for idx,info in enumerate(self.download_list)]
             futures = concurrent.futures.as_completed(all_task)
-            for future in tqdm(futures,total=len(all_task),leave=False,desc=f"Multi-Download"):
+            for future in iter_progress(futures, total=len(all_task), desc="Multi-Download", logger=logger):
                 pass
         logger.info("All download is completed!")
         
