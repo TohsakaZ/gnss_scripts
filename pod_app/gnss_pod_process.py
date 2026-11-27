@@ -215,7 +215,7 @@ class gnss_pod():
         os.chdir(self.work_dir)
 
         clock_repair_xml = self.xmldir+'/clock_repair.xml'
-        copyfile(self.sys_dir+'/gns_pod.xml',clock_repair_xml)
+        podxml.generate_xml("gns_pod.xml", clock_repair_xml, cfg.GlobalPodCfg)
 
         sites_no_clockpair=[]
         for site in self.site_list:
@@ -232,7 +232,7 @@ class gnss_pod():
 
         os.chdir(self.work_dir)
 
-        copyfile(self.sys_dir+'/turboedit12.xml',f'{self.xmldir}/turboedit12.xml')
+        podxml.generate_xml("turboedit12.xml", f"{self.xmldir}/turboedit12.xml", cfg.GlobalPodCfg)
 
         if cfg.GlobalPodCfg.read_ofile_mode() !="REALTIME":
             tb_main(self.t,self.logtb_dir,f'{self.xmldir}/turboedit12.xml',self.site_list)
@@ -307,7 +307,7 @@ class gnss_pod():
         
         xml_name = f"{self.xmldir}/{bin_name}{output_postfix}.xml"
 
-        copyfile(self.sys_dir+"/gns_pod.xml",xml_name)
+        podxml.generate_xml("gns_pod.xml", xml_name, cfg.GlobalPodCfg)
 
         self.edit_gnspod_xml(bin_name,cfname=xml_name,input_postfix=input_postfix,output_postfix=output_postfix)
 

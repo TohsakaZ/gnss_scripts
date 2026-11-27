@@ -3,7 +3,6 @@ import pod_app.pod_config as cfg
 import pod_app.pod_xml as podxml
 from utils.run import run
 import pod_app.pod_command as cmd
-from utils.file_operation import copyfile
 
 def srif_leo_process():
         
@@ -18,7 +17,7 @@ def srif_leo_process():
     xml_file =os.path.join(xml_dir,"podflt_leo.xml")
 
     # Generate xml configure file
-    copyfile(cfg.GlobalPodCfg.sys_dir()+"/pod.xml",xml_file)
+    podxml.generate_xml("pod.xml", xml_file, cfg.GlobalPodCfg)
     podxml.edit_srifpod_leo(xml_file)
 
     # Run
@@ -31,7 +30,7 @@ def ics_gen_process():
     os.chdir(cfg.GlobalPodCfg.work_dir())
 
     xml_file = os.path.join(cfg.GlobalPodCfg.xml_dir(),"sp3orb.xml")
-    copyfile(cfg.GlobalPodCfg.sys_dir()+"/sp3orb.xml",xml_file)
+    podxml.generate_xml("sp3orb.xml", xml_file, cfg.GlobalPodCfg)
 
     podxml.edit_sp3orb(xml_file)
 

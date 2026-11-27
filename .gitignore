@@ -1,4 +1,5 @@
 .vscode
+.idea
 venv
 venv_2
 igmas_virtual_py

@@ -62,7 +62,7 @@ class podConfig(basic_project_config):
 
     @decorator_config
     def gnss_ics(self):
-        return jinja2.Template(self.project_info["gnss_ics"]).render(cfg=GlobalPodCfg)
+        return jinja2.Template(self.project_info.get("gnss_ics","")).render(cfg=GlobalPodCfg)
 
     @decorator_config
     def sat_sys(self):
@@ -123,6 +123,9 @@ class podConfig(basic_project_config):
     @decorator_config
     def sys_dir(self):
         return self.project_info["sys"]
+
+    def gnss_sys_dir(self):
+        return self.project_info.get("gnss_sys_dir", "").strip()
 
     @decorator_config
     def work_dir(self):

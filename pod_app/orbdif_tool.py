@@ -4,7 +4,6 @@ import os
 import logging
 from utils.run import run 
 from utils.gnss_time import gnss_time
-from utils.file_operation import copyfile
 from utils.xml_parse import great_xml
 from utils.gnss_file import sp3_file
 from pod_app import pod_xml,pod_config
@@ -17,7 +16,7 @@ def sp3orb(cfg,work_dir,beg_t,end_t,sp3file_list,orbfile):
 	day_length=int(end_t.mjd - beg_t.mjd + 1)
 	print(day_length)
 
-	copyfile(cfg.sys_dir()+"/sp3orb.xml","sp3orb.xml")
+	pod_xml.generate_xml("sp3orb.xml", "sp3orb.xml", cfg)
 
 	pod_xml.edit_sp3orb(beg_t,"sp3orb.xml"," ".join(sp3file_list),orbfile)
 
@@ -36,7 +35,7 @@ def sp3orbdif(beg_day,end_day,sp3file_list,cfg,isSeries=False):
 	orbfile=f"tmp_orbfile_{beg_day.str_yeardoy()}"
 	sp3orb(cfg,work_dir,beg_day,end_day,sp3file_list,orbfile)
 
-	os.system(f"cp {cfg.sys_dir()}/gns_pod.xml {work_dir}/orbdif.xml")
+	pod_xml.generate_xml("gns_pod.xml", f"{work_dir}/orbdif.xml", cfg)
 	pod_xml.edit_base_xml("orbdif.xml")
 	
 	for ac in ("cod",):
@@ -71,7 +70,7 @@ def orbdif_process():
 	# Copy template configure file
 	os.chdir(work_dir)
 	orbdif_xml = f"{xml_dir}/orbdif.xml"
-	os.system(f"cp {cfg.GlobalPodCfg.sys_dir()}/orbdif.xml {orbdif_xml}")
+	pod_xml.generate_xml("orbdif.xml", orbdif_xml, cfg.GlobalPodCfg)
 
 	# Generate XML
 	pod_xml.edit_orbdif(orbdif_xml)
@@ -91,7 +90,7 @@ def clkdif_process():
 	os.chdir(work_dir)
 
 	clkdif_xml = f'{xml_dir}/clkdif.xml'
-	os.system(f"cp {cfg.GlobalPodCfg.sys_dir()}/clkdif.xml {clkdif_xml}")
+	pod_xml.generate_xml("clkdif.xml", clkdif_xml, cfg.GlobalPodCfg)
 
 	pod_xml.edit_clkdif(clkdif_xml)
 

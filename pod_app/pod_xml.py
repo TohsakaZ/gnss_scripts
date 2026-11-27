@@ -3,11 +3,25 @@
 import logging
 import pod_app.pod_config as cfg
 import ast
+from pathlib import Path
+from xml.sax.saxutils import escape
 from utils.gnss_file import *
 from utils.xml_parse import *
 from utils.file_operation import read_sitelist,sat_sys
 
 logger = logging.getLogger(__name__)
+
+def generate_xml(template_name, output_file, config):
+    template = Path(config.sys_dir()) / template_name
+    content = template.read_bytes()
+    placeholder = b"{gnss_sys_file_root}"
+    if placeholder in content:
+        root = config.gnss_sys_dir()
+        if not root:
+            raise ValueError(f"{template} requires [project] gnss_sys_dir")
+        content = content.replace(placeholder, escape(root.rstrip("/")).encode("utf-8"))
+    Path(output_file).write_bytes(content)
+
 
 def edit_sp3orb(xml_file):
 
@@ -284,130 +298,139 @@ def edit_orbdif(xml_file):
     grt_xml.write()
     logger.info(f"Edit {xml_file} has finished!")
    
+def edit_srifpod(xml_file):
+    _edit_srifpod(xml_file, include_leo=False)
+
+
 def edit_srifpod_combine(xml_file):
+    _edit_srifpod(xml_file, include_leo=True)
+
+
+def _set_srifpod_gnss_force_model(grt_xml):
+    def is_gnss(spacecraft_id):
+        return len(spacecraft_id) <= 3
+
+    force_model = cfg.GlobalPodCfg.cf["GNSS_force_model"]
+    update_orb_interval = force_model["update_orb_interval"]
+    grt_xml.set_force_model_attribute(is_gnss, "integrator", {
+        "step_in": str(min(60, int(update_orb_interval))),
+        "step_out": update_orb_interval,
+        "rt_update_interval": force_model["update_oi_interval"],
+        "init_time": force_model["init_oi_interval"],
+    })
+    grt_xml.set_force_model_attribute(is_gnss, "rt_update_noise", {
+        "pv": force_model["rndwk_sat_vel"],
+        "srp": force_model["rndwk_ecom"],
+    })
+    grt_xml.set_force_model_attribute(is_gnss, "maneuver_inflate", {
+        "pv": force_model["maneuver_inflate_pv"],
+        "srp": force_model["maneuver_inflate_srp"],
+    })
+    grt_xml.set_force_model_text(is_gnss, "eclipse_ratio", force_model["eclipse_ratio"])
+
+
+def _set_srifpod_leo_force_model(grt_xml):
+    def is_leo(spacecraft_id):
+        return len(spacecraft_id) > 3
+
+    force_model = cfg.GlobalPodCfg.cf["LEO_force_model"]
+    update_orb_interval = force_model["update_orb_interval"]
+    grt_xml.set_force_model_attribute(is_leo, "integrator", {
+        "step_in": str(min(5, int(update_orb_interval))),
+        "step_out": update_orb_interval,
+        "rt_update_interval": force_model["update_oi_interval"],
+        "init_time": force_model["init_oi_interval"],
+    })
+    grt_xml.set_force_model_attribute(is_leo, "rt_update_noise", {
+        "pv": force_model["rndwk_sat_vel"],
+        "srp": force_model["rndwk_ecom"],
+        "drag": force_model["rndwk_drag"],
+        "emp": force_model["rndwk_emp"],
+    })
+    grt_xml.set_force_model_text(is_leo, "eclipse_ratio", force_model["eclipse_ratio"])
+
+    for satellite, velocity_noise in ast.literal_eval(force_model["specific_vel"]).items():
+        def is_satellite(spacecraft_id):
+            return spacecraft_id == satellite
+
+        grt_xml.set_force_model_attribute(is_satellite, "rt_update_noise", {
+            "pv": velocity_noise,
+        })
+
+
+def _edit_srifpod(xml_file, *, include_leo):
     if not os.path.exists(xml_file):
         logger.error(f"Don't give {xml_file}")
         exit(1)
 
-
     logger.info(f"Editing {xml_file}")
 
-    beg_t = cfg.GlobalPodCfg.beg_day()
-    time_length = cfg.GlobalPodCfg.time_length()
-    beg_hour = cfg.GlobalPodCfg.beg_hour()
-    end_hour = cfg.GlobalPodCfg.end_hour()
+    config = cfg.GlobalPodCfg
+    beg_t = config.beg_day()
+    time_length = config.time_length()
+    beg_hour = config.beg_hour()
+    end_hour = config.end_hour()
 
     grt_xml =great_xml(xml_file)
 
-    # set general info
-    grt_xml.set_gen_beg(beg_t,beg_hour)
-    grt_xml.set_gen_end(beg_t+time_length-1,end_hour)
-    site_list = read_sitelist(cfg.GlobalPodCfg.site_list_file())
-    # gnss sites
+    grt_xml.set_gen_beg(beg_t, beg_hour)
+    grt_xml.set_gen_end(beg_t + time_length - 1, end_hour)
+    site_list = read_sitelist(config.site_list_file())
     grt_xml.set_gen_rec(site_list)
-    grt_xml.set_all_node_attribute(["gen","rec"],"proc_int",cfg.GlobalPodCfg.interval())    
-    # Leo sites
-    if cfg.GlobalPodCfg.leo_kinematic():
-        grt_xml.add_node(["gen","rec"],\
-                         {"mode":"K","type":"leo","proc_int":f"{cfg.GlobalPodCfg.interval()}"},\
-                            cfg.GlobalPodCfg.rec_leo())
-    else:
-        grt_xml.add_node(["gen","rec"],\
-                         {"mode":"D","type":"leo","proc_int":f"{cfg.GlobalPodCfg.interval()}"},\
-                            cfg.GlobalPodCfg.rec_leo())
-    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
+    grt_xml.set_all_node_attribute(["gen", "rec"], "proc_int", config.interval())
+    if include_leo:
+        grt_xml.add_node(
+            ["gen", "rec"],
+            {
+                "mode": "K" if config.leo_kinematic() else "D",
+                "type": "leo",
+                "proc_int": str(config.interval()),
+            },
+            config.rec_leo(),
+        )
+    _, sys_list = sat_sys(config.sat_sys())
     grt_xml.set_gen_sys(sys_list)
-    grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
-    
-    # Process part
-    for key in cfg.GlobalPodCfg.cf["process"]:
-        grt_xml.set_node_attribute(["process"],key,cfg.GlobalPodCfg.cf["process"][key])
+    grt_xml.set_gen_interval(config.interval())
 
-    # Force model part
-    # GNSS force_model
-    def judge_GNSS(ID):
-        if len(ID) <=3:
-            return True
-        else:
-            return False
+    process = config.cf["process"]
+    for key, value in process.items():
+        grt_xml.set_node_attribute(["process"], key, value)
 
-    update_orb_interval = cfg.GlobalPodCfg.cf["GNSS_force_model"]["update_orb_interval"]
-    grt_xml.set_force_model_attribute(judge_GNSS,"integrator",{
-        "step_in":f"{min(60,int(update_orb_interval))}",
-        "step_out":update_orb_interval,
-        "rt_update_interval": cfg.GlobalPodCfg.cf["GNSS_force_model"]["update_oi_interval"],
-        "init_time": cfg.GlobalPodCfg.cf["GNSS_force_model"]["init_oi_interval"],
-    })
-    grt_xml.set_force_model_attribute(judge_GNSS,"rt_update_noise",{
-        "pv":cfg.GlobalPodCfg.cf["GNSS_force_model"]["rndwk_sat_vel"],
-        "srp":cfg.GlobalPodCfg.cf["GNSS_force_model"]["rndwk_ecom"]
-    })
-    grt_xml.set_force_model_attribute(judge_GNSS,"maneuver_inflate",{
-        "pv": cfg.GlobalPodCfg.cf["GNSS_force_model"]["maneuver_inflate_pv"],
-        "srp": cfg.GlobalPodCfg.cf["GNSS_force_model"]["maneuver_inflate_srp"]
-    })
-    grt_xml.set_force_model_text(judge_GNSS,"eclipse_ratio",cfg.GlobalPodCfg.cf["GNSS_force_model"]["eclipse_ratio"])
-
-    def judge_LEO(ID):
-        if len(ID) > 3:
-            return True
-        else:
-            return False
-    # LEO force_model
-    update_orb_interval = cfg.GlobalPodCfg.cf["LEO_force_model"]["update_orb_interval"]
-    grt_xml.set_force_model_attribute(judge_LEO,"integrator",{
-        "step_in":f"{min(5,int(update_orb_interval))}",
-        "step_out":update_orb_interval,
-        "rt_update_interval": cfg.GlobalPodCfg.cf["LEO_force_model"]["update_oi_interval"],
-        "init_time": cfg.GlobalPodCfg.cf["LEO_force_model"]["init_oi_interval"],
-    })
-    grt_xml.set_force_model_attribute(judge_LEO,"rt_update_noise",{
-        "pv":cfg.GlobalPodCfg.cf["LEO_force_model"]["rndwk_sat_vel"],
-        "srp":cfg.GlobalPodCfg.cf["LEO_force_model"]["rndwk_ecom"],
-        "drag":cfg.GlobalPodCfg.cf["LEO_force_model"]["rndwk_drag"],
-        "emp": cfg.GlobalPodCfg.cf["LEO_force_model"]["rndwk_emp"],
-    })
-    grt_xml.set_force_model_text(judge_LEO,"eclipse_ratio",cfg.GlobalPodCfg.cf["LEO_force_model"]["eclipse_ratio"])
-
-    # Special for SWARM-C
-    for k,v in ast.literal_eval(cfg.GlobalPodCfg.cf["LEO_force_model"]["specific_vel"]).items():
-        def judge_C(ID):
-            return ID == k
-        grt_xml.set_force_model_attribute(judge_C,"rt_update_noise",{
-            "pv":v,
-        })
-
-        
+    _set_srifpod_gnss_force_model(grt_xml)
+    if include_leo:
+        _set_srifpod_leo_force_model(grt_xml)
 
     # Ambfix part
-    if cfg.GlobalPodCfg.cf["process"]["ambfix"] == "true":
-        grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode()) 
-        grt_xml.set_ambiguity_min_common_time(cfg.GlobalPodCfg.min_common_time())
-        grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
-        grt_xml.set_node_text(["ambiguity","baseline_use_leo"],cfg.GlobalPodCfg.baseline_use_leo())
+    if process["ambfix"] == "true":
+        grt_xml.set_ambiguity_fix_dd_mode(config.fix_dd_mode())
+        grt_xml.set_ambiguity_min_common_time(config.min_common_time())
+        grt_xml.set_node_text(["ambiguity", "widelane_interval"], min(int(config.interval()), 30))
+        if include_leo:
+            grt_xml.set_node_text(["ambiguity", "baseline_use_leo"], config.baseline_use_leo())
 
     # Inputs Rinexo files
     second_length = 172800
-    if cfg.GlobalPodCfg.read_ofile_mode() == "REALTIME":
+    if config.read_ofile_mode() == "REALTIME":
         grt_xml.set_process_read_ofile_mode("REALTIME", \
-            os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
-        grt_xml.set_node_text(["inputs","rnn"],os.path.join(cfg.GlobalPodCfg.data_info["nav_dir"],"-YYYY-","-DDD-","brdm-DDD-0.-YY-p"))
-        grt_xml.set_node_text(["inputs","rno"],os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
+            os.path.join(config.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
+        grt_xml.set_node_text(["inputs","rnn"],os.path.join(config.data_info["nav_dir"],"-YYYY-","-DDD-","brdm-DDD-0.-YY-p"))
+        grt_xml.set_node_text(["inputs","rno"],os.path.join(config.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
     else:
-        grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
-        grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, beg_t,time_length)
-        grt_xml.set_input_nav(nav_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
+        grt_xml.set_process_read_ofile_mode("READALL", second_length, config.read_ofile_mode())
+        grt_xml.set_input_rno_by_site(config.obs_dir, site_list, beg_t,time_length)
+        grt_xml.set_input_nav(nav_file(beg_t-1,config,time_length+2))
 
     # Inputs
-    grt_xml.set_node_text(["inputs","ics"],cfg.GlobalPodCfg.gnss_ics())
-    grt_xml.set_node_text(["inputs","icsleo"],cfg.GlobalPodCfg.leo_ics())
-    grt_xml.set_input_snx(snx_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
-    grt_xml.set_input_dcb(dcb_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
+    grt_xml.set_node_text(["inputs","ics"],config.gnss_ics())
+    if include_leo:
+        grt_xml.set_node_text(["inputs", "icsleo"], config.leo_ics())
+    grt_xml.set_input_snx(snx_file(beg_t-1,config,time_length+2))
+    grt_xml.set_input_dcb(dcb_file(beg_t-1,config,time_length+2))
 
     # Outputs
-    grt_xml.set_output_sp3(beg_t,prefix_dir=f"{cfg.GlobalPodCfg.pdu_dir()}")
-    grt_xml.set_output_orb(beg_t,prefix_dir=f"{cfg.GlobalPodCfg.pdu_dir()}")
-    grt_xml.set_output_applog(f"{cfg.GlobalPodCfg.log_dir()}/LOGRT.log")
+    grt_xml.set_output_sp3(beg_t,prefix_dir=f"{config.pdu_dir()}")
+    grt_xml.set_output_orb(beg_t,prefix_dir=f"{config.pdu_dir()}")
+    grt_xml.set_output_applog(f"{config.log_dir()}/LOGRT.log")
 
     # change turobedit config
     grt_xml.set_turboedit_lite_mode("true")
@@ -473,76 +496,6 @@ def edit_srifpod_leo(xml_file):
     grt_xml.write()
     
 
-
-def edit_srifpod(xml_file):
-    if not os.path.exists(xml_file):
-        logger.error(f"Don't give {xml_file}")
-        exit(1)
-
-
-    logger.info(f"Editing {xml_file}")
-
-    beg_t = cfg.GlobalPodCfg.beg_day()
-    time_length = cfg.GlobalPodCfg.time_length()
-    end_hour = cfg.GlobalPodCfg.end_hour()
-
-    grt_xml =great_xml(xml_file)
-
-    # set general info
-    grt_xml.set_gen_beg(beg_t)
-    grt_xml.set_gen_end(beg_t+time_length-1,end_hour)
-    site_list = read_sitelist(cfg.GlobalPodCfg.site_list_file())
-    grt_xml.set_gen_rec(site_list)
-    grt_xml.set_node_attribute(["gen","rec"],"proc_int",cfg.GlobalPodCfg.interval())
-    grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
-    _,sys_list = sat_sys(cfg.GlobalPodCfg.sat_sys())
-    grt_xml.set_gen_sys(sys_list)
-    
-    # Process part
-    for key in cfg.GlobalPodCfg.cf["process"]:
-        grt_xml.set_node_attribute(["process"],key,cfg.GlobalPodCfg.cf["process"][key])
-
-    # Force model part
-    update_orb_interval = cfg.GlobalPodCfg.cf["force_model"]["update_orb_interval"]
-    grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_in",min(60,int(update_orb_interval)))
-    grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"step_out",update_orb_interval)
-    grt_xml.set_all_node_attribute(["force_model","spacecraft","integrator"],"rt_update_interval",cfg.GlobalPodCfg.cf["force_model"]["update_oi_interval"])
-    grt_xml.set_all_node_attribute(["force_model","spacecraft","rt_update_noise"],"pv",cfg.GlobalPodCfg.cf["force_model"]["rndwk_sat_vel"])
-    grt_xml.set_all_node_attribute(["force_model","spacecraft","rt_update_noise"],"srp",cfg.GlobalPodCfg.cf["force_model"]["rndwk_ecom"])
-    grt_xml.set_all_node_text(["force_model","spacecraft","eclipse_ratio"],cfg.GlobalPodCfg.cf["force_model"]["eclipse_ratio"])
-    
-    # Ambfix part
-    if cfg.GlobalPodCfg.cf["process"]["ambfix"] == "true":
-        grt_xml.set_ambiguity_fix_dd_mode(cfg.GlobalPodCfg.fix_dd_mode()) 
-        grt_xml.set_node_text(["ambiguity","widelane_interval"],min(int(cfg.GlobalPodCfg.interval()),30))
-
-    # Inputs Rinexo files
-    second_length = 172800
-    if cfg.GlobalPodCfg.read_ofile_mode() == "REALTIME":
-        grt_xml.set_process_read_ofile_mode("REALTIME", \
-            os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
-        grt_xml.set_node_text(["inputs","rnn"],os.path.join(cfg.GlobalPodCfg.data_info["nav_dir"],"-YYYY-","-DDD-","brdm-DDD-0.-YY-p"))
-        grt_xml.set_node_text(["inputs","rno"],os.path.join(cfg.GlobalPodCfg.data_info["obs_dir"],"-YYYY-","-DDD-","-SITE--DDD-0.-YY-o"))
-    else:
-        grt_xml.set_process_read_ofile_mode("READALL", second_length, cfg.GlobalPodCfg.read_ofile_mode())
-        grt_xml.set_input_rno_by_site(cfg.GlobalPodCfg.obs_dir, site_list, beg_t,time_length)
-        grt_xml.set_input_nav(nav_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
-
-    # Inputs
-    grt_xml.set_node_text(["inputs","ics"],cfg.GlobalPodCfg.gnss_ics())
-    grt_xml.set_input_snx(snx_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
-    grt_xml.set_input_dcb(dcb_file(beg_t-1,cfg.GlobalPodCfg,time_length+2))
-
-    # Outputs
-    grt_xml.set_output_sp3(beg_t,prefix_dir=f"{cfg.GlobalPodCfg.pdu_dir()}")
-    grt_xml.set_output_orb(beg_t,prefix_dir=f"{cfg.GlobalPodCfg.pdu_dir()}")
-    grt_xml.set_output_applog(f"{cfg.GlobalPodCfg.log_dir()}/LOGRT.log")
-
-    # change turobedit config
-    grt_xml.set_turboedit_lite_mode("true")
-
-    grt_xml.write()
-    logger.info(f"Edit {xml_file} has finished!")
 
 def edit_base_xml(xmlfile):
     """
