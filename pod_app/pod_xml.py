@@ -124,6 +124,7 @@ def edit_clkdif(xml_file):
         exit(1)
 
     beg_t = cfg.GlobalPodCfg.beg_day()
+    end_hour = cfg.GlobalPodCfg.end_hour()
     time_length = cfg.GlobalPodCfg.time_length()
     _,sys_list = sat_sys(cfg.GlobalPodCfg.clkdif_sat_sys())
 
@@ -136,7 +137,7 @@ def edit_clkdif(xml_file):
         grt_xml.set_gen_beg(estimate_t)
     else:
         grt_xml.set_gen_beg(beg_t)
-    grt_xml.set_gen_end(beg_t+time_length-1)
+    grt_xml.set_gen_end(beg_t+time_length-1,end_hour)
     grt_xml.set_gen_sys(sys_list)
     grt_xml.set_gen_interval(cfg.GlobalPodCfg.interval())
     grt_xml.set_node_text(["gen","refsat"],cfg.GlobalPodCfg.clkdif_ref_sat())
