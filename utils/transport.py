@@ -10,7 +10,8 @@ import threading
 import logging
 import concurrent.futures
 import traceback
-from functools import wraps
+from contextlib import ExitStack, nullcontext
+from functools import partial, wraps
 from concurrent.futures import ThreadPoolExecutor, wait, ALL_COMPLETED
 
 from .import FTP,HTTP
@@ -97,9 +98,43 @@ def repeat_download(num =3):
         return wrapped
     return decorated
 
+class HttpSessions:
+    """Share the first request's cookies across worker-local sessions."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._local = threading.local()
+        self._sessions = []
+        self._cookies = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        for session in self._sessions:
+            session.close()
+        self._sessions.clear()
+        self._local = threading.local()
+
+    def get(self, url, **kwargs):
+        session = getattr(self._local, "session", None)
+        if session is None or self._cookies is None:
+            with self._lock:
+                if session is None:
+                    session = requests.Session()
+                    self._local.session = session
+                    self._sessions.append(session)
+                if self._cookies is None:
+                    response = session.get(url, **kwargs)
+                    self._cookies = session.cookies.copy()
+                    return response
+                session.cookies.update(self._cookies)
+        return session.get(url, **kwargs)
+
+
 class multi_download:
 
-    def __init__(self,download_list,method,max_thread_num=5,uncompress=True):
+    def __init__(self, download_list, method, max_thread_num=5, uncompress=True, http_sessions=None):
         self.mutex = threading.Lock()
         self.error_info = []
         self.dir_mutex = threading.Lock()
@@ -107,10 +142,12 @@ class multi_download:
         self.method = method
         self.max_thread_num = max_thread_num
         self.uncompress_flag = uncompress
+        self.http_sessions = nullcontext()
         if (self.method == FTP):
             self.download_func = ftp_download
         elif (self.method == HTTP):
-            self.download_func = http_download 
+            self.http_sessions = http_sessions or HttpSessions()
+            self.download_func = partial(http_download, session=self.http_sessions)
         else:
             raise RuntimeError("Multi-Download method only have ftp or http!")
 
@@ -165,7 +202,7 @@ class multi_download:
         logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num} Download Method is {self.method}")
         #for idx,info in enumerate(self.download_list):
         #    self.__single_download(idx,info[0],info[1],info[2],info[3],info[4])
-        with ThreadPoolExecutor(max_workers=thread_num) as pool: 
+        with self.http_sessions, ThreadPoolExecutor(max_workers=thread_num) as pool:
             all_task = [ pool.submit(self.__single_download,idx,info[0],info[1],info[2],info[3],info[4]) for idx,info in enumerate(self.download_list)]
             futures = concurrent.futures.as_completed(all_task)
             for future in iter_progress(futures, total=len(all_task), desc="Multi-Download", logger=logger):
@@ -237,20 +274,21 @@ def ftp_download(domain,path,file_name,save_path,user=None,passwd=None):
 
 
 @repeat_download(num=3)
-def http_download(domain,path,file_name,save_path):
+def http_download(domain,path,file_name,save_path,session=requests):
     url = domain+"/"+path+"/"+file_name
     time_beg = time.time()
-    try:
-        logger.debug(f"begin download file {file_name}...")
-        r = requests.get(url,stream=True,timeout=900)
-        if r.status_code == 404:
-            raise FileNotFoundError(f"File Not found!{file_name} not exist on Sever download path:{url}")
-        r.raise_for_status()
-    except requests.exceptions.RequestException as e:
-        logger.error(e)
-        logger.error(f"Can't Connect Download {file_name} Fail!")
-        return False
-    else:
+    with ExitStack() as response_stack:
+        try:
+            logger.debug(f"begin download file {file_name}...")
+            r = response_stack.enter_context(session.get(url, stream=True, timeout=900))
+            if r.status_code == 404:
+                raise FileNotFoundError(f"File Not found!{file_name} not exist on Sever download path:{url}")
+            r.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            logger.error(e)
+            logger.error(f"Can't Connect Download {file_name} Fail!")
+            return False
+
         with open(save_path+"/"+file_name, 'wb') as fd:
             for chunk in r.iter_content(chunk_size=5000):
                 fd.write(chunk)

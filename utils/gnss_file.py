@@ -18,7 +18,7 @@ from .progress import iter_progress
 from .gnss_time import gnss_time
 from .file_operation import uncompressfile,copyfile,removefile,movefile,create_dir
 from .config import gnss_config
-from .transport import multi_download
+from .transport import HttpSessions, multi_download
 from .run import run
 from .import CDDIS_DOMAIN,DCB_DOMAIN,SLR_DOMAIN,CDDIS_HTTP_DOMAIN,WHU_DOMAIN,KAI_DOMAIN,SWARM_DOMAIN,GRACE_DOMAIN,CNT_HTTP_DOMAIN
 from .import HTTP,FTP
@@ -75,7 +75,7 @@ class gnss_file(ABC):
         for idx,src_f in enumerate(self.src_files):
             copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,overwrite=overwrite,exist_ignore=exist_ignore)
 
-    def download(self,thread_num=5,overwrite=False,uncompress=True):
+    def download(self,thread_num=5,overwrite=False,uncompress=True,http_sessions=None):
 
         download_info  = f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} {self.t.str_hour()} length: {self.time_length}"
         logger.info(f"Download {download_info}")
@@ -92,7 +92,10 @@ class gnss_file(ABC):
             download_list= []
             for idx in download_idx:
                 download_list.append([self.domain,self.address[idx],self.zip_files[idx],self.save_dir[idx],self.src_files[idx]])
-            multidownload = multi_download(download_list,self.method,max_thread_num=thread_num,uncompress=uncompress)
+            multidownload = multi_download(
+                download_list, self.method, max_thread_num=thread_num,
+                uncompress=uncompress, http_sessions=http_sessions,
+            )
             multidownload.start()
             error_info = multidownload.error_info
 
@@ -131,6 +134,7 @@ class obs_file(gnss_file):
         self.site_list = site_list
         self.source = source
         self.add_lock = threading.Lock()
+        self.http_sessions = HttpSessions()
         self.is_hour=hour
         super().__init__(time,config,time_length)
 
@@ -162,7 +166,7 @@ class obs_file(gnss_file):
         logger.info("Get Obs Download list")
         #for i in range(self.time_length):
         #    self.get_download_list(self.t+i)
-        with ThreadPoolExecutor(max_workers=min(5, self.time_length)) as pool:
+        with self.http_sessions, ThreadPoolExecutor(max_workers=min(5, self.time_length)) as pool:
             all_works = [pool.submit(self.get_download_list, self.t + i) for i in range(self.time_length)]
             futures = concurrent.futures.as_completed(all_works)
             for future in iter_progress(futures, total=len(all_works), desc="Get Download list", logger=logger):
@@ -245,10 +249,9 @@ class obs_file(gnss_file):
         logger.info(f"Begin download {self.__class__.__name__}")
 
         ## downlaod crx file 
-        if not self.is_hour:
-            super().download(thread_num=thread_num)
-        else:
-            super().download(thread_num=thread_num,uncompress=False)
+        super().download(
+            thread_num=thread_num, uncompress=not self.is_hour, http_sessions=self.http_sessions,
+        )
 
         if self.is_hour:
             logger.info("Uncompress hour obs files")
@@ -318,13 +321,14 @@ class obs_file(gnss_file):
     def __get_site_list_from_http(self,t):
         try:
             url = self.domain + self.obs_ftp_path(t) + "/*?list"
-            r = requests.get(url,timeout=10)
-            r.raise_for_status()
+            with self.http_sessions.get(url, stream=True, timeout=10) as r:
+                r.raise_for_status()
+                listing = r.text
         except requests.HTTPError as e:
             logger.error(e)
             return{}
         else:
-            file_list = [ item.split()[0].strip() for item in r.text.split("\n") if item and "#" not in item] 
+            file_list = [ item.split()[0].strip() for item in listing.split("\n") if item and "#" not in item]
             if self.is_hour:
                 file_list=[ f for f in file_list if f[-5:]=="d.tar" or f[-7:]=="crx.tar"]
             map_files = { f[:4]:f for f in file_list}
