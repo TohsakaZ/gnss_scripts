@@ -75,10 +75,22 @@ class gnss_file(ABC):
         for idx,src_f in enumerate(self.src_files):
             copyfile(self.save_dir[idx] + "/" + src_f, dst_dir + "/" + src_f,overwrite=overwrite,exist_ignore=exist_ignore)
 
-    def download(self,thread_num=5,overwrite=False,uncompress=True,http_sessions=None):
+    def _download_info(self):
+        return (
+            f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} "
+            f"{self.t.str_hour()} length: {self.time_length}"
+        )
 
-        download_info  = f"{self.__class__.__name__} {self.t.str_year()} {self.t.str_doy()} {self.t.str_hour()} length: {self.time_length}"
-        logger.info(f"Download {download_info}")
+    def _log_download_result(self, total, succeeded, outcome):
+        log = logger.info if outcome else logger.error
+        status = ": Normal End," if outcome else " Fail!"
+        log(
+            "Download %s%s total=%d, succeeded=%d, failed=%d",
+            self._download_info(), status, total, succeeded, total - succeeded,
+        )
+
+    def download(self, thread_num=5, overwrite=False, uncompress=True, http_sessions=None, *, report_result=True):
+        logger.info("Download %s", self._download_info())
 
         if not overwrite:
             download_idx = self.check_exist()
@@ -99,15 +111,13 @@ class gnss_file(ABC):
             multidownload.start()
             error_info = [download_idx[index] for index in multidownload.error_info]
 
-        if len(error_info) >0 :
-            for i in error_info:
-                logger.error(f"Download {self.src_files[i]} Fail!")
-                logger.debug(f"Download Fail Info:files {self.zip_files[i]} dir {self.address[i]} domain {self.domain} sav_path {self.save_dir[i]}")
-            logger.error(f"Download {download_info} Fail! Check Log file!") 
-            return False
-        else:
-            logger.info(f"Download {download_info}: Normal End")
-            return True
+        for i in error_info:
+            logger.debug(f"Download Fail Info:files {self.zip_files[i]} dir {self.address[i]} domain {self.domain} sav_path {self.save_dir[i]}")
+        outcome = not error_info
+        if report_result:
+            total = len(download_idx)
+            self._log_download_result(total, total - len(error_info), outcome)
+        return outcome
   
 
     def check_exist(self):
@@ -248,63 +258,71 @@ class obs_file(gnss_file):
             logger.warning("OBS files not listed for %s: %s", gnsst.str_yeardoy(), ", ".join(unlisted))
         return download_sites
 
-    def download(self,thread_num=5):
-        logger.info(f"Begin download {self.__class__.__name__}")
-
-        if self.listing_failures and not self.src_files:
-            return False
-
+    def download(self, thread_num=5):
+        logger.info("Begin download %s", self.__class__.__name__)
         downloaded = super().download(
-            thread_num=thread_num, uncompress=not self.is_hour, http_sessions=self.http_sessions,
+            thread_num=thread_num, uncompress=not self.is_hour,
+            http_sessions=self.http_sessions, report_result=False,
         )
 
+        extracted = True
         if self.is_hour:
             logger.info("Uncompress hour obs files")
-            tmp_new_src_files=[]
-            tmp_new_save_dir=[]
-            for addr,src_f in zip(self.save_dir,self.src_files):
+            tmp_new_src_files = []
+            tmp_new_save_dir = []
+            for addr, src_f in zip(self.save_dir, self.src_files):
+                if not os.path.isfile(os.path.join(addr, src_f)):
+                    extracted = False
+                    continue
                 tmp_dir = f"{addr}/tmp_{src_f}"
                 create_dir(tmp_dir)
                 tar_single_command = f"tar -xvf {addr}/{src_f} --strip-components=7 -C {tmp_dir}"
-                os.system(tar_single_command)
-                gz_file_list = os.listdir(tmp_dir)
-                for f in gz_file_list:
-                    uncompressfile(f"{tmp_dir}/{f}")
-                    tmp_new_src_files.append(f[:-3])
-                    tmp_new_save_dir.append(addr)
-                os.system(f"mv {tmp_dir}/* {addr}/")
+                if os.system(tar_single_command) == 0:
+                    for file in os.listdir(tmp_dir):
+                        uncompressfile(f"{tmp_dir}/{file}")
+                        tmp_new_src_files.append(file[:-3])
+                        tmp_new_save_dir.append(addr)
+                    os.system(f"mv {tmp_dir}/* {addr}/")
+                else:
+                    extracted = False
                 os.system(f"rm -rf {tmp_dir}")
-            self.src_files=tmp_new_src_files
+            self.src_files = tmp_new_src_files
             self.save_dir = tmp_new_save_dir
 
-        if self.src_files:
-            ## change crx file to rinexo file
+        total = len(self.src_files)
+        crx_files = [
+            (directory, filename)
+            for directory, filename in zip(self.save_dir, self.src_files)
+            if os.path.isfile(os.path.join(directory, filename))
+        ]
+        succeeded = 0
+        if crx_files:
             logger.info("Crx2Rnx.....")
-            #os.chdir(self.save_dir)
-            def crx2rnx(crx_file,d):
-                crx_file_complete = d+"/"+crx_file
-                if os.path.exists(crx_file_complete):
-                    run(f"{self.crx2rnxbin} -f {crx_file_complete}",is_exit=False)
-                    removefile(crx_file_complete)
-                #return obsfile name
-                return [d,crx_file[:-1]+'o']
-
             with ThreadPoolExecutor(max_workers=50) as pool:
-                all_works = [pool.submit(crx2rnx,crx_file,self.save_dir[i]) for i,crx_file in enumerate(self.src_files)]
-                futures = concurrent.futures.as_completed(all_works)
-                for future in iter_progress(futures, total=len(all_works), desc="Crx2Rnx", logger=logger):
+                tasks = {
+                    pool.submit(self.__convert_crx, directory, filename): filename
+                    for directory, filename in crx_files
+                }
+                futures = concurrent.futures.as_completed(tasks)
+                for future in iter_progress(futures, total=len(tasks), desc="Crx2Rnx", logger=logger):
                     try:
                         self.obsfile_list.append(future.result())
-                    except Exception:
-                        continue
-            
-            
-            
-        if self.listing_failures or not downloaded:
-            logger.error("OBS download incomplete")
-            return False
-        logger.info("Finish!")
-        return True
+                        succeeded += 1
+                    except (Exception, SystemExit) as error:
+                        logger.error("Crx2Rnx failed for %s: %s", tasks[future], error)
+
+        outcome = downloaded and extracted and not self.listing_failures and succeeded == total
+        self._log_download_result(total, succeeded, outcome)
+        return outcome
+
+    def __convert_crx(self, directory, filename):
+        source = os.path.join(directory, filename)
+        rnx_file = filename[:-4] + ".rnx" if filename.endswith(".crx") else filename[:-1] + "o"
+        run(f"{self.crx2rnxbin} -f {source}")
+        if not os.path.isfile(os.path.join(directory, rnx_file)):
+            raise RuntimeError(f"Conversion did not produce {rnx_file}")
+        removefile(source)
+        return [directory, rnx_file]
 
     def __get_site_list_from_ftp(self,t):
 
@@ -330,7 +348,7 @@ class obs_file(gnss_file):
         url = self.domain + self.obs_ftp_path(t) + "/*?list"
         for attempt in range(1, 4):
             try:
-                with self.http_sessions.get(url, stream=True, timeout=10) as response:
+                with self.http_sessions.get(url, stream=True, timeout=60) as response:
                     response.raise_for_status()
                     listing = response.text
                 if listing.lstrip().startswith("<"):

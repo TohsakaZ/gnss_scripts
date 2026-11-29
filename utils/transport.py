@@ -306,12 +306,12 @@ def _http_download(url, file_name, file_path, part_path, session):
     logger.debug(f"begin download file {file_name}...")
     try:
         with ExitStack() as response_stack:
-            response = response_stack.enter_context(session.get(url, headers=headers, stream=True, timeout=900))
+            response = response_stack.enter_context(session.get(url, headers=headers, stream=True, timeout=300))
             if offset and response.status_code in (400, 416, 501):
                 response.close()
                 del headers["Range"]
                 offset = 0
-                response = response_stack.enter_context(session.get(url, headers=headers, stream=True, timeout=900))
+                response = response_stack.enter_context(session.get(url, headers=headers, stream=True, timeout=300))
 
             if response.status_code == 404:
                 raise FileNotFoundError(f"File not found on server: {url}")
