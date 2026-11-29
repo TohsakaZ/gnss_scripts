@@ -97,7 +97,7 @@ class gnss_file(ABC):
                 uncompress=uncompress, http_sessions=http_sessions,
             )
             multidownload.start()
-            error_info = multidownload.error_info
+            error_info = [download_idx[index] for index in multidownload.error_info]
 
         if len(error_info) >0 :
             for i in error_info:

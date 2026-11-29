@@ -3,6 +3,7 @@
 import sys
 import requests
 import os
+import re
 import time
 import paramiko
 import ftplib
@@ -11,7 +12,9 @@ import logging
 import concurrent.futures
 import traceback
 from contextlib import ExitStack, nullcontext
+from contextvars import ContextVar
 from functools import partial, wraps
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, wait, ALL_COMPLETED
 
 from .import FTP,HTTP
@@ -20,6 +23,15 @@ from utils.file_operation import uncompressfile,movefile
 
 
 logger = logging.getLogger(__name__)
+_download_errors = ContextVar("download_errors", default=None)
+
+
+def _report_download_error(message, *args, level=logging.ERROR):
+    errors = _download_errors.get()
+    if errors is None:
+        logger.log(level, message, *args)
+    else:
+        errors.append(message % args if args else message)
 
 def upload(filelist,host,username,password,dst_dir):
     transport = paramiko.Transport((host,22))
@@ -86,14 +98,10 @@ def repeat_download(num =3):
                 for i in range(num):
                     if func(*args,**kwargs):
                         return True
-                    else:
-                        if i == num:
-                            return False
-                        else:
-                            logging.warning(f"Repeat Download num:{i}")
-                            continue
+                    if _download_errors.get() is None:
+                        logging.warning(f"Repeat Download num:{i}")
             except FileNotFoundError as e:
-                logger.error(str(e))
+                _report_download_error("%s", e)
                 return False
         return wrapped
     return decorated
@@ -135,7 +143,6 @@ class HttpSessions:
 class multi_download:
 
     def __init__(self, download_list, method, max_thread_num=5, uncompress=True, http_sessions=None):
-        self.mutex = threading.Lock()
         self.error_info = []
         self.dir_mutex = threading.Lock()
         self.download_list = download_list
@@ -151,69 +158,76 @@ class multi_download:
         else:
             raise RuntimeError("Multi-Download method only have ftp or http!")
 
-    def __add_error_info(self,error_info):
-        self.mutex.acquire()
-        self.error_info.append(error_info)
-        self.mutex.release()
-    
     def __make_dirs(self,save_path):
         with self.dir_mutex:
             try:
                 os.makedirs(save_path,exist_ok=True)
             except OSError as e:
-                print(e)
+                _report_download_error("Could not create directory %s: %s", save_path, e)
                 return False
             return True
 
     
-    def __single_download(self,idx,domain,path,zip_f,save_path,src_f):
+    def __single_download(self, domain, path, zip_f, save_path, src_f):
+        logger.debug(
+            "Download file %s from %s%s to %s", zip_f, domain, path, save_path,
+        )
+        if not self.__make_dirs(save_path) or not self.download_func(domain, path, zip_f, save_path):
+            return False
 
-        logger.debug(f"download infomation:files {zip_f} dir {path} domain {domain} save_path {save_path}")
+        if self.uncompress_flag:
+            uncompressfile(os.path.join(save_path, zip_f), delete_zip=True)
+            extracted_name, extension = os.path.splitext(zip_f)
+            extracted_path = os.path.join(save_path, extracted_name)
+            if extension in (".gz", ".Z", ".ZIP") and not os.path.isfile(extracted_path):
+                _report_download_error("Extraction did not produce %s", extracted_path)
+                return False
+            if extracted_name != src_f:
+                movefile(extracted_path, f"{save_path}/{src_f}")
+        return True
 
-        if not self.__make_dirs(save_path):
-            return
-
-        logger.debug("make dirs end")
-        
-        if not self.download_func(domain,path,zip_f,save_path):
-            self.__add_error_info(idx)
-            logger.debug("Download Error")
-            return
-
-        if not self.uncompress_flag:
-            return 
-
-        logger.debug("uncompress file")
-
+    def __download_result(self, *info):
+        errors = []
+        token = _download_errors.set(errors)
         try:
-            uncompressfile(f"{save_path}/{zip_f}",delete_zip=True)
-            point_idx = zip_f.rfind(".")
-            if zip_f[:point_idx] != src_f :
-                movefile(f"{save_path}/{zip_f[:point_idx]}",f"{save_path}/{src_f}")
-        except RuntimeError:
-            logger.exception()
-            self.__add_error_info(idx)
-            return 
+            return self.__single_download(*info), errors
+        except (Exception, SystemExit) as error:
+            _report_download_error("%s: %s", type(error).__name__, error)
+            return False, errors
+        finally:
+            _download_errors.reset(token)
 
-        return
-        
     def start(self):
-        thread_num =min(len(self.download_list),self.max_thread_num) 
-        logger.info(f"Multi_download begin! All Tasks number is {len(self.download_list)} Thread number is {thread_num} Download Method is {self.method}")
-        #for idx,info in enumerate(self.download_list):
-        #    self.__single_download(idx,info[0],info[1],info[2],info[3],info[4])
+        task_count = len(self.download_list)
+        thread_num = min(task_count, self.max_thread_num)
+        self.error_info.clear()
+        failures = {}
+        logger.info(
+            "Multi_download begin! All Tasks number is %d Thread number is %d Download Method is %s",
+            task_count, thread_num, self.method,
+        )
         with self.http_sessions, ThreadPoolExecutor(max_workers=thread_num) as pool:
-            all_task = [ pool.submit(self.__single_download,idx,info[0],info[1],info[2],info[3],info[4]) for idx,info in enumerate(self.download_list)]
-            futures = concurrent.futures.as_completed(all_task)
-            for future in iter_progress(futures, total=len(all_task), desc="Multi-Download", logger=logger):
-                pass
-        logger.info("All download is completed!")
-        
+            tasks = {
+                pool.submit(self.__download_result, *info): index
+                for index, info in enumerate(self.download_list)
+            }
+            futures = concurrent.futures.as_completed(tasks)
+            for future in iter_progress(futures, total=task_count, desc="Multi-Download", logger=logger):
+                succeeded, errors = future.result()
+                if not succeeded:
+                    failures[tasks[future]] = errors
+
+        self.error_info.extend(sorted(failures))
+        failed_count = len(self.error_info)
+        logger.info(
+            "Multi-download finished: total=%d, succeeded=%d, failed=%d",
+            task_count, task_count - failed_count, failed_count,
+        )
+        for index in self.error_info:
+            details = " | ".join(dict.fromkeys(failures[index])) or "No error details available"
+            logger.error("%s failed: %s", self.download_list[index][2], details)
 
 
-
-
-               
 @repeat_download(num = 3)
 def ftp_download(domain,path,file_name,save_path,user=None,passwd=None):
 
@@ -261,40 +275,72 @@ def ftp_download(domain,path,file_name,save_path,user=None,passwd=None):
                     logger.debug(f"download {file_name} Success! Spend: {time_end-time_beg:.3f}s ")
                 return True
             except ftplib.all_errors as e:
-                print(e)
-                logger.warning(f" Download {file_name} Fail!")
+                _report_download_error("FTP transfer failed for %s: %s", file_name, e, level=logging.WARNING)
                 os.remove(f"{save_path}/{file_name}")
                 return False
     except FileNotFoundError as e :
         raise e
     except ftplib.all_errors as e:
-        logger.error(e)
-        logger.error(f"Can't Connect Download {file_name} Fail!")
+        _report_download_error("FTP connection failed for %s: %s", file_name, e)
         return False
 
 
-@repeat_download(num=3)
-def http_download(domain,path,file_name,save_path,session=requests):
-    url = domain+"/"+path+"/"+file_name
-    time_beg = time.time()
-    with ExitStack() as response_stack:
-        try:
-            logger.debug(f"begin download file {file_name}...")
-            r = response_stack.enter_context(session.get(url, stream=True, timeout=900))
-            if r.status_code == 404:
-                raise FileNotFoundError(f"File Not found!{file_name} not exist on Sever download path:{url}")
-            r.raise_for_status()
-        except requests.exceptions.RequestException as e:
-            logger.error(e)
-            logger.error(f"Can't Connect Download {file_name} Fail!")
-            return False
+def http_download(domain, path, file_name, save_path, session=requests):
+    url = domain + "/" + path + "/" + file_name
+    file_path = os.path.join(save_path, file_name)
+    part_path = file_path + ".part"
+    succeeded = _http_download(url, file_name, file_path, part_path, session)
+    if not succeeded:
+        Path(part_path).unlink(missing_ok=True)
+    return succeeded
 
-        with open(save_path+"/"+file_name, 'wb') as fd:
-            for chunk in r.iter_content(chunk_size=5000):
-                fd.write(chunk)
-        time_end = time.time()
-        logger.debug(f"download {file_name} Success! Spend: {time_end-time_beg:.3f}s ")
-        return True
+
+@repeat_download(num=3)
+def _http_download(url, file_name, file_path, part_path, session):
+    offset = os.path.getsize(part_path) if os.path.exists(part_path) else 0
+    headers = {"Accept-Encoding": "identity"}
+    if offset:
+        headers["Range"] = f"bytes={offset}-"
+
+    time_beg = time.time()
+    logger.debug(f"begin download file {file_name}...")
+    try:
+        with ExitStack() as response_stack:
+            response = response_stack.enter_context(session.get(url, headers=headers, stream=True, timeout=900))
+            if offset and response.status_code in (400, 416, 501):
+                response.close()
+                del headers["Range"]
+                offset = 0
+                response = response_stack.enter_context(session.get(url, headers=headers, stream=True, timeout=900))
+
+            if response.status_code == 404:
+                raise FileNotFoundError(f"File not found on server: {url}")
+            response.raise_for_status()
+
+            mode = "wb"
+            expected_size = None
+            if response.status_code == 206:
+                content_range = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", response.headers.get("Content-Range", ""))
+                if content_range is None or int(content_range[1]) != offset:
+                    _report_download_error("Unexpected Content-Range for %s", file_name)
+                    return False
+                mode = "ab"
+                expected_size = int(content_range[3])
+
+            with open(part_path, mode) as fd:
+                for chunk in response.iter_content(chunk_size=5000):
+                    fd.write(chunk)
+    except requests.exceptions.RequestException as e:
+        _report_download_error("HTTP request failed for %s: %s", file_name, e)
+        return False
+
+    if expected_size is not None and os.path.getsize(part_path) != expected_size:
+        _report_download_error("Incomplete response for %s", file_name, level=logging.WARNING)
+        return False
+
+    os.replace(part_path, file_path)
+    logger.debug(f"download {file_name} Success! Spend: {time.time()-time_beg:.3f}s ")
+    return True
 
 if __name__ == "__main__":
     from .import CDDIS_HTTP_DOMAIN
