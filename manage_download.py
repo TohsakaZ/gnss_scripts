@@ -13,7 +13,8 @@ args = parser.parse_args()
 
 if __name__ == "__main__":
     if args.type == "tool":
-        main(args.configurefile)
+        if main(args.configurefile) is False:
+            raise SystemExit(1)
     elif args.type == "ftpdowns":
         scheduler_ftpdowns()
     elif args.type == "scheduler":

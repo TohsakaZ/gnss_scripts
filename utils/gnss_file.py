@@ -161,16 +161,21 @@ class obs_file(gnss_file):
         self.crx2rnxbin = config.crx2rnx_bindir()
         # for o file
         self.obsfile_list=[]
+        self.listing_failures = []
 
         # site_list from need download
         logger.info("Get Obs Download list")
-        #for i in range(self.time_length):
-        #    self.get_download_list(self.t+i)
         with self.http_sessions, ThreadPoolExecutor(max_workers=min(5, self.time_length)) as pool:
-            all_works = [pool.submit(self.get_download_list, self.t + i) for i in range(self.time_length)]
-            futures = concurrent.futures.as_completed(all_works)
-            for future in iter_progress(futures, total=len(all_works), desc="Get Download list", logger=logger):
-                pass
+            dates = [self.t + i for i in range(self.time_length)]
+            tasks = {pool.submit(self.get_download_list, day): day for day in dates}
+            futures = concurrent.futures.as_completed(tasks)
+            for future in iter_progress(futures, total=len(tasks), desc="Get Download list", logger=logger):
+                try:
+                    future.result()
+                except Exception as error:
+                    day = tasks[future].str_yeardoy()
+                    self.listing_failures.append(day)
+                    logger.error("Could not build OBS download list for %s: %s", day, error)
 
     def copy2dstdir(self, dst_dir,overwrite=True):
         
@@ -184,72 +189,72 @@ class obs_file(gnss_file):
 
         return [site[:4].lower() for d,site in sites]
 
-    def get_download_list(self,gnsst):
+    def __missing_obs_sites(self, gnsst, sites):
+        if self.is_hour:
+            return list(sites)
 
-        download_sites = []
-        exist_sites= []
-
-        # judge which sites need to be downloaded
+        save_dir = self.obs_save_dir(gnsst)
+        address = self.obs_ftp_path(gnsst)
+        missing = []
         with self.add_lock:
-            for site in self.site_list:
+            for site in sites:
                 site = site.lower()
                 obs_pre = f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}"
-                if self.is_hour:
-                    download_sites.append(site)
-                    continue
-                if os.path.exists(self.obs_save_dir(gnsst)+"/"+f"{obs_pre}o"):
-                    self.obsfile_list.append([self.obs_save_dir(gnsst),f"{obs_pre}o"])
-                    exist_sites.append(site)
-                    continue
-                if os.path.exists(self.obs_save_dir(gnsst)+ "/" + f"{obs_pre}d"):
-                    self.src_files.append(f"{obs_pre}d")
-                    # fust fro same number
-                    self.zip_files.append(self.src_files[-1])
-                    self.address.append(self.obs_ftp_path(gnsst))
-                    self.save_dir.append(self.obs_save_dir(gnsst))
+                if os.path.isfile(os.path.join(save_dir, obs_pre + "o")):
+                    self.obsfile_list.append([save_dir, obs_pre + "o"])
+                elif os.path.isfile(os.path.join(save_dir, obs_pre + "d")):
+                    self.src_files.append(obs_pre + "d")
+                    self.zip_files.append(obs_pre + "d")
+                    self.address.append(address)
+                    self.save_dir.append(save_dir)
                 else:
-                    download_sites.append(site)
+                    missing.append(site)
+        return missing
 
-        # site_list from ftp
-        #logging.debug("Getting site list from ftp ....")
-        if download_sites or len(self.site_list) == 0:
-            if self.method == FTP:
-                map_obsfiles = self.__get_site_list_from_ftp(gnsst)
-            elif self.method ==HTTP:
-                map_obsfiles = self.__get_site_list_from_http(gnsst)
-            else:
-                raise RuntimeError("Download Method is Wrong! Only use Ftp or Http")
-            
-            # if site_list empty download all
-            if not self.site_list:
-                download_sites = list(set([site_id.lower() for site_id in map_obsfiles.keys()]))
-                download_sites = list(set(download_sites).difference(set(exist_sites)))
-                
-        #interpresion
+    def get_download_list(self, gnsst):
+        if self.site_list:
+            download_sites = self.__missing_obs_sites(gnsst, self.site_list)
+            if not download_sites:
+                return download_sites
+
+        if self.method == FTP:
+            remote_files = self.__get_site_list_from_ftp(gnsst)
+        elif self.method == HTTP:
+            remote_files = self.__get_site_list_from_http(gnsst)
+        else:
+            raise RuntimeError("OBS download method must be FTP or HTTP")
+
+        if not self.site_list:
+            sites = sorted({site.lower() for site in remote_files})
+            download_sites = self.__missing_obs_sites(gnsst, sites)
+
+        unlisted = []
+        save_dir = self.obs_save_dir(gnsst)
+        address = self.obs_ftp_path(gnsst)
         with self.add_lock:
             for site in download_sites:
-                site = site.lower()
-                site_id = site
-                if self.source == "mgex" and gnsst.year() >= 2017:
-                    site_id = site_id.upper()
-                if site_id in map_obsfiles.keys():
-                    if not self.is_hour:
-                        self.src_files.append(f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}d")
-                    else:
-                        self.src_files.append(map_obsfiles[site_id])
-                    self.zip_files.append(map_obsfiles[site_id])
-                    self.address.append(self.obs_ftp_path(gnsst))
-                    self.save_dir.append(self.obs_save_dir(gnsst))
-                else:
-                    logger.debug(f"Can't find this site:{site} source:{self.source} time:{gnsst.str_yeardoy()} in ftpserver!")
+                site_id = site.upper() if self.source == "mgex" and gnsst.year() >= 2017 else site
+                if site_id not in remote_files:
+                    unlisted.append(site)
+                    continue
+                filename = remote_files[site_id]
+                src = filename if self.is_hour else f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}d"
+                self.src_files.append(src)
+                self.zip_files.append(filename)
+                self.address.append(address)
+                self.save_dir.append(save_dir)
 
+        if unlisted and self.site_list:
+            logger.warning("OBS files not listed for %s: %s", gnsst.str_yeardoy(), ", ".join(unlisted))
         return download_sites
- 
+
     def download(self,thread_num=5):
         logger.info(f"Begin download {self.__class__.__name__}")
 
-        ## downlaod crx file 
-        super().download(
+        if self.listing_failures and not self.src_files:
+            return False
+
+        downloaded = super().download(
             thread_num=thread_num, uncompress=not self.is_hour, http_sessions=self.http_sessions,
         )
 
@@ -295,9 +300,12 @@ class obs_file(gnss_file):
             
             
             
+        if self.listing_failures or not downloaded:
+            logger.error("OBS download incomplete")
+            return False
         logger.info("Finish!")
+        return True
 
-           
     def __get_site_list_from_ftp(self,t):
 
         try:
@@ -318,22 +326,27 @@ class obs_file(gnss_file):
  
         return map_files
 
-    def __get_site_list_from_http(self,t):
-        try:
-            url = self.domain + self.obs_ftp_path(t) + "/*?list"
-            with self.http_sessions.get(url, stream=True, timeout=10) as r:
-                r.raise_for_status()
-                listing = r.text
-        except requests.HTTPError as e:
-            logger.error(e)
-            return{}
-        else:
-            file_list = [ item.split()[0].strip() for item in listing.split("\n") if item and "#" not in item]
-            if self.is_hour:
-                file_list=[ f for f in file_list if f[-5:]=="d.tar" or f[-7:]=="crx.tar"]
-            map_files = { f[:4]:f for f in file_list}
-            return map_files
-     
+    def __get_site_list_from_http(self, t):
+        url = self.domain + self.obs_ftp_path(t) + "/*?list"
+        for attempt in range(1, 4):
+            try:
+                with self.http_sessions.get(url, stream=True, timeout=10) as response:
+                    response.raise_for_status()
+                    listing = response.text
+                if listing.lstrip().startswith("<"):
+                    raise requests.RequestException("Received HTML instead of an OBS file list")
+                break
+            except requests.RequestException as error:
+                if attempt == 3:
+                    raise
+                logger.warning("OBS listing attempt %d failed for %s: %s", attempt, t.str_yeardoy(), error)
+
+        files = [line.split()[0] for line in listing.splitlines() if line.strip() and "#" not in line]
+        if self.is_hour:
+            files = [file for file in files if file.endswith(("d.tar", "crx.tar"))]
+        return {file[:4]: file for file in files}
+
+
 class clk_file(gnss_file):
     def __init__(self,time,config,AC="igs",Interval="30",time_length=1):
         self.AC = AC

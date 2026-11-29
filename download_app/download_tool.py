@@ -124,8 +124,11 @@ def main(config_file):
         gnss_files.append(get_download_obj(section,t,time_length,cfg,items))
 
 
+    succeeded = True
     for gnss_obj in gnss_files:
-        gnss_obj.download(thread_num=cfg.thread_num())
+        if gnss_obj.download(thread_num=cfg.thread_num()) is False:
+            succeeded = False
+    return succeeded
 
 
         
