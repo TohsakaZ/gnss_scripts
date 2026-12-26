@@ -8,7 +8,7 @@ import subprocess as sub
 logger = logging.getLogger(__name__)
 
 
-def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True,debug_print=False):
+def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnode="",is_exit=True,debug_print=False,*,cwd=None):
     """Run a system command using popen 
 
     """
@@ -38,7 +38,7 @@ def run(cmd,logfile ="",timeout=7*24*60*60,repeat_Maxiter=1,log_info=False,ipnod
     ### Repeat Only when timeout(May be network or cycle 
     for i  in range(1,repeat_Maxiter+1):
         try:
-            res = sub.Popen(cmd, shell=True, stdout=sub.PIPE, stderr=sub.PIPE)
+            res = sub.Popen(cmd, shell=True, stdout=sub.PIPE, stderr=sub.PIPE, cwd=cwd)
             running_result = res.communicate(timeout = timeout)
             break
         except KeyboardInterrupt:

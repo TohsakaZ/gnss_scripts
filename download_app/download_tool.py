@@ -7,6 +7,9 @@ import logging
 import logging.config
 import configparser
 from sys import argv
+from functools import partial
+
+from .data import download_eop_daily, update_eop
 
 from utils.config import data_config 
 from utils.gnss_time import gnss_time 
@@ -102,10 +105,19 @@ def main(config_file):
     cf = configparser.ConfigParser()
     cf.read(config_file)
 
-    gnss_files = []
+    downloads = []
     for section in cf.sections():
-        #items = dict(cf.items(section))
         items = cf[section]
+        if section == "download_eop":
+            if not items.get("year", "").strip():
+                continue
+            downloads.append(partial(
+                update_eop, items.getint("year"), items.getint("nyear"), cfg,
+            ))
+            continue
+        if section == "download_eop_daily":
+            downloads.append(partial(download_eop_daily, cfg))
+            continue
         if not items.get("time_beg",""):
             continue
 
@@ -121,12 +133,12 @@ def main(config_file):
 
         time_length = int(items.get("time_length",1))
 
-        gnss_files.append(get_download_obj(section,t,time_length,cfg,items))
-
+        gnss_obj = get_download_obj(section, t, time_length, cfg, items)
+        downloads.append(partial(gnss_obj.download, thread_num=cfg.thread_num()))
 
     succeeded = True
-    for gnss_obj in gnss_files:
-        if gnss_obj.download(thread_num=cfg.thread_num()) is False:
+    for download in downloads:
+        if download() is False:
             succeeded = False
     return succeeded
 

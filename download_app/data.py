@@ -1,6 +1,9 @@
 #-*- coding-f:Utf-8t -*-
 
 import logging
+from datetime import date
+from pathlib import Path
+from shlex import join
 
 logger = logging.getLogger("main.data")
 
@@ -15,6 +18,9 @@ from utils.file_operation import copyfile,movefile
 from utils.gnss_file import snx_file,dcb_file,slr_file,obs_file,nav_file
 from utils.transport import http_download
 from utils import CDDIS_HTTP_DOMAIN
+
+
+EOP_DAILY_URL = "ftp://igs.gnsswhu.cn/pub/iers/finals2000A.daily"
 
 
 
@@ -72,58 +78,56 @@ def update_eop_daily(t, config):
     #copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
     #system("wget ftp://ftp.iers.org/products/eop/rapid/standard/finals2000A.data")
     #run("wget ftp://ftp.iers.org/products/eop/rapid/daily/finals2000A.daily",log_info=True)
-    run("wget ftp://igs.gnsswhu.cn/pub/iers/finals2000A.daily",log_info=True)
+    run(f"wget {EOP_DAILY_URL}",log_info=True)
     
     finaleop = "poleut1_daily"
     run(f"/{config.conveop_bindir()}/conveop finals2000A.daily -inp poleut1_old -out {finaleop} -year {t.str_year()}",log_info=True)
 
+def _convert_eop(bulletin_file, output_eopfile, year, config):
+    eop_sys_dir = Path(config.eop_sys_dir()).resolve()
+    old_eopfile = eop_sys_dir / "poleut1_old"
+    conveop = Path(config.conveop_bindir()).resolve() / "conveop"
+    command = join([
+        str(conveop), str(bulletin_file), "-inp", str(old_eopfile),
+        "-out", str(output_eopfile), "-year", str(year),
+    ])
+    # conveop reads leap_seconds from its working directory.
+    run(command, repeat_Maxiter=3, cwd=eop_sys_dir)
+
+
+@process_logger_decorator(logger, "Download Eop daily")
+def download_eop_daily(config):
+    today = date.today()
+    eop_dir = Path(config.eop_dir()).resolve()
+    bulletin_file = eop_dir / "finals2000A.daily"
+    output_eopfile = eop_dir / f"poleut1_daily_{today:%Y%m%d}"
+
+    run(f"wget -O {bulletin_file.name} {EOP_DAILY_URL}", log_info=True, cwd=eop_dir)
+    _convert_eop(bulletin_file, output_eopfile, today.year, config)
+
+
 @process_logger_decorator(logger,"Update Eop")
-def update_eop(year,nyear,config):
-    ### Get the finals2000A
-    os.chdir(config.eop_dir())
-    #run("rm ./*")
-    #os.system("rm ./finals2000A*")
-    #copyfile(config.eop_sys_dir()+"/leap_seconds","./leap_seconds",overwrite=True,exist_ignore=False)
-    #copyfile(config.eop_sys_dir()+"/poleut1","./poleut1",overwrite=True,exist_ignore=False)
+def update_eop(year, nyear, config):
+    eop_dir = Path(config.eop_dir()).resolve()
+    bulletin_file = eop_dir / "finals2000A.data"
+    output_eopfile = eop_dir / f"poleut1_{year}_{year + nyear - 1}"
+    backup_eopfile = eop_dir / "poleut1_bak"
 
-    #os.system("rm finals2000A.data*")    
-    #http_download(CDDIS_HTTP_DOMAIN,"/products/iers/","finals2000A.data",os.getcwd())
-    #run("wget ftp://ftp.iers.org/products/eop/rapid/standard/finals2000A.data",log_info=True,timeout=5*60)
-    run('curl -c .urs_cookies -b .urs_cookies -n -L "https://cddis.nasa.gov/archive/products/iers/finals2000A.data" -O',log_info=True,timeout=5*60) 
+    run(
+        'curl -c .urs_cookies -b .urs_cookies -n -L "https://cddis.nasa.gov/archive/products/iers/finals2000A.data" -O',
+        log_info=True, timeout=5*60, cwd=eop_dir,
+    )
+    for current_year in range(year, year + nyear):
+        year_file = eop_dir / f"poleut1_{current_year}"
+        _convert_eop(bulletin_file, year_file, current_year, config)
 
-    ### Merge old and new file
-    #nyear = 1
-    #if t.doy() > 360:
-    #    nyear = 2
-
-    old_eopfile = ""
-    new_downeopfile = ""
-    new_eopfile = ""
-    for i in range(nyear):
-        new_downeopfile = f"poleut1_{year+i}"
-        new_eopfile = f"poleut1_new"
-
-        ### Convert finals2000A to poleut1
-        run(f"{config.conveop_bindir()}/conveop finals2000A.data -inp poleut1_old -out {new_downeopfile} -year {year+i}",repeat_Maxiter=3)
-
-        if i > 0:
-            merge_eop(old_eopfile,new_downeopfile,new_eopfile)
+        if current_year == year:
+            copyfile(year_file, output_eopfile)
         else:
-            copyfile(new_downeopfile,new_eopfile)
+            merge_eop(backup_eopfile, year_file, output_eopfile)
+        copyfile(output_eopfile, backup_eopfile)
 
-        copyfile(new_eopfile,"poleut1_bak")
-        
-        old_eopfile = "poleut1_bak"
 
-    ### replace poleut1 file
-    #os.chdir(config.eop_dir())
-    #movefile("poleut1","poleut1_old",exist_ignore=False)
-    #movefile(new_eopfile,"poleut1",exist_ignore=False)
-
-    ### Copy new poleut1 to sysfile
-    #copyfile("poleut1",config.eop_sys_dir()+"/"+"poleut1",overwrite=True,exist_ignore=False)
-    #copyfile("poleut1","/home/zhenghongjie/iGMAS/upd_sysdata/poleut1",overwrite=True,exist_ignore=False)
-    
 def sort_ftpdown_files(t,config):
     """
     sort the gnssfiles download by ftp
