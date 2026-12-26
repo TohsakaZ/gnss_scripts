@@ -358,6 +358,26 @@ def _set_srifpod_leo_force_model(grt_xml):
         })
 
 
+def _set_srif_erp(grt_xml, config):
+    """Use a configured daily pole&ut1 table, including the closing interpolation day."""
+    name = config.project_info.get("erp_file", "").strip()
+    if not name:
+        return  # Keep the template setting for legacy configurations.
+    path = Path(config.gnss_sys_dir()) / name
+    days = set()
+    with path.open(encoding="ascii") as stream:
+        for line in stream:
+            fields = line.split()
+            if len(fields) >= 6 and fields[0][0].isdigit():
+                days.add(float(fields[0]))
+    start = int(config.beg_day().mjd)
+    stop = start + config.time_length() - 1 + int(config.end_hour() > 0)
+    for day in range(start, stop + 1):
+        if day not in days:
+            raise ValueError(f"{path} lacks Earth orientation data for MJD {day}")
+    grt_xml.set_input_erp(str(path.parent), path.name)
+
+
 def _edit_srifpod(xml_file, *, include_leo):
     if not os.path.exists(xml_file):
         logger.error(f"Don't give {xml_file}")
@@ -421,6 +441,7 @@ def _edit_srifpod(xml_file, *, include_leo):
         grt_xml.set_input_nav(nav_file(beg_t-1,config,time_length+2))
 
     # Inputs
+    _set_srif_erp(grt_xml, config)
     grt_xml.set_node_text(["inputs","ics"],config.gnss_ics())
     if include_leo:
         grt_xml.set_node_text(["inputs", "icsleo"], config.leo_ics())
