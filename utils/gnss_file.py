@@ -1,6 +1,7 @@
 #-*- coding:utf-8 -*- 
 
 import os
+import tempfile
 import requests
 import logging
 import traceback
@@ -199,6 +200,19 @@ class obs_file(gnss_file):
 
         return [site[:4].lower() for d,site in sites]
 
+    @staticmethod
+    def _usable_rinex(path):
+        # A failed CRX2RNX may leave an empty file or only the version line.
+        if not os.path.isfile(path):
+            return False
+        with open(path, "rb") as stream:
+            if b"OBSERVATION DATA" not in stream.readline():
+                return False
+            for line in stream:
+                if b"END OF HEADER" in line:
+                    return bool(stream.readline().strip())
+        return False
+
     def __missing_obs_sites(self, gnsst, sites):
         if self.is_hour:
             return list(sites)
@@ -210,7 +224,7 @@ class obs_file(gnss_file):
             for site in sites:
                 site = site.lower()
                 obs_pre = f"{site}{gnsst.str_doy()}0.{gnsst.str_yr()}"
-                if os.path.isfile(os.path.join(save_dir, obs_pre + "o")):
+                if self._usable_rinex(os.path.join(save_dir, obs_pre + "o")):
                     self.obsfile_list.append([save_dir, obs_pre + "o"])
                 elif os.path.isfile(os.path.join(save_dir, obs_pre + "d")):
                     self.src_files.append(obs_pre + "d")
@@ -318,9 +332,15 @@ class obs_file(gnss_file):
     def __convert_crx(self, directory, filename):
         source = os.path.join(directory, filename)
         rnx_file = filename[:-4] + ".rnx" if filename.endswith(".crx") else filename[:-1] + "o"
-        run(f"{self.crx2rnxbin} -f {source}")
-        if not os.path.isfile(os.path.join(directory, rnx_file)):
-            raise RuntimeError(f"Conversion did not produce {rnx_file}")
+        # Convert beside the destination and only publish a verified output.
+        with tempfile.TemporaryDirectory(dir=directory) as staging:
+            staged_source = os.path.join(staging, filename)
+            os.symlink(os.path.abspath(source), staged_source)
+            run(f"{self.crx2rnxbin} -f {staged_source}")
+            converted = os.path.join(staging, rnx_file)
+            if not self._usable_rinex(converted):
+                raise RuntimeError(f"Conversion did not produce usable {rnx_file}")
+            os.replace(converted, os.path.join(directory, rnx_file))
         removefile(source)
         return [directory, rnx_file]
 
