@@ -248,19 +248,16 @@ def edit_orbdif(xml_file):
 
     time_length = cfg.GlobalPodCfg.time_length()
 
-    convergence_time = cfg.GlobalPodCfg.convergence_time()
-
-    estimate_t = copy.copy(beg_t)
-    estimate_t.add_seconds(convergence_time)
+    days, seconds = divmod(cfg.GlobalPodCfg.convergence_time(), 86400)
+    estimate_t = beg_t + days
+    estimate_t.add_seconds(seconds)
     only_convergence = cfg.GlobalPodCfg.only_convergence()
+    start_t = estimate_t if only_convergence else beg_t
 
     grt_xml = great_xml(xml_file)
 
     # general setting
-    if only_convergence:
-        grt_xml.set_gen_beg(estimate_t,estimate_t.hour(),estimate_t.minute())
-    else:
-        grt_xml.set_gen_beg(beg_t,beg_t.hour())
+    grt_xml.set_gen_beg(start_t, start_t.hour(), start_t.minute())
 
     end_t = beg_t + time_length - 1
     end_hour = cfg.GlobalPodCfg.end_hour()
@@ -281,6 +278,7 @@ def edit_orbdif(xml_file):
 
 
     # inputs
+    _set_erp(grt_xml, cfg.GlobalPodCfg, start_t, end_t)
     grt_xml.set_node_text(["inputs","orb"],(" ".join(cfg.GlobalPodCfg.orb_file())))
     if cfg.GlobalPodCfg.sp3_file():
         grt_xml.set_node_text(["inputs","sp3"],(" ".join(cfg.GlobalPodCfg.sp3_file())))
@@ -383,7 +381,7 @@ def _set_srif_bds_options(grt_xml, config):
         node.set("model", model)
 
 
-def _set_srif_erp(grt_xml, config):
+def _set_erp(grt_xml, config, start_t, end_t):
     """Use a configured daily pole&ut1 table, including the closing interpolation day."""
     name = config.project_info.get("erp_file", "").strip()
     if not name:
@@ -395,8 +393,8 @@ def _set_srif_erp(grt_xml, config):
             fields = line.split()
             if len(fields) >= 6 and fields[0][0].isdigit():
                 days.add(float(fields[0]))
-    start = int(config.beg_day().mjd)
-    stop = start + config.time_length() - 1 + int(config.end_hour() > 0)
+    start = int(start_t.mjd)
+    stop = int(end_t.mjd) + int(end_t.sod > 0)
     for day in range(start, stop + 1):
         if day not in days:
             raise ValueError(f"{path} lacks Earth orientation data for MJD {day}")
@@ -418,8 +416,10 @@ def _edit_srifpod(xml_file, *, include_leo):
 
     grt_xml =great_xml(xml_file)
 
+    end_t = beg_t + time_length - 1
+    end_t.set_hour(end_hour)
     grt_xml.set_gen_beg(beg_t, beg_hour)
-    grt_xml.set_gen_end(beg_t + time_length - 1, end_hour)
+    grt_xml.set_gen_end(end_t, end_t.hour())
     site_list = read_sitelist(config.site_list_file())
     grt_xml.set_gen_rec(site_list)
     grt_xml.set_all_node_attribute(["gen", "rec"], "proc_int", config.interval())
@@ -467,7 +467,7 @@ def _edit_srifpod(xml_file, *, include_leo):
         grt_xml.set_input_nav(nav_file(beg_t-1,config,time_length+2))
 
     # Inputs
-    _set_srif_erp(grt_xml, config)
+    _set_erp(grt_xml, config, beg_t, end_t)
     grt_xml.set_node_text(["inputs","ics"],config.gnss_ics())
     if include_leo:
         grt_xml.set_node_text(["inputs", "icsleo"], config.leo_ics())
