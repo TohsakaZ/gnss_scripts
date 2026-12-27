@@ -1,6 +1,7 @@
 #-*- coding:utf-8 -*-
 
 import logging
+import re
 import pod_app.pod_config as cfg
 import ast
 from pathlib import Path
@@ -358,6 +359,30 @@ def _set_srifpod_leo_force_model(grt_xml):
         })
 
 
+def _set_srif_bds_options(grt_xml, config):
+    """Optional BDS-only overrides. Omitted options preserve the XML template."""
+    project = config.project_info
+    if "bds_satellites" in project:
+        sats = project["bds_satellites"].split()
+        if not sats or len(set(sats)) != len(sats) or any(
+            not re.fullmatch(r"C[0-9]{2}", sat) or sat == "C00" for sat in sats
+        ):
+            raise ValueError("bds_satellites requires unique space-separated PRNs, e.g. C06 C08")
+        if grt_xml.root.find("bds/sat") is None:
+            raise ValueError("Missing bds/sat in the SRIF template")
+        grt_xml.set_node_text(["bds", "sat"], " ".join(sats))
+
+    force = config.cf["GNSS_force_model"]
+    if "bds_solar_radiation" in force:
+        model = force["bds_solar_radiation"].strip()
+        if not model:
+            raise ValueError("bds_solar_radiation must name a solar radiation model")
+        node = grt_xml.root.find("force_model/spacecraft[@ID='BDS']/solar_radiation")
+        if node is None:
+            raise ValueError("Missing BDS solar_radiation in the SRIF template")
+        node.set("model", model)
+
+
 def _set_srif_erp(grt_xml, config):
     """Use a configured daily pole&ut1 table, including the closing interpolation day."""
     name = config.project_info.get("erp_file", "").strip()
@@ -417,6 +442,7 @@ def _edit_srifpod(xml_file, *, include_leo):
         grt_xml.set_node_attribute(["process"], key, value)
 
     _set_srifpod_gnss_force_model(grt_xml)
+    _set_srif_bds_options(grt_xml, config)
     if include_leo:
         _set_srifpod_leo_force_model(grt_xml)
 
