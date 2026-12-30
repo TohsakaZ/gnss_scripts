@@ -437,6 +437,16 @@ class clk_file(gnss_file):
             #self.domain = CDDIS_HTTP_DOMAIN
             self.save_dir.append(config.clk_dir(self.t))
 
+        elif self.AC == "esa":
+            if self.intv != 30:
+                raise ValueError("ESA final clocks require a 30 s interval")
+            self.src_files.append(f"ESA0OPSFIN_{self.t.str_yeardoy()}0000_01D_30S_CLK.CLK")
+            self.zip_files.append(self.src_files[-1] + ".gz")
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            self.save_dir.append(config.clk_dir(self.t))
+
         elif self.AC == "cod":
             if self.intv==5:
                 self.src_files.append(f"cod{self.t.gwk()}{self.t.gwkd()}.clk_05s")
@@ -591,6 +601,14 @@ class sp3_file(gnss_file):
             self.save_dir.append(config.sp3_dir(self.t))
 
 
+        elif self.AC == "esa":
+            self.src_files.append(f"ESA0OPSFIN_{self.t.str_yeardoy()}0000_01D_05M_ORB.SP3")
+            self.zip_files.append(self.src_files[-1] + ".gz")
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            self.save_dir.append(config.sp3_dir(self.t))
+
         elif self.AC == "cod":
             if self.t.gwk() <= 1961:
                 self.src_files.append(f"com{self.t.gwk()}{self.t.gwkd()}.sp3")
@@ -656,10 +674,25 @@ class sp3_file(gnss_file):
             self.src_files[-1] = f"{self.AC.lower()}{self.t.gwk():4}{self.t.gwkd()}.sp3"
 
 class snx_file(gnss_file):
+    def __init__(self, time, config, time_length=1, AC="igs"):
+        self.AC = AC
+        super().__init__(time, config, time_length)
 
     @time_length_decorator
-    def init_filename(self,config):
-        # number of files = 1
+    def init_filename(self, config):
+        if self.AC == "esa":
+            # Retain the daily filename to distinguish it from weekly IGS coordinates.
+            name = f"ESA0OPSFIN_{self.t.str_yeardoy()}0000_01D_01D_SOL.SNX"
+            self.src_files.append(name)
+            self.zip_files.append(name + ".gz")
+            self.address.append(f"/gps/products/{self.t.gwk()}")
+            self.domain = CDDIS_HTTP_DOMAIN
+            self.method = HTTP
+            self.save_dir.append(config.snx_dir(self.t))
+            return
+        if self.AC != "igs":
+            raise ValueError(f"Unsupported SINEX analysis center: {self.AC}")
+
         snx_t = self.t - self.t.gwkd()
         if snx_t.gwk() <= 2237:
             "igs22P2237.snx.Z"

@@ -471,7 +471,16 @@ def _edit_srifpod(xml_file, *, include_leo):
     grt_xml.set_node_text(["inputs","ics"],config.gnss_ics())
     if include_leo:
         grt_xml.set_node_text(["inputs", "icsleo"], config.leo_ics())
-    grt_xml.set_input_snx(snx_file(beg_t-1,config,time_length+2))
+    snx_files = config.project_info.get("snx_files", "").split()
+    if snx_files:
+        # Allow a combination of weekly and daily SINEX products across a week boundary.
+        for filename in snx_files:
+            path = Path(filename)
+            if not path.is_file() or not path.stat().st_size:
+                raise FileNotFoundError(f"Missing or empty SINEX file: {path}")
+        grt_xml.set_node_text(["inputs", "snx"], " ".join(snx_files))
+    else:
+        grt_xml.set_input_snx(snx_file(beg_t-1,config,time_length+2))
     grt_xml.set_input_dcb(dcb_file(beg_t-1,config,time_length+2))
 
     # Outputs

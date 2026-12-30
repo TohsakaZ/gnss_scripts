@@ -80,7 +80,7 @@ def get_download_obj(download_type,time,time_length,config,items):
         return  gnss_file.dcb_triple_file(time,config,time_length=time_length)
 
     elif download_type == "download_snx":
-        return  gnss_file.snx_file(time,config,time_length=time_length)
+        return gnss_file.snx_file(time, config, time_length=time_length, AC=items.get("ac", "igs"))
 
     elif download_type == "download_slr":
         return gnss_file.slr_file(time,config,time_length=time_length)
