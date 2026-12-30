@@ -3,6 +3,7 @@
 import logging
 import re
 import pod_app.pod_config as cfg
+from pod_app.pod_sinex import set_pod_sinex
 import ast
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -123,7 +124,7 @@ def edit_pce(t,site_list,gnss_files,fname):
     grt_xml.set_input_atx(sys_dir)
     grt_xml.set_input_blq(sys_dir)
     grt_xml.set_input_erp(sys_dir)
-    grt_xml.set_input_snx(gnss_files["snx"])
+    set_pod_sinex(grt_xml, cfg.GlobalPodCfg, site_list)
 
     grt_xml.write() 
     '''change reference clk to YEL2 when there is no obs and log for ALGO'''
@@ -471,16 +472,7 @@ def _edit_srifpod(xml_file, *, include_leo):
     grt_xml.set_node_text(["inputs","ics"],config.gnss_ics())
     if include_leo:
         grt_xml.set_node_text(["inputs", "icsleo"], config.leo_ics())
-    snx_files = config.project_info.get("snx_files", "").split()
-    if snx_files:
-        # Allow a combination of weekly and daily SINEX products across a week boundary.
-        for filename in snx_files:
-            path = Path(filename)
-            if not path.is_file() or not path.stat().st_size:
-                raise FileNotFoundError(f"Missing or empty SINEX file: {path}")
-        grt_xml.set_node_text(["inputs", "snx"], " ".join(snx_files))
-    else:
-        grt_xml.set_input_snx(snx_file(beg_t-1,config,time_length+2))
+    set_pod_sinex(grt_xml, config, site_list)
     grt_xml.set_input_dcb(dcb_file(beg_t-1,config,time_length+2))
 
     # Outputs
@@ -692,7 +684,7 @@ def edit_gnspod(process,site_list,cfname,gnss_files,result_dir,input_postfix,out
 
     ###### nav obs sp3 dcb snx ics orb....(related to time)
     #### TODO:snx dcb must process multi day
-    grt_xml.set_input_snx(gnss_files["snx"])
+    set_pod_sinex(grt_xml, cfg.GlobalPodCfg, site_list)
     grt_xml.set_input_dcb(gnss_files["dcb"])
     grt_xml.set_input_nav(gnss_files["nav"])
 
